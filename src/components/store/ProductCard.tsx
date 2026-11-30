@@ -1,0 +1,208 @@
+import { useState } from 'react'
+import { Eye, Plus, Check, ShoppingBag, Heart, Layers } from 'lucide-react'
+import type { CartItem, Product } from '../../types'
+import { useCurrency } from '../../context/CurrencyContext'
+import { isProductOnSale, getEffectiveProductPrice } from '../../utils/commerce'
+import { PRODUCT_PLACEHOLDER } from '../../utils/placeholder'
+
+interface Props {
+  product: Product
+  onAddToCart: (product: Product) => void
+  onQuickView: (product: Product) => void
+  cartItems?: CartItem[]
+  isFavorite?: boolean
+  onToggleFavorite?: (product: Product) => void
+}
+
+export default function ProductCard({
+  product,
+  onAddToCart,
+  onQuickView,
+  cartItems = [],
+  isFavorite = false,
+  onToggleFavorite,
+}: Props) {
+  const [imageLoaded, setImageLoaded] = useState(false)
+  const [justAdded, setJustAdded] = useState(false)
+  const { formatPrice } = useCurrency()
+
+  const onSale = isProductOnSale(product)
+  const effectivePrice = getEffectiveProductPrice(product)
+  const hasVariants = Boolean(product.hasVariants && product.variants && product.variants.length > 0)
+
+  // Calculate actual total stock taking variants into account
+  const totalStock = hasVariants
+    ? product.variants!.reduce((acc, v) => acc + (typeof v.stockQuantity === 'number' ? v.stockQuantity : 0), 0)
+    : (typeof product.stockQuantity === 'number' ? product.stockQuantity : (product.isAvailable ? 10 : 0))
+
+  // Product is in stock only if isAvailable is true AND totalStock > 0
+  const isCurrentlyInStock = Boolean(product.isAvailable && totalStock > 0)
+  const cartQuantity = hasVariants ? 0 : (cartItems.find(item => item.id === product.id)?.quantity || 0)
+  const canAddToCart = isCurrentlyInStock && cartQuantity < totalStock
+
+  const mainImage = product.images.length > 0
+    ? [...product.images].sort((a, b) => a.order - b.order)[0]
+    : null
+  const isLogoFallback = !mainImage
+
+  const discountPercent = onSale && product.price > 0
+    ? Math.round(((product.price - effectivePrice) / product.price) * 100)
+    : 0
+
+  function handleAdd(e: React.MouseEvent) {
+    e.stopPropagation()
+    if (!canAddToCart) return
+    if (hasVariants) {
+      onQuickView(product)
+      return
+    }
+    onAddToCart(product)
+    setJustAdded(true)
+    setTimeout(() => setJustAdded(false), 1200)
+  }
+
+  return (
+    <article
+      onClick={() => onQuickView(product)}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onQuickView(product) } }}
+      role="button"
+      tabIndex={0}
+      aria-label={`عرض تفاصيل ${product.name}`}
+      className={`group cursor-pointer bg-white rounded-2xl sm:rounded-3xl overflow-hidden border border-[#F0D4D8] hover:border-[#C41E3A]/40 card-hover flex flex-col shadow-xs hover:shadow-lg transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C41E3A] ${
+        !isCurrentlyInStock ? 'opacity-80 saturate-[0.8] bg-[#FAFAF8]' : ''
+      }`}
+    >
+      {/* Image Container */}
+      <div className="relative aspect-square overflow-hidden bg-[#FFF8F5]">
+        {!imageLoaded && <div className="absolute inset-0 skeleton rounded-none" />}
+        <img
+          src={mainImage?.url || PRODUCT_PLACEHOLDER}
+          alt={product.name}
+          loading="lazy"
+          onLoad={() => setImageLoaded(true)}
+          onError={(e) => { e.currentTarget.src = PRODUCT_PLACEHOLDER; setImageLoaded(true) }}
+          className={`w-full h-full transition-all duration-700 group-hover:scale-105 ${isLogoFallback ? 'object-contain p-4' : 'object-cover'} ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
+        />
+
+        {/* Badges */}
+        <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1.5 z-10">
+          {onSale && discountPercent > 0 && (
+            <span className="rounded-full bg-[#C41E3A] text-white text-[10px] font-black px-2.5 py-0.5 shadow-md">
+              خصم {discountPercent}%
+            </span>
+          )}
+          {product.badge && (
+            <span className="rounded-full bg-[#D4AF37] text-[#2D1215] text-[10px] font-black px-2.5 py-0.5 shadow-md">
+              {product.badge}
+            </span>
+          )}
+        </div>
+
+        {/* Availability Badge */}
+        <div className="absolute top-2.5 left-2.5 z-10">
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-md border ${
+            isCurrentlyInStock
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              : 'bg-rose-50/95 text-rose-700 border-rose-300 shadow-xs'
+          }`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${isCurrentlyInStock ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+            {isCurrentlyInStock ? 'متوفر' : 'غير متوفر حالياً'}
+          </span>
+        </div>
+
+        {/* Favorite button */}
+        {onToggleFavorite && (
+          <button
+            type="button"
+            onClick={e => { e.stopPropagation(); onToggleFavorite(product) }}
+            className={`absolute bottom-2 right-2 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl backdrop-blur-md border flex items-center justify-center transition-all duration-300 shadow-sm cursor-pointer ${
+              isFavorite
+                ? 'bg-[#FFF0F3] border-[#C41E3A]/40 text-[#C41E3A] scale-105'
+                : 'bg-white/90 border-[#F0D4D8] text-[#7A4A50] hover:bg-[#FFF0F3] hover:text-[#C41E3A] hover:border-[#C41E3A]/40'
+            }`}
+            aria-label={isFavorite ? `إزالة ${product.name} من المفضلة` : `إضافة ${product.name} إلى المفضلة`}
+            aria-pressed={isFavorite}
+            title={isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+          >
+            <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform ${isFavorite ? 'fill-[#C41E3A] text-[#C41E3A] scale-110' : ''}`} />
+          </button>
+        )}
+
+        {/* Quick view button */}
+        <button
+          type="button"
+          onClick={e => { e.stopPropagation(); onQuickView(product) }}
+          className="absolute bottom-2 left-2 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl bg-white/95 backdrop-blur-md border border-[#F0D4D8] text-[#C41E3A] hover:bg-[#C41E3A] hover:text-white hover:border-[#C41E3A] flex items-center justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 shadow-sm"
+          aria-label={`عرض سريع لـ ${product.name}`}
+        >
+          <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+        </button>
+      </div>
+
+      {/* Body */}
+      <div className="p-2.5 sm:p-3.5 flex flex-col flex-1">
+        {product.categoryName && (
+          <span className="text-[10px] tracking-wide text-[#C41E3A] font-extrabold mb-0.5 truncate">
+            {product.categoryName}
+          </span>
+        )}
+
+        <h3 className="text-xs sm:text-sm font-bold text-[#2D1215] m-0 mb-2 leading-snug line-clamp-2 group-hover:text-[#C41E3A] transition-colors">
+          {product.name}
+        </h3>
+
+        <div className="mt-auto pt-2 flex items-center justify-between gap-2 border-t border-[#F8E8EB]">
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-1.5 flex-wrap" dir="rtl">
+              <span className={`text-sm sm:text-base font-black ${onSale ? 'text-[#C41E3A]' : 'text-[#2D1215]'}`}>
+                {formatPrice(effectivePrice)}
+              </span>
+              {onSale && (
+                <span className="text-[10px] sm:text-[11px] text-[#B07080] line-through font-medium" dir="ltr">
+                  {formatPrice(product.price)}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleAdd}
+            disabled={!canAddToCart}
+            className={`shrink-0 h-8 sm:h-9 rounded-xl px-2.5 sm:px-3.5 inline-flex items-center justify-center gap-1.5 text-xs font-bold transition-all shadow-xs ${
+              !canAddToCart
+                ? 'bg-rose-50 text-rose-600 cursor-not-allowed border border-rose-200'
+                : justAdded
+                  ? 'bg-[#2D9E5F] text-white shadow-sm'
+                  : hasVariants
+                  ? 'bg-[#FFF0F3] hover:bg-[#C41E3A] text-[#C41E3A] hover:text-white border border-[#F0D4D8] active:scale-95'
+                  : 'bg-[#C41E3A] hover:bg-[#A01729] text-white active:scale-95'
+            }`}
+            aria-label={justAdded ? 'تمت الإضافة' : !isCurrentlyInStock ? 'غير متوفر حالياً' : !canAddToCart ? 'تمت إضافة كامل الكمية المتاحة' : hasVariants ? `خيارات ${product.name}` : `إضافة ${product.name} إلى السلة`}
+          >
+            {justAdded ? (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">تمت</span>
+              </>
+            ) : !isCurrentlyInStock ? (
+              <span className="text-[10px]">غير متوفر حالياً</span>
+            ) : !canAddToCart ? (
+              <span className="text-[10px]">الكمية مكتملة بالسلة</span>
+            ) : hasVariants ? (
+              <>
+                <Layers className="w-3.5 h-3.5" />
+                <span className="text-[11px]">خيارات</span>
+              </>
+            ) : (
+              <>
+                <Plus className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">أضف</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </article>
+  )
+}

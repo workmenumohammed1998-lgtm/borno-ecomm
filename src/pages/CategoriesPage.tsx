@@ -1,0 +1,100 @@
+import { Link } from 'react-router-dom'
+import { Sparkles, ArrowLeft, Layers, Home, Gift } from 'lucide-react'
+import type { Category } from '../types'
+import { CATEGORY_PLACEHOLDER } from '../utils/placeholder'
+
+interface Props {
+  categories: Category[]
+}
+
+export default function CategoriesPage({ categories }: Props) {
+  const visible = [...categories].filter(c => c.isVisible).sort((a, b) => a.order - b.order)
+
+  return (
+    <div className="min-h-screen animate-fade-in">
+      {/* Header */}
+      <div className="relative py-12 sm:py-16 overflow-hidden">
+        <div className="container relative text-center max-w-2xl mx-auto">
+          <div className="eyebrow mx-auto justify-center mb-3">
+            <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <span>باقات وأقسام الهدايا</span>
+          </div>
+          <h1 className="text-3xl sm:text-5xl font-black text-[#2D1215] m-0 mb-3 tracking-tight">
+            تسوّق حسب <span className="text-gradient">القسم والمناسبة</span>
+          </h1>
+          <p className="text-xs sm:text-sm text-[#7A4A50] m-0 leading-relaxed font-medium">
+            بوكسات هدايا، باقات ورد، توزيعات أفراح ومواليد، هدايا تخرج وتغليف فاخر — اختر القسم واستمتع بالتفاصيل.
+          </p>
+
+          <nav className="mt-5 inline-flex items-center gap-2 text-xs text-[#7A4A50] font-semibold" aria-label="مسار التصفح">
+            <Link to="/" className="inline-flex items-center gap-1 hover:text-[#C41E3A] no-underline transition-colors">
+              <Home className="w-3.5 h-3.5" />
+              الرئيسية
+            </Link>
+            <span>/</span>
+            <span className="text-[#C41E3A] font-bold">الأقسام</span>
+          </nav>
+        </div>
+      </div>
+
+      {/* Grid */}
+      <section className="py-12 sm:py-16">
+        <div className="container">
+          {visible.length === 0 ? (
+            <div className="text-center py-16 rounded-3xl border border-dashed border-[#F0D4D8] bg-white shadow-xs">
+              <Gift className="w-10 h-10 text-[#C41E3A] mx-auto mb-3" />
+              <p className="text-sm font-bold text-[#2D1215] m-0 mb-1">لا توجد أقسام منشورة حالياً</p>
+              <p className="text-xs text-[#7A4A50] m-0">يمكنك إضافة الأقسام من لوحة التحكم.</p>
+            </div>
+          ) : (
+            <div className={
+              visible.length === 1
+                ? 'grid grid-cols-1 max-w-md mx-auto gap-6'
+                : visible.length === 2
+                  ? 'grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-6'
+                  : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+            }>
+              {visible.map((cat, i) => (
+                <Link
+                  key={cat.id}
+                  to={`/products?category=${cat.id}`}
+                  className="group relative bg-white rounded-3xl p-6 border border-[#F0D4D8] hover:border-[#C41E3A]/40 card-hover flex flex-col items-center text-center no-underline shadow-xs hover:shadow-lg transition-all"
+                >
+                  <span className="absolute top-4 right-4 z-10 w-8 h-8 rounded-xl bg-[#FFF8F5] border border-[#F0D4D8] text-[#C41E3A] font-bold text-xs flex items-center justify-center shadow-xs">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+
+                  <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full p-1 bg-gradient-to-tr from-[#F0D4D8] via-[#D4AF37]/40 to-[#C41E3A]/30 group-hover:from-[#C41E3A] group-hover:via-[#E8405A] group-hover:to-[#D4AF37] transition-all duration-300 shadow-sm mb-4">
+                    <div className="w-full h-full rounded-full bg-white overflow-hidden border-2 border-white flex items-center justify-center">
+                      <img
+                        src={cat.imageUrl || CATEGORY_PLACEHOLDER}
+                        alt={cat.name}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                        loading="lazy"
+                      />
+                    </div>
+                  </div>
+
+                  <h2 className="text-lg sm:text-xl font-black text-[#2D1215] m-0 mb-2 group-hover:text-[#C41E3A] transition-colors">
+                    {cat.name}
+                  </h2>
+
+                  <p className="text-xs text-[#7A4A50] leading-relaxed m-0 mb-5 line-clamp-2 font-medium flex-1">
+                    {cat.description || 'باقة وتنسيق مميز من متجر البورنو للهدايا والتغليف.'}
+                  </p>
+
+                  <div className="w-full pt-3.5 border-t border-[#F0D4D8] flex items-center justify-between text-xs font-bold text-[#C41E3A]">
+                    <span>استكشف القسم</span>
+                    <span className="w-7 h-7 rounded-xl bg-[#FFF0F3] border border-[#F0D4D8] group-hover:bg-[#C41E3A] group-hover:border-[#C41E3A] group-hover:text-white flex items-center justify-center transition-colors">
+                      <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  )
+}
