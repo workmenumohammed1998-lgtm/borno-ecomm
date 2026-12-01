@@ -1,4 +1,6 @@
-const CACHE_NAME = 'borno-pwa-v3'
+// Bump this whenever the manifest or install assets change so deployed clients
+// do not keep an old installability definition indefinitely.
+const CACHE_NAME = 'borno-pwa-v4'
 
 // Critical assets to pre-cache on install for instant offline loading
 const PRECACHE_ASSETS = [

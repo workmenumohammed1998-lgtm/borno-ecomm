@@ -230,6 +230,7 @@ export type Product = {
   isPublished: boolean
   images: ProductImage[]
   badge?: string
+  isFeatured?: boolean
   salePrice?: number
   saleStartDate?: string
   saleEndDate?: string

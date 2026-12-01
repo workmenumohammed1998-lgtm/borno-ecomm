@@ -96,6 +96,11 @@ export default function ProductCard({
               {product.badge}
             </span>
           )}
+          {product.isFeatured && !product.badge && (
+            <span className="rounded-full bg-[#D4AF37] text-[#2D1215] text-[10px] font-black px-2.5 py-0.5 shadow-md">
+              اختيار البورنو
+            </span>
+          )}
         </div>
 
         {/* Availability Badge */}

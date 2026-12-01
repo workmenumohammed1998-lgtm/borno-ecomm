@@ -132,12 +132,12 @@ export default function Navbar({
 
       {/* Main sticky header */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#F0D4D8] shadow-[0_4px_20px_-10px_rgba(196,30,58,0.08)]">
-        <div className="container flex items-center justify-between h-[72px] sm:h-[78px] gap-3">
+        <div className="container min-w-0 flex items-center justify-between h-[72px] sm:h-[78px] gap-1 sm:gap-3">
 
           {/* Brand */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <button
-              className="lg:hidden w-10 h-10 rounded-xl border border-[#F0D4D8] flex items-center justify-center text-[#2D1215] hover:bg-[#FFF0F3] hover:border-[#C41E3A]/40 transition-colors"
+              className="lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-[#F0D4D8] flex items-center justify-center text-[#2D1215] hover:bg-[#FFF0F3] hover:border-[#C41E3A]/40 transition-colors"
               onClick={() => setMenuOpen(!menuOpen)}
               aria-label="فتح القائمة"
               aria-expanded={menuOpen}
@@ -147,18 +147,18 @@ export default function Navbar({
 
             <Link
               to="/"
-              className="flex items-center gap-3 no-underline group select-none"
+              className="flex items-center gap-1.5 sm:gap-3 no-underline group select-none"
               onClick={() => setMenuOpen(false)}
               title={storeName}
             >
-              <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border border-[#F0D4D8] group-hover:border-[#C41E3A]/50 transition-all duration-300 shrink-0 bg-white shadow-sm flex items-center justify-center p-1">
+              <div className="relative w-10 h-10 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border border-[#F0D4D8] group-hover:border-[#C41E3A]/50 transition-all duration-300 shrink-0 bg-white shadow-sm flex items-center justify-center p-1">
                 <img
                   src="/borno-logo.jpg"
                   alt="البورنو"
                   className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
-              <div className="flex flex-col">
+              <div className="flex max-[349px]:hidden flex-col">
                 <span className="text-xl sm:text-2xl font-black leading-none text-[#C41E3A] tracking-tight group-hover:text-[#A01729] transition-colors">
                   البورنو
                 </span>
@@ -179,7 +179,7 @@ export default function Navbar({
           </nav>
 
           {/* Actions */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-3">
 
             {/* Search (desktop) */}
             <form
@@ -205,7 +205,7 @@ export default function Navbar({
             {/* Track Order (visible on all screens: icon on mobile, icon+label on sm+) */}
             <Link
               to="/track"
-              className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-full border border-[#F0D4D8] bg-[#FFF8F5] text-[#7A4A50] hover:text-[#C41E3A] hover:border-[#C41E3A]/40 transition-colors shadow-xs text-xs font-bold no-underline"
+              className="inline-flex items-center justify-center gap-1.5 px-2 sm:px-3.5 py-2 rounded-full border border-[#F0D4D8] bg-[#FFF8F5] text-[#7A4A50] hover:text-[#C41E3A] hover:border-[#C41E3A]/40 transition-colors shadow-xs text-xs font-bold no-underline"
               title="تتبع طلبك"
               aria-label="تتبع طلبك"
             >
@@ -217,14 +217,14 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => setFavoritesOpen(true)}
-              className="relative inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-full border border-[#F0D4D8] bg-[#FFF8F5] text-[#7A4A50] hover:text-[#C41E3A] hover:border-[#C41E3A]/40 transition-colors shadow-xs text-xs font-bold cursor-pointer"
+              className="relative inline-flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2 rounded-full border border-[#F0D4D8] bg-[#FFF8F5] text-[#7A4A50] hover:text-[#C41E3A] hover:border-[#C41E3A]/40 transition-colors shadow-xs text-xs font-bold cursor-pointer"
               title="المفضلة"
               aria-label={`المفضلة (${favoriteCount} أصناف)`}
             >
               <Heart className={`w-4 h-4 text-[#C41E3A] ${favoriteCount > 0 ? 'fill-[#C41E3A]' : ''}`} />
               <span className="hidden md:inline">المفضلة</span>
               {favoriteCount > 0 && (
-                <span className="bg-[#C41E3A] text-white text-[10px] font-black min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shadow-xs">
+                <span className="absolute -top-1 -right-1 sm:static bg-[#C41E3A] text-white text-[10px] font-black min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shadow-xs">
                   {favoriteCount}
                 </span>
               )}
@@ -233,13 +233,13 @@ export default function Navbar({
             {/* Cart */}
             <button
               onClick={() => setCartOpen(true)}
-              className="relative flex items-center gap-2 rounded-full bg-gradient-to-l from-[#C41E3A] to-[#A01729] hover:from-[#E8405A] hover:to-[#C41E3A] text-white pl-3.5 pr-4 py-2.5 shadow-[0_8px_20px_-8px_rgba(196,30,58,0.5)] transition-all group active:scale-95"
+              className="relative flex items-center gap-2 rounded-full bg-gradient-to-l from-[#C41E3A] to-[#A01729] hover:from-[#E8405A] hover:to-[#C41E3A] text-white pl-2.5 pr-2.5 sm:pl-3.5 sm:pr-4 py-2.5 shadow-[0_8px_20px_-8px_rgba(196,30,58,0.5)] transition-all group active:scale-95"
               aria-label={`سلة التسوق (${cartCount} قطع)`}
             >
               <ShoppingBag className="w-4 h-4 group-hover:scale-110 transition-transform" />
               <span className="text-xs font-bold hidden sm:inline">السلة</span>
               {cartCount > 0 && (
-                <span className="bg-[#D4AF37] text-[#2D1215] text-[11px] font-black min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center shadow-sm animate-scale-in">
+                <span className="absolute -top-1 -right-1 sm:static bg-[#D4AF37] text-[#2D1215] text-[11px] font-black min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center shadow-sm animate-scale-in">
                   {cartCount}
                 </span>
               )}

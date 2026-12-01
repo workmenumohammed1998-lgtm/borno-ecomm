@@ -299,6 +299,14 @@ export default function PWAInstallPrompt() {
       setTimeout(() => setIsVisible(true), 2500)
     }
 
+    // The event can arrive before React effects are mounted. In that case the
+    // module-level listener already captured it, so surface the native prompt
+    // instead of waiting for (and eventually showing) the manual guide.
+    if (deferredPromptRef.current) {
+      setIsAndroidManual(false)
+      setIsVisible(true)
+    }
+
     const handleAppInstalled = () => {
       setIsVisible(false)
       deferredPromptRef.current = null
@@ -311,9 +319,9 @@ export default function PWAInstallPrompt() {
     // ── Fallback: show a manual guide only when the native prompt is unavailable ──
     // This covers Android browsers without beforeinstallprompt and desktop Chrome,
     // Edge or Firefox where installation is exposed from the browser menu.
-    const isDesktop = !/android|iphone|ipad|ipod|mobile/i.test(ua)
     const isAndroid = /android/i.test(ua)
-    if (isAndroid || isDesktop) {
+    const isDesktop = !/android|iphone|ipad|ipod|mobile/i.test(ua)
+    if ((isAndroid || isDesktop) && !deferredPromptRef.current) {
       manualGuideTimer = setTimeout(() => {
         if (!deferredPromptRef.current) {
           setIsAndroidManual(true)

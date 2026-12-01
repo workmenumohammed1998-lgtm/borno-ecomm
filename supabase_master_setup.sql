@@ -958,10 +958,13 @@ declare
   v_idx integer;
   v_new_balance integer;
   v_batch_id text;
+  v_unit_cost numeric;
 begin
   if p_quantity is null or p_quantity <= 0 then
     raise exception 'INVALID_RECEIVING_QUANTITY' using errcode = '22023';
   end if;
+
+  v_unit_cost := nullif(coalesce(p_batch->>'unitCost', p_batch->>'unit_cost'), '')::numeric;
 
   if exists (
     select 1
@@ -984,6 +987,9 @@ begin
         v_variant_found := true;
         v_variant_obj := jsonb_set(v_variant_obj, '{stockQuantity}', to_jsonb(coalesce((v_variant_obj->>'stockQuantity')::integer, 0) + p_quantity));
         v_variant_obj := jsonb_set(v_variant_obj, '{isAvailable}', 'true'::jsonb);
+        if v_unit_cost is not null then
+          v_variant_obj := jsonb_set(v_variant_obj, '{costPrice}', to_jsonb(v_unit_cost));
+        end if;
       end if;
       v_total := v_total + greatest(0, coalesce((v_variant_obj->>'stockQuantity')::integer, 0));
       v_new_variants := v_new_variants || jsonb_build_array(v_variant_obj);
@@ -998,6 +1004,7 @@ begin
   update public.products
   set variants = case when v_product.has_variants then v_new_variants else variants end,
       stock_quantity = v_new_balance,
+      cost_price = case when not v_product.has_variants and v_unit_cost is not null then v_unit_cost else cost_price end,
       is_available = true,
       updated_at = now()
   where id = p_product_id;

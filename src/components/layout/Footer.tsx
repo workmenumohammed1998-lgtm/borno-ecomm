@@ -96,7 +96,7 @@ export default function Footer({ settings }: { settings: SiteSettings }) {
             <h4 className="text-xs font-black text-[#C41E3A] tracking-wider uppercase mb-3.5">
               تواصل معنا
             </h4>
-            <div className="space-y-2.5 text-xs sm:text-sm text-[#7A4A50] font-medium">
+            <div className="flex flex-col gap-3 sm:gap-2.5 text-xs sm:text-sm text-[#7A4A50] font-medium">
               {whatsappNumber && (
                 <p className="m-0">
                   <a

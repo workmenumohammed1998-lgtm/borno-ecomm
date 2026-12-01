@@ -53,6 +53,7 @@ const EMPTY_FORM = {
   categoryId: '',
   isAvailable: true,
   isPublished: true,
+  isFeatured: false,
   badge: '',
 }
 
@@ -121,6 +122,7 @@ export default function AdminProducts({
       categoryId: p.categoryId,
       isAvailable: p.isAvailable,
       isPublished: p.isPublished,
+      isFeatured: Boolean(p.isFeatured),
       badge: p.badge ?? '',
     })
     setSavedImageUrls([...p.images].sort((a, b) => a.order - b.order).map(i => i.url))
@@ -272,8 +274,12 @@ export default function AdminProducts({
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (uploading) return
-    if (!draft.name.trim() || !draft.price || !draft.categoryId) {
-      notify('يرجى ملء جميع الحقول الأساسية (الاسم، السعر، والقسم)', 'error')
+    if (!draft.name.trim() || !draft.categoryId || (!hasVariants && !draft.price)) {
+      notify('يرجى ملء الحقول الأساسية (الاسم، القسم، وسعر البيع للصنف المفرد).', 'error')
+      return
+    }
+    if (hasVariants && (variants.length === 0 || variants.some(variant => !Number.isFinite(Number(variant.price)) || Number(variant.price) <= 0))) {
+      notify('أضف متغيرًا واحدًا على الأقل وحدد سعر البيع لكل متغير.', 'error')
       return
     }
     const basePriceNumber = Number(draft.price)
@@ -339,6 +345,10 @@ export default function AdminProducts({
       const totalStock = hasVariants && finalVariants.length > 0
         ? finalVariants.reduce((sum, v) => sum + (Number(v.stockQuantity) || 0), 0)
         : (Number(stockQuantity) || 0)
+      const variantPrices = finalVariants.map(v => Number(v.price)).filter(price => Number.isFinite(price) && price > 0)
+      const catalogPrice = hasVariants && variantPrices.length > 0
+        ? Math.min(...variantPrices)
+        : Number(draft.price)
 
       try {
         if (editing) {
@@ -346,14 +356,15 @@ export default function AdminProducts({
             ...editing,
             name: draft.name.trim(),
             description: draft.description.trim(),
-            price: Number(draft.price),
-            salePrice: draft.salePrice ? Number(draft.salePrice) : undefined,
-            saleStartDate: draft.saleStartDate || undefined,
-            saleEndDate: draft.saleEndDate || undefined,
+            price: catalogPrice,
+            salePrice: hasVariants ? undefined : (draft.salePrice ? Number(draft.salePrice) : undefined),
+            saleStartDate: hasVariants ? undefined : (draft.saleStartDate || undefined),
+            saleEndDate: hasVariants ? undefined : (draft.saleEndDate || undefined),
             categoryId: draft.categoryId,
             categoryName: cat?.name ?? '',
             isAvailable: draft.isAvailable,
             isPublished: draft.isPublished,
+            isFeatured: draft.isFeatured,
             badge: draft.badge.trim() || undefined,
             images: images.length > 0 ? images : editing.images,
             hasVariants,
@@ -370,14 +381,15 @@ export default function AdminProducts({
             name: draft.name.trim(),
             slug: draft.name.trim().toLowerCase().replace(/\s+/g, '-'),
             description: draft.description.trim(),
-            price: Number(draft.price),
-            salePrice: draft.salePrice ? Number(draft.salePrice) : undefined,
-            saleStartDate: draft.saleStartDate || undefined,
-            saleEndDate: draft.saleEndDate || undefined,
+            price: catalogPrice,
+            salePrice: hasVariants ? undefined : (draft.salePrice ? Number(draft.salePrice) : undefined),
+            saleStartDate: hasVariants ? undefined : (draft.saleStartDate || undefined),
+            saleEndDate: hasVariants ? undefined : (draft.saleEndDate || undefined),
             categoryId: draft.categoryId,
             categoryName: cat?.name ?? '',
             isAvailable: draft.isAvailable,
             isPublished: draft.isPublished,
+            isFeatured: draft.isFeatured,
             badge: draft.badge.trim() || undefined,
             images: images.length > 0 ? images : [],
             hasVariants,
@@ -1099,8 +1111,42 @@ export default function AdminProducts({
                       </div>
                     </div>
 
+                    {/* Product type — choose the pricing model first */}
+                    <div className="rounded-2xl border border-[#F0D4D8] bg-[#FFF8F5] p-4">
+                      <div className="flex items-center justify-between gap-3 mb-3">
+                        <div>
+                          <p className="text-xs font-black text-[#2D1215] m-0">نوع الصنف</p>
+                          <p className="text-[10px] text-[#7A4A50] m-0 mt-0.5">اختر طريقة البيع قبل إدخال الأسعار</p>
+                        </div>
+                        <Boxes className="w-5 h-5 text-[#C41E3A]" />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setHasVariants(false)}
+                          className={`rounded-xl border px-3 py-3 text-xs font-bold transition-all cursor-pointer ${
+                            !hasVariants ? 'border-[#C41E3A] bg-white text-[#C41E3A] shadow-sm' : 'border-[#F0D4D8] bg-white/60 text-[#7A4A50]'
+                          }`}
+                        >
+                          صنف مفرد
+                          <span className="block text-[10px] font-normal mt-1 opacity-75">سعر وعرض واحد</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setHasVariants(true)}
+                          className={`rounded-xl border px-3 py-3 text-xs font-bold transition-all cursor-pointer ${
+                            hasVariants ? 'border-[#C41E3A] bg-white text-[#C41E3A] shadow-sm' : 'border-[#F0D4D8] bg-white/60 text-[#7A4A50]'
+                          }`}
+                        >
+                          صنف بمتغيرات
+                          <span className="block text-[10px] font-normal mt-1 opacity-75">سعر وعرض لكل متغير</span>
+                        </button>
+                      </div>
+                    </div>
+
                     {/* Price + Badge */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className={`grid grid-cols-1 ${hasVariants ? '' : 'sm:grid-cols-2'} gap-4`}>
+                      {!hasVariants && (
                       <div>
                         <label className="block text-xs font-semibold text-[#2D1215] mb-1.5">
                           السعر (بالشيكل) <span className="text-red-500">*</span>
@@ -1115,6 +1161,7 @@ export default function AdminProducts({
                           className="w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-3 py-2.5 text-sm text-[#2D1215] outline-none focus:border-[#C41E3A] focus:bg-white transition-all"
                         />
                       </div>
+                      )}
 
                       <div>
                         <label className="block text-xs font-semibold text-[#2D1215] mb-1.5">
@@ -1130,7 +1177,7 @@ export default function AdminProducts({
                     </div>
 
                     {/* Sale Price & Dates Section */}
-                    <div className="bg-[#FFF8F5] rounded-2xl p-4 border border-[#F0D4D8] space-y-3">
+                    {!hasVariants && <div className="bg-[#FFF8F5] rounded-2xl p-4 border border-[#F0D4D8] space-y-3">
                       <p className="text-xs font-bold text-[#2D1215] m-0">عرض تخفيض لفترة محدودة (اختياري)</p>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
@@ -1161,7 +1208,7 @@ export default function AdminProducts({
                           />
                         </div>
                       </div>
-                    </div>
+                    </div>}
 
                     {/* Description */}
                     <div>
@@ -1182,13 +1229,13 @@ export default function AdminProducts({
                       <label className="flex items-center gap-2.5 cursor-pointer flex-1">
                         <input
                           type="checkbox"
-                          checked={draft.isAvailable}
-                          onChange={e => setDraft(d => ({ ...d, isAvailable: e.target.checked }))}
+                          checked={draft.isPublished}
+                          onChange={e => setDraft(d => ({ ...d, isPublished: e.target.checked }))}
                           className="w-4 h-4 rounded text-[#C41E3A] focus:ring-[#38BDF8] shrink-0"
                         />
                         <div>
-                          <span className="text-xs font-bold text-[#2D1215] block">متوفر في المخزن</span>
-                          <span className="text-[10px] text-[#B07080]">قابل للطلب من العملاء</span>
+                          <span className="text-xs font-bold text-[#2D1215] block">منشور للعملاء</span>
+                          <span className="text-[10px] text-[#B07080]">ظاهر في صفحة المتجر</span>
                         </div>
                       </label>
 
@@ -1197,13 +1244,13 @@ export default function AdminProducts({
                       <label className="flex items-center gap-2.5 cursor-pointer flex-1">
                         <input
                           type="checkbox"
-                          checked={draft.isPublished}
-                          onChange={e => setDraft(d => ({ ...d, isPublished: e.target.checked }))}
-                          className="w-4 h-4 rounded text-[#C41E3A] focus:ring-[#38BDF8] shrink-0"
+                          checked={draft.isFeatured}
+                          onChange={e => setDraft(d => ({ ...d, isFeatured: e.target.checked }))}
+                          className="w-4 h-4 rounded text-[#D4AF37] focus:ring-[#D4AF37] shrink-0"
                         />
                         <div>
-                          <span className="text-xs font-bold text-[#2D1215] block">منشور للعملاء</span>
-                          <span className="text-[10px] text-[#B07080]">ظاهر في صفحة المتجر</span>
+                          <span className="text-xs font-bold text-[#2D1215] block">اختيار البورنو</span>
+                          <span className="text-[10px] text-[#B07080]">يظهر أولًا للزبائن</span>
                         </div>
                       </label>
                     </div>
@@ -1319,95 +1366,25 @@ export default function AdminProducts({
                   </div>
                 </div>
 
-                {/* ── Row 2: المتغيرات والمخزون المتقدم (Variants & Warehouse Stock) ── */}
-                <div className="bg-white rounded-2xl border border-[#F0D4D8] p-5 sm:p-6 space-y-5 shadow-2xs">
+                {/* ── Options and variants ── */}
+                {hasVariants && <div className="bg-white rounded-2xl border border-[#F0D4D8] p-5 sm:p-6 space-y-5 shadow-2xs">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F0D4D8] pb-4">
                     <div className="flex items-center gap-2.5">
                       <div className="w-9 h-9 rounded-xl bg-[#FFF0F3] text-[#C41E3A] flex items-center justify-center">
                         <Boxes className="w-5 h-5" />
                       </div>
                       <div>
-                        <h4 className="font-bold text-sm text-[#2D1215] m-0">نظام المتغيرات والمخزن</h4>
+                        <h4 className="font-bold text-sm text-[#2D1215] m-0">خيارات الصنف وأسعاره</h4>
                         <p className="text-[11px] text-[#7A4A50] m-0 mt-0.5">
-                          تحديد كميات المخزون وتفعيل تنوع الأحجام، الألوان، والأسعار
+                          {hasVariants ? 'أضف الخيارات ثم حدّد سعر البيع والعرض لكل متغير.' : 'لا توجد متغيرات لهذا الصنف.'}
                         </p>
                       </div>
-                    </div>
-
-                    {/* Mode Toggle Switcher */}
-                    <div className="flex items-center p-1 bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl self-start sm:self-auto">
-                      <button
-                        type="button"
-                        onClick={() => setHasVariants(false)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          !hasVariants
-                            ? 'bg-[#C41E3A] text-white shadow-2xs'
-                            : 'text-[#7A4A50] hover:text-[#2D1215]'
-                        }`}
-                      >
-                        صنف فردي (مخزون موحد)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setHasVariants(true)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          hasVariants
-                            ? 'bg-[#C41E3A] text-white shadow-2xs'
-                            : 'text-[#7A4A50] hover:text-[#2D1215]'
-                        }`}
-                      >
-                        صنف بمتغيرات (أحجام/ألوان)
-                      </button>
                     </div>
                   </div>
 
                   {!hasVariants ? (
-                    /* ── Simple Product Inventory Form ── */
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-                      <div>
-                        <label className="block text-xs font-semibold text-[#2D1215] mb-1.5">
-                          الكمية المتوفرة في المخزن <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          type="number"
-                          min="0"
-                          value={stockQuantity}
-                          readOnly
-                          placeholder="يتم تحديده من صفحة المخزون"
-                          className="w-full bg-gray-50 border border-[#F0D4D8] rounded-xl px-3 py-2.5 text-sm text-[#7A4A50] outline-none font-mono cursor-not-allowed"
-                        />
-                        <span className="text-[10px] text-[#7A4A50] mt-1 block">أضف الكمية من صفحة المخزون لضمان تسجيل دفعة وحركة.</span>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-[#2D1215] mb-1.5">
-                          حد تنبيه انخفاض المخزون
-                        </label>
-                        <input
-                          type="number"
-                          min="1"
-                          value={lowStockThreshold}
-                          onChange={e => setLowStockThreshold(e.target.value)}
-                          placeholder="مثال: 3"
-                          className="w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-3 py-2.5 text-sm text-[#2D1215] outline-none focus:border-[#C41E3A] focus:bg-white transition-all font-mono"
-                        />
-                        <span className="text-[10px] text-[#7A4A50] mt-1 block">تنبيه عند وصول الرصيد لهذا الحد</span>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-[#2D1215] mb-1.5">
-                          سعر التكلفة للقطعة <span className="text-[#B07080] font-normal">(اختياري)</span>
-                        </label>
-                        <input
-                          type="number"
-                          min="0"
-                          value={costPrice}
-                          onChange={e => setCostPrice(e.target.value)}
-                          placeholder="مثال: 120"
-                          className="w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-3 py-2.5 text-sm text-[#2D1215] outline-none focus:border-[#C41E3A] focus:bg-white transition-all font-mono"
-                        />
-                        <span className="text-[10px] text-[#7A4A50] mt-1 block">لحساب هوامش الربح وقيمة المخزون</span>
-                      </div>
+                    <div className="rounded-xl border border-dashed border-[#F0D4D8] bg-[#FFF8F5]/70 px-4 py-3 text-[11px] text-[#7A4A50]">
+                      الكميات والتكلفة ودفعات التوريد تُدار لاحقًا من صفحة «المخزون» بعد حفظ الصنف.
                     </div>
                   ) : (
                     /* ── Multi-Variants Engine ── */
@@ -1662,7 +1639,7 @@ export default function AdminProducts({
                             <h5 className="font-bold text-xs text-[#2D1215] m-0 flex items-center gap-2">
                               <span>قائمة المتغيرات المتاحة ({variants.length})</span>
                               <span className="text-[11px] font-normal text-[#7A4A50]">
-                                • إجمالي المخزون: <strong className="text-[#C41E3A]">{variants.reduce((acc, v) => acc + (Number(v.stockQuantity) || 0), 0)} قطعة</strong>
+                                • الأسعار والعروض تُحدد لكل متغير
                               </span>
                             </h5>
                             <button
@@ -1682,9 +1659,6 @@ export default function AdminProducts({
                                   <th className="py-3 px-2 font-bold w-16 text-center">الصورة</th>
                                   <th className="py-3 px-3 font-bold w-24">السعر (₪)</th>
                                   <th className="py-3 px-3 font-bold w-24">تخفيض (₪)</th>
-                                  <th className="py-3 px-3 font-bold w-24">التكلفة (₪)</th>
-                                  <th className="py-3 px-3 font-bold w-24">المخزون</th>
-                                  <th className="py-3 px-3 font-bold">كود SKU</th>
                                   <th className="py-3 px-3 font-bold w-24">اللون / كود</th>
                                   <th className="py-3 px-3 font-bold text-center w-12">حذف</th>
                                 </tr>
@@ -1740,42 +1714,6 @@ export default function AdminProducts({
                                         />
                                       </td>
                                       <td className="py-2 px-2">
-                                        <input
-                                          type="number"
-                                          min="0"
-                                          value={v.costPrice ?? ''}
-                                          onChange={e => updateVariantField(v.id, 'costPrice', e.target.value ? Number(e.target.value) : 0)}
-                                          placeholder="0"
-                                          className="w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-lg px-2 py-1.5 text-xs text-[#7A4A50] outline-none focus:border-[#C41E3A] font-mono text-center"
-                                        />
-                                      </td>
-                                      <td className="py-2 px-2">
-                                        <input
-                                          type="number"
-                                          min="0"
-                                          value={v.stockQuantity}
-                                          readOnly
-                                          title="يتم تعديل مخزون المتغير من صفحة المخزون فقط"
-                                          className={`w-full border rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-center outline-none cursor-not-allowed ${
-                                            v.stockQuantity <= 0
-                                              ? 'bg-red-50 border-red-300 text-red-600'
-                                              : v.stockQuantity <= 3
-                                              ? 'bg-amber-50 border-amber-300 text-amber-700'
-                                              : 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                                          }`}
-                                        />
-                                      </td>
-                                      <td className="py-2 px-2">
-                                        <input
-                                          type="text"
-                                          value={v.sku ?? ''}
-                                          onChange={e => updateVariantField(v.id, 'sku', e.target.value)}
-                                          placeholder="كود الصنف"
-                                          dir="ltr"
-                                          className="w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-lg px-2 py-1.5 text-[11px] text-[#2D1215] outline-none focus:border-[#C41E3A] font-mono"
-                                        />
-                                      </td>
-                                      <td className="py-2 px-2">
                                         <div className="flex items-center gap-1.5">
                                           <input
                                             type="color"
@@ -1814,7 +1752,7 @@ export default function AdminProducts({
                       )}
                     </div>
                   )}
-                </div>
+                </div>}
 
               </div>
 

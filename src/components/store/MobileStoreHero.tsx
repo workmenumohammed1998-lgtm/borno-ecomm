@@ -57,7 +57,7 @@ export default function MobileStoreHero({ promotions = [] }: Props) {
         >
           {/* Slide 0: Static Store Identity Card */}
           <div
-            className={`absolute inset-0 bg-gradient-to-br from-[#2D1215] via-[#7E1225] to-[#C41E3A] p-5 flex items-center justify-between gap-4 transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            className={`absolute inset-0 bg-gradient-to-br from-[#2D1215] via-[#7E1225] to-[#C41E3A] p-5 flex items-center justify-center transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               activeIndex === 0 ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-[1.02] z-0 pointer-events-none'
             }`}
           >
@@ -67,25 +67,33 @@ export default function MobileStoreHero({ promotions = [] }: Props) {
             <div className="absolute -top-12 -left-12 w-36 h-36 rounded-full bg-[#D4AF37]/20 blur-2xl pointer-events-none" />
             <div className="absolute -bottom-14 -right-10 w-40 h-40 rounded-full bg-[#E8405A]/25 blur-2xl pointer-events-none" />
 
-            <div className="relative z-10 flex-1 min-w-0 text-right">
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/12 border border-white/20 px-2.5 py-0.5 text-[10px] font-bold text-amber-200 mb-2">
-                <Sparkles className="w-3 h-3 text-[#D4AF37]" />
-                <span>تغليف فاخر • توصيل سريع</span>
-              </span>
-              <h1 className="text-2xl font-black text-white m-0 tracking-tight leading-tight">
-                البورنو
-              </h1>
-              <p className="text-xs text-rose-100/90 font-semibold m-0 mt-1">
-                للهدايا والتغليف الفاخر
-              </p>
-            </div>
+            <span className="absolute top-3 right-4 z-10 inline-flex items-center gap-1.5 rounded-full bg-[#2D1215]/25 border border-[#F5D98A]/35 px-2.5 py-1 text-[9px] font-bold text-amber-100 shadow-sm backdrop-blur-sm whitespace-nowrap">
+              <Sparkles className="w-2.5 h-2.5 text-[#D4AF37]" />
+              <span>تغليف فاخر • توصيل سريع</span>
+            </span>
 
-            <div className="relative z-10 w-20 h-20 rounded-2xl overflow-hidden border-2 border-[#D4AF37]/75 bg-white p-1.5 shadow-lg shrink-0">
-              <img
-                src="/borno-logo.jpg"
-                alt="البورنو للهدايا والتغليف"
-                className="w-full h-full object-contain"
-              />
+            <div className="relative z-10 flex items-center justify-center gap-4 min-w-0 pt-4 text-right">
+              <div className="relative w-[72px] h-[72px] rounded-[1.35rem] overflow-hidden border-2 border-[#F5D98A] bg-white p-1.5 shadow-[0_8px_22px_-8px_rgba(0,0,0,0.7)] shrink-0">
+                <div className="absolute inset-1 rounded-[0.95rem] border border-[#D4AF37]/35 pointer-events-none" />
+                <img
+                  src="/borno-logo.jpg"
+                  alt="البورنو للهدايا والتغليف"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+
+              <div className="min-w-0">
+                <h1 className="text-[27px] font-black text-white m-0 tracking-tight leading-none">
+                  البورنو
+                </h1>
+                <p className="text-[11px] text-rose-100/90 font-semibold m-0 mt-2">
+                  للهدايا والتغليف الفاخر
+                </p>
+                <div className="flex items-center gap-1.5 mt-2 text-[9px] font-bold text-amber-100/85">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#F5D98A]" />
+                  <span>تفاصيل تصنع الذكريات</span>
+                </div>
+              </div>
             </div>
           </div>
 

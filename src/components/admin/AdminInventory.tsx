@@ -172,6 +172,21 @@ export default function AdminInventory({
     return map
   }, [batches])
 
+  // Keep variant cost visible even for older receipts whose RPC only stored
+  // the cost on the inventory batch and not inside the product JSON.
+  const latestBatchByVariant = useMemo(() => {
+    const map = new Map<string, InventoryBatch>()
+    for (const batch of batches) {
+      if (!batch.variantId) continue
+      const key = `${batch.productId}_${batch.variantId}`
+      const existing = map.get(key)
+      if (!existing || new Date(batch.receivedAt).getTime() > new Date(existing.receivedAt).getTime()) {
+        map.set(key, batch)
+      }
+    }
+    return map
+  }, [batches])
+
   // KPIs
   const totalItemsCount = useMemo(() => {
     return products.reduce((acc, p) => {
@@ -2272,7 +2287,8 @@ export default function AdminInventory({
                     <tr>
                       <th className="py-3 px-3.5">المتغير / التفصيل</th>
                       <th className="py-3 px-3 w-20 text-center">الصورة</th>
-                      <th className="py-3 px-3 w-24">السعر</th>
+                      <th className="py-3 px-3 w-24">سعر البيع</th>
+                      <th className="py-3 px-3 w-24">سعر التكلفة</th>
                       <th className="py-3 px-3 w-28">المخزون الحالي</th>
                       <th className="py-3 px-3 w-24 text-center">إجراء سريع</th>
                     </tr>
@@ -2308,6 +2324,14 @@ export default function AdminInventory({
 
                         <td className="py-3 px-3 font-mono font-bold text-[#2D1215]">
                           {v.price} ₪
+                        </td>
+
+                        <td className="py-3 px-3 font-mono text-[#7A4A50]">
+                          {(() => {
+                            const batchCost = latestBatchByVariant.get(`${inspectingProduct.id}_${v.id}`)?.unitCost
+                            const cost = typeof v.costPrice === 'number' && v.costPrice > 0 ? v.costPrice : batchCost
+                            return typeof cost === 'number' && cost > 0 ? `${cost} ₪` : 'غير محدد'
+                          })()}
                         </td>
 
                         <td className="py-3 px-3">

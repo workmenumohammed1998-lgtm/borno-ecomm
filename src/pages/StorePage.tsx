@@ -60,7 +60,7 @@ export default function StorePage({
         cartItems={cartItems}
         favoriteIds={favoriteIds}
         onToggleFavorite={onToggleFavorite}
-        heading="هدايا وباقات مختارة"
+        heading="اختيارات البورنو وهدايا مختارة"
         subheading="أجمل التنسيقات والبوكسات لإسعاد من تحب"
         featured={true}
       />

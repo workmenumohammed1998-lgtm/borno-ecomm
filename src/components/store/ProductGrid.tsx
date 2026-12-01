@@ -94,6 +94,9 @@ export default function ProductGrid({
       )
     }
     const sortFn = (a: Product, b: Product) => {
+      if (featured && Boolean(a.isFeatured) !== Boolean(b.isFeatured)) {
+        return a.isFeatured ? -1 : 1
+      }
       switch (sort) {
         case 'price-asc':  return a.price - b.price
         case 'price-desc': return b.price - a.price
@@ -247,14 +250,14 @@ export default function ProductGrid({
             </div>
 
             {/* Sort Menu */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex w-full sm:w-auto min-w-0 flex-wrap items-center justify-end gap-2 shrink-0">
               <SlidersHorizontal className="w-4 h-4 text-[#C41E3A] shrink-0 hidden sm:block" />
               <SelectMenu
                 value={sort}
                 options={SORT_OPTIONS}
                 onChange={value => { setSort(value); setPage(1) }}
                 variant="store"
-                className="w-full sm:w-auto min-w-[190px]"
+                className="min-w-0 flex-1 sm:flex-none sm:min-w-[190px]"
                 menuMinWidth={200}
                 ariaLabel="ترتيب المنتجات"
               />
@@ -267,7 +270,7 @@ export default function ProductGrid({
                   setPage(1)
                 }}
                 variant="store"
-                className="w-full sm:w-auto min-w-[145px]"
+                className="w-[122px] max-w-full shrink-0 sm:w-auto sm:min-w-[145px]"
                 menuMinWidth={155}
                 ariaLabel="عدد المنتجات في الصفحة"
               />
