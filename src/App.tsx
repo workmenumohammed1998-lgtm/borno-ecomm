@@ -339,6 +339,7 @@ export default function App() {
   const [dbConnected, setDbConnected] = useState(false)
   const [isLoadingInitialData, setIsLoadingInitialData] = useState(() => loadOfflineCache<Product[]>('products', []).length === 0)
   const [settings, setSettings] = useState<SiteSettings>(() => loadOfflineCache<SiteSettings>('settings', DEFAULT_SITE_SETTINGS))
+  const productOrderRef = useRef<string[]>(loadOfflineCache<SiteSettings>('settings', DEFAULT_SITE_SETTINGS).productOrder ?? [])
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [orderConfirmation, setOrderConfirmation] = useState<{ orderId: string; order?: Order | null; hasReceipt?: boolean } | null>(null)
 
@@ -446,7 +447,7 @@ export default function App() {
       (items) => {
         const cartSync = cart.syncWithProducts(items)
         favorites.syncWithProducts(items)
-        setProducts(applySavedProductOrder(items, settings.productOrder))
+        setProducts(applySavedProductOrder(items, productOrderRef.current))
         setDbConnected(true)
         setIsLoadingInitialData(false)
 
@@ -485,6 +486,7 @@ export default function App() {
     const unsubSettings = subscribeToSiteSettings(
       (loadedSettings) => {
         setSettings(loadedSettings)
+        productOrderRef.current = loadedSettings.productOrder ?? []
         if (loadedSettings?.productOrder?.length) {
           setProducts(prev => applySavedProductOrder(prev, loadedSettings.productOrder))
         }
@@ -1118,6 +1120,7 @@ export default function App() {
     } catch { }
     try {
       const nextSettings = { ...settings, productOrder: productIds }
+      productOrderRef.current = productIds
       setSettings(nextSettings)
       await updateSiteSettings(nextSettings)
       notify('تم حفظ ترتيب الأصناف بنجاح ✓', 'success')
@@ -1567,13 +1570,13 @@ export default function App() {
                       onUpdateProduct={handleUpdateProduct}
                       onReceiveStock={async input => {
                         await receiveInventoryStock(input)
-                        subscribeToProducts(setProducts)
+                        subscribeToProducts(items => setProducts(applySavedProductOrder(items, productOrderRef.current)))
                         subscribeToInventoryBatches(setBatches)
                         subscribeToInventoryTransactions(setTransactions)
                       }}
                       onAdjustStock={async input => {
                         await adjustInventoryStock(input)
-                        subscribeToProducts(setProducts)
+                        subscribeToProducts(items => setProducts(applySavedProductOrder(items, productOrderRef.current)))
                         subscribeToInventoryTransactions(setTransactions)
                       }}
                       onDeleteBatch={async batchId => {
@@ -1585,7 +1588,7 @@ export default function App() {
                         await deleteInventoryTransaction(transactionId)
                         subscribeToInventoryTransactions(setTransactions)
                       }}
-                      onRefreshProducts={() => subscribeToProducts(setProducts)}
+                      onRefreshProducts={() => subscribeToProducts(items => setProducts(applySavedProductOrder(items, productOrderRef.current)))}
                       onRefreshBatches={() => subscribeToInventoryBatches(setBatches)}
                       onRefreshTransactions={() => subscribeToInventoryTransactions(setTransactions)}
                       notify={(msg, type) => notify(msg, type ?? 'success')}
