@@ -226,6 +226,11 @@ create table if not exists public.site_settings (
   updated_at timestamptz not null default now()
 );
 
+-- تخزين إعدادات الواجهة الحديثة، ومنها ترتيب الأصناف، كبيانات JSON.
+-- إضافة غير هدّامة ومتوافقة مع قواعد البيانات الموجودة مسبقاً.
+alter table public.site_settings
+  add column if not exists data jsonb not null default '{}'::jsonb;
+
 -- 4.9 جدول المحافظ وطرق الدفع (Wallets)
 create table if not exists public.wallets (
   id text primary key default gen_random_uuid()::text,

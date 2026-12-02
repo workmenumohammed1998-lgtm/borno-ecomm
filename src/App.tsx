@@ -1120,8 +1120,10 @@ export default function App() {
       const nextSettings = { ...settings, productOrder: productIds }
       setSettings(nextSettings)
       await updateSiteSettings(nextSettings)
+      notify('تم حفظ ترتيب الأصناف بنجاح ✓', 'success')
     } catch (err) {
       console.error('Failed to update product order in settings:', err)
+      notify('تعذر حفظ ترتيب الأصناف في قاعدة البيانات. لم يتم تثبيت التغيير.', 'error')
     }
   }
 

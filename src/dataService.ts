@@ -123,7 +123,15 @@ export async function uploadPaymentReceipt(file: File) {
   }
 }
 export function subscribeToSiteSettings(onSuccess: (s: SiteSettings) => void) { void supabaseFetch<any>('site_settings', '?id=eq.current&limit=1').then(data => { const merged = data[0]?.data ? { ...settings, ...data[0].data } : { ...settings }; merged.storeName = resolveStoreName(merged.storeName); if (isCorruptedEncoding(merged.address)) merged.address = DEFAULT_SITE_SETTINGS.address; merged.paymentMethods = sanitizePaymentMethods(merged.paymentMethods); merged.deliveryCities = sanitizeDeliveryCities(merged.deliveryCities); onSuccess(merged) }).catch(() => onSuccess({ ...settings, storeName: resolveStoreName(settings.storeName), address: isCorruptedEncoding(settings.address) ? DEFAULT_SITE_SETTINGS.address : settings.address, paymentMethods: sanitizePaymentMethods(settings.paymentMethods), deliveryCities: sanitizeDeliveryCities(settings.deliveryCities) })); return () => {} }
-export async function updateSiteSettings(next: SiteSettings) { const sanitized = { ...next, paymentMethods: sanitizePaymentMethods(next.paymentMethods), deliveryCities: sanitizeDeliveryCities(next.deliveryCities) }; await supabaseRequest('site_settings', { method: 'PATCH', body: JSON.stringify({ data: sanitized, updated_at: new Date().toISOString() }) }, '?id=eq.current'); Object.assign(settings, sanitized) }
+export async function updateSiteSettings(next: SiteSettings) {
+  const sanitized = { ...next, paymentMethods: sanitizePaymentMethods(next.paymentMethods), deliveryCities: sanitizeDeliveryCities(next.deliveryCities) }
+  await supabaseRequest('site_settings', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({ id: 'current', data: sanitized, updated_at: new Date().toISOString() }),
+  })
+  Object.assign(settings, sanitized)
+}
 export const subscribeToProducts = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => {
   let stopped = false
   const load = () => {
