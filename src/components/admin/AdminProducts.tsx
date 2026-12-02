@@ -31,6 +31,7 @@ import type { Product, Category, AdminUser, ProductOption, ProductVariant } from
 import { uploadProductImage } from '../../dataService'
 import Modal from '../ui/Modal'
 import SelectMenu from '../ui/SelectMenu'
+import AdminImageInfo from './AdminImageInfo'
 
 interface Props {
   products: Product[]
@@ -88,6 +89,7 @@ export default function AdminProducts({
   const [stockQuantity, setStockQuantity] = useState('0')
   const [lowStockThreshold, setLowStockThreshold] = useState('3')
   const [costPrice, setCostPrice] = useState('0')
+  const [bulkVariantPrice, setBulkVariantPrice] = useState('')
   const [newOptionName, setNewOptionName] = useState('')
   const [newOptionValue, setNewOptionValue] = useState('')
   const [activeOptionId, setActiveOptionId] = useState<string>('')
@@ -105,6 +107,7 @@ export default function AdminProducts({
     setStockQuantity('0')
     setLowStockThreshold('3')
     setCostPrice('0')
+    setBulkVariantPrice('')
     setNewOptionName('')
     setNewOptionValue('')
     setShowForm(true)
@@ -135,6 +138,7 @@ export default function AdminProducts({
     setStockQuantity(String(p.stockQuantity ?? 10))
     setLowStockThreshold(String(p.lowStockThreshold ?? 3))
     setCostPrice(String(p.costPrice ?? 0))
+    setBulkVariantPrice('')
     setNewOptionName('')
     setNewOptionValue('')
     setShowForm(true)
@@ -243,6 +247,13 @@ export default function AdminProducts({
     setVariants(current => current.map(v => v.id === varId ? { ...v, [field]: value } : v))
   }
 
+  function applyBulkVariantPrice() {
+    const price = Number(bulkVariantPrice)
+    if (!Number.isFinite(price) || price <= 0 || variants.length === 0) return
+    setVariants(current => current.map(variant => ({ ...variant, price })))
+    notify(`تم تطبيق سعر ${price} شيكل على جميع المتغيرات ✓`, 'success')
+  }
+
   function removeVariant(varId: string) {
     setVariants(current => current.filter(v => v.id !== varId))
   }
@@ -316,6 +327,7 @@ export default function AdminProducts({
           )
           setSavedImageUrls(current => [...current, ...uploadedUrls])
           setPendingImages([])
+          notify(`تم رفع ${uploadedUrls.length} ${uploadedUrls.length === 1 ? 'صورة' : 'صور'} الصنف بنجاح ✓`)
         } catch (uploadError) {
           console.error('Product image upload error:', uploadError)
           const message = uploadError instanceof Error ? uploadError.message : 'فشل رفع إحدى الصور'
@@ -1307,6 +1319,7 @@ export default function AdminProducts({
                         {savedImageUrls.map((url, idx) => (
                           <div key={`saved-${idx}`} className="relative aspect-square rounded-xl border border-[#F0D4D8] group shadow-xs">
                             <img src={url} alt="" className="w-full h-full object-cover rounded-xl transition-transform group-hover:scale-105" />
+                            <AdminImageInfo src={url} label={`صورة المنتج ${idx + 1}`} />
                             <div className="absolute inset-0 rounded-xl bg-black/0 group-hover:bg-black/30 transition-colors" />
                             <button
                               type="button"
@@ -1327,9 +1340,11 @@ export default function AdminProducts({
                         {pendingImages.map((img, idx) => (
                           <div key={`pending-${idx}`} className="relative aspect-square rounded-xl border-2 border-amber-500/40 group shadow-xs">
                             <img src={img.preview} alt="" className="w-full h-full object-cover rounded-xl" />
+                            <AdminImageInfo src={img.preview} file={img.file} label={`صورة جاهزة للحفظ ${idx + 1}`} />
                             <div className="absolute inset-0 rounded-xl bg-amber-500/10" />
-                            <span className="absolute bottom-1 right-1 bg-amber-500/100 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-md">
-                              قيد الرفع
+                            <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 bg-emerald-600 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-md">
+                              <CheckCircle2 className="w-2.5 h-2.5" />
+                              جاهزة للحفظ
                             </span>
                             <button
                               type="button"
@@ -1642,13 +1657,35 @@ export default function AdminProducts({
                                 • الأسعار والعروض تُحدد لكل متغير
                               </span>
                             </h5>
-                            <button
-                              type="button"
-                              onClick={() => setVariants([])}
-                              className="text-[11px] font-bold text-red-500 hover:underline"
-                            >
-                              إعادة تعيين المتغيرات
-                            </button>
+                            <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-1.5 rounded-xl border border-[#F0D4D8] bg-[#FFF8F5] p-1">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  value={bulkVariantPrice}
+                                  onChange={e => setBulkVariantPrice(e.target.value)}
+                                  onKeyDown={e => { if (e.key === 'Enter') applyBulkVariantPrice() }}
+                                  placeholder="السعر للجميع"
+                                  className="w-24 bg-white border border-[#F0D4D8] rounded-lg px-2 py-1.5 text-[10px] text-[#2D1215] outline-none focus:border-[#C41E3A] font-mono text-center"
+                                  aria-label="سعر جميع المتغيرات"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={applyBulkVariantPrice}
+                                  disabled={!bulkVariantPrice || Number(bulkVariantPrice) <= 0}
+                                  className="rounded-lg bg-[#FFF0F3] px-2.5 py-1.5 text-[10px] font-bold text-[#C41E3A] transition-colors hover:bg-[#C41E3A] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                                >
+                                  تطبيق للجميع
+                                </button>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setVariants([])}
+                                className="text-[11px] font-bold text-red-500 hover:underline"
+                              >
+                                إعادة تعيين المتغيرات
+                              </button>
+                            </div>
                           </div>
 
                           <div className="overflow-x-auto border border-[#F0D4D8] rounded-2xl bg-white shadow-2xs">

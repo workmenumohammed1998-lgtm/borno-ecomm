@@ -310,7 +310,7 @@ export default function ProductGrid({
               : displayList.length === 2
                 ? 'grid grid-cols-2 max-w-2xl mx-auto gap-3.5 sm:gap-5'
                 : displayList.length === 3
-                  ? 'grid grid-cols-1 md:grid-cols-3 max-w-5xl mx-auto gap-3.5 sm:gap-5'
+                  ? 'grid grid-cols-2 md:grid-cols-3 max-w-5xl mx-auto gap-3.5 sm:gap-5'
                   : 'grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5'
           }>
             {displayList.map(p => (

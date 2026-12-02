@@ -22,6 +22,7 @@ import { uploadPromotionImage } from '../../dataService'
 import Modal from '../ui/Modal'
 import ConfirmDialog from '../ui/ConfirmDialog'
 import CustomDatePicker from '../ui/CustomDatePicker'
+import AdminImageInfo from './AdminImageInfo'
 
 interface Props {
   promotions: Promotion[]
@@ -332,6 +333,7 @@ export default function AdminPromotions({
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
+                  <AdminImageInfo src={p.imageUrl} label={p.title} />
 
                   {/* Status badge */}
                   <div className="absolute top-3 right-3">

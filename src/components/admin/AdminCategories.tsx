@@ -4,6 +4,7 @@ import type { Category, AdminUser, Product } from '../../types'
 import { uploadCategoryImage } from '../../dataService'
 import Modal from '../ui/Modal'
 import SelectMenu from '../ui/SelectMenu'
+import AdminImageInfo from './AdminImageInfo'
 
 interface Props {
   categories: Category[]
@@ -250,11 +251,10 @@ export default function AdminCategories({ categories, products, user, onAdd, onU
               <div className="w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-[#F0D4D8] via-[#D4AF37]/40 to-[#C41E3A]/30 shadow-xs">
                 <div className="w-full h-full rounded-full bg-white overflow-hidden border-2 border-white flex items-center justify-center">
                   {cat.imageUrl ? (
-                    <img
-                      src={cat.imageUrl}
-                      alt={cat.name}
-                      className="w-full h-full object-cover"
-                    />
+                    <div className="relative w-full h-full">
+                      <img src={cat.imageUrl} alt={cat.name} className="w-full h-full object-cover" />
+                      <AdminImageInfo src={cat.imageUrl} label={cat.name} />
+                    </div>
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-[#B07080]">
                       <Layers className="w-8 h-8 stroke-[1.5]" />
