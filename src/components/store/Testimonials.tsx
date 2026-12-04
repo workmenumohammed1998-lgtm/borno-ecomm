@@ -73,7 +73,7 @@ export default function Testimonials({ reviews = [] }: Props) {
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-[#FFF0F3] hover:bg-[#C41E3A] text-[#C41E3A] hover:text-white border border-[#F0D4D8] text-xs font-bold transition-all cursor-pointer shrink-0 self-start md:self-auto"
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#C41E3A] hover:bg-[#A01729] text-white shadow-md hover:shadow-lg border border-transparent text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 self-start md:self-auto active:scale-[0.98]"
           >
             <MessageSquarePlus className="w-4 h-4" />
             <span>شاركنا رأيك وتقييمك</span>
