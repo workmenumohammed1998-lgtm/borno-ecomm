@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { WifiOff, Wifi, RefreshCw, X } from 'lucide-react'
 import { flushOfflineQueue, reportNetworkOnline, useOfflineStatus } from '../../utils/offlineSync'
 
@@ -7,7 +8,12 @@ interface Props {
 }
 
 export default function OfflineBanner({ onReconnect }: Props) {
-  const { isOnline, pendingCount, isSyncing } = useOfflineStatus()
+  const { pathname } = useLocation()
+  const isAdmin = pathname.startsWith('/admin')
+  const { isOnline, pendingCount, isSyncing, queue } = useOfflineStatus()
+  const relevantPendingCount = isAdmin
+    ? pendingCount
+    : queue.filter(item => item.type === 'store_order_create').length
   const wasOfflineRef = useRef(!isOnline)
   const onReconnectRef = useRef(onReconnect)
   const [showRestored, setShowRestored] = useState(false)
@@ -43,7 +49,7 @@ export default function OfflineBanner({ onReconnect }: Props) {
     }
   }
 
-  if (isOnline && !showRestored && pendingCount === 0) return null
+  if (isOnline && !showRestored && relevantPendingCount === 0) return null
 
   return (
     <div className="fixed bottom-5 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md z-50 pointer-events-none animate-fade-in">
@@ -59,9 +65,13 @@ export default function OfflineBanner({ onReconnect }: Props) {
           <div className="flex-1 min-w-0 text-right">
             <p className="text-xs font-bold m-0 text-white">أنت غير متصل بالإنترنت</p>
             <p className="text-[11px] text-white/75 m-0 mt-0.5 leading-snug">
-              {pendingCount > 0
-                ? `تم حفظ ${pendingCount} طلب محلياً وسيُرسل فور عودة الاتصال.`
-                : 'يمكنك تصفح المنتجات المحفوظة، وسيُرسل أي طلب تلقائياً عند عودة الاتصال.'}
+              {isAdmin
+                ? (relevantPendingCount > 0
+                    ? `توجد ${relevantPendingCount} عمليات إدارية محفوظة محلياً وستُزامن فور عودة الاتصال.`
+                    : 'أنت تعمل في وضع الأوفلاين — تعديلاتك محفوظة محلياً وستُرفع تلقائياً عند عودة الاتصال.')
+                : (relevantPendingCount > 0
+                    ? `تم حفظ ${relevantPendingCount} طلب محلياً وسيُرسل فور عودة الاتصال.`
+                    : 'يمكنك تصفح المنتجات المحفوظة، وسيُرسل أي طلب تلقائياً عند عودة الاتصال.')}
             </p>
           </div>
           <button
@@ -74,7 +84,7 @@ export default function OfflineBanner({ onReconnect }: Props) {
             <span>تحديث</span>
           </button>
         </div>
-      ) : isSyncing || pendingCount > 0 ? (
+      ) : (isSyncing && relevantPendingCount > 0) || relevantPendingCount > 0 ? (
         <div
           role="status"
           aria-live="polite"
@@ -82,7 +92,9 @@ export default function OfflineBanner({ onReconnect }: Props) {
         >
           <RefreshCw className="w-4 h-4 text-blue-300 animate-spin shrink-0" />
           <p className="text-xs font-bold m-0">
-            جاري إرسال طلبك المحفوظ تلقائياً...
+            {isAdmin
+              ? `جاري مزامنة ${relevantPendingCount} عمليات محفوظة...`
+              : 'جاري إرسال طلبك المحفوظ تلقائياً...'}
           </p>
         </div>
       ) : showRestored ? (

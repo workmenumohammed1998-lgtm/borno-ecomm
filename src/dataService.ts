@@ -2,6 +2,7 @@ import { MOCK_CATEGORIES, MOCK_PRODUCTS } from './data'
 import { DEFAULT_SITE_SETTINGS, type SiteSettings } from './types'
 import { resolveStoreName } from './utils/brand'
 import { sanitizePaymentMethods, sanitizeDeliveryCities, isCorruptedEncoding } from './utils/paymentUtils'
+import { isNetworkError } from './utils/offlineSync'
 import { clearSupabaseSession, deleteStorageUrls, supabaseFetch, supabaseRequest, supabaseRpc, supabaseSignIn, uploadToSupabaseStorage } from './supabase'
 
 export { deleteStorageUrls }
@@ -134,7 +135,10 @@ export async function updateSiteSettings(next: SiteSettings) {
 }
 export const subscribeToProducts = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => {
   let stopped = false
+  let onlineTimer: number | null = null
   const load = () => {
+    if (stopped) return
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return
     void supabaseFetch<any>('products')
       .then(data => { if (!stopped) onSuccess(data.map(normalizeProduct)) })
       .catch(e => { if (!stopped) onError?.(e) })
@@ -142,8 +146,19 @@ export const subscribeToProducts = (onSuccess: (x: any[]) => void, onError?: (e:
   load()
   const timer = window.setInterval(load, 5000)
   const onFocus = () => load()
+  const onOnline = () => {
+    if (onlineTimer !== null) window.clearTimeout(onlineTimer)
+    onlineTimer = window.setTimeout(load, 600)
+  }
   window.addEventListener('focus', onFocus)
-  return () => { stopped = true; window.clearInterval(timer); window.removeEventListener('focus', onFocus) }
+  window.addEventListener('online', onOnline)
+  return () => {
+    stopped = true
+    window.clearInterval(timer)
+    if (onlineTimer !== null) window.clearTimeout(onlineTimer)
+    window.removeEventListener('focus', onFocus)
+    window.removeEventListener('online', onOnline)
+  }
 }
 export const subscribeToCategories = (onSuccess: (x: any[]) => void) => { void supabaseFetch<any>('categories').then(data => onSuccess(data.map(normalizeCategory))).catch(() => onSuccess([])); return () => {} }
 const toCamelKey = (key: string) => key.replace(/_([a-z0-9])/g, (_match, char: string) => char.toUpperCase())
@@ -175,6 +190,10 @@ export const subscribeToOrders = (onSuccess: (x: any[]) => void, onError?: (e: E
     void supabaseFetch<any>('orders', '?is_archived=eq.false&order=created_at.desc')
       .then(data => { if (!stopped) onSuccess(data.map(fromRow)) })
       .catch(async (firstError) => {
+        if (isNetworkError(firstError)) {
+          if (!stopped) onError?.(firstError)
+          return
+        }
         // Backward compatibility for databases where the archive migration
         // has not been applied yet.
         try {
@@ -220,8 +239,8 @@ export const normalizeInvoice = (row: any) => {
 
 // Invoices are generated only from store orders. Legacy standalone invoices are
 // intentionally excluded from the admin/application flow.
-export const subscribeToInvoices = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { void supabaseFetch<any>('invoices', '?order_id=not.is.null&order=created_at.desc').then(data => onSuccess(data.map(normalizeInvoice))).catch(e => { onError?.(e) }); return () => {} }
-export const subscribeToSubscribers = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { void supabaseFetch<any>('subscribers', '?order=created_at.desc').then(data => onSuccess(data.map(fromRow))).catch(e => { onError?.(e) }); return () => {} }
+export const subscribeToInvoices = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { if (typeof navigator !== 'undefined' && navigator.onLine === false) return () => {}; void supabaseFetch<any>('invoices', '?order_id=not.is.null&order=created_at.desc').then(data => onSuccess(data.map(normalizeInvoice))).catch(e => { onError?.(e) }); return () => {} }
+export const subscribeToSubscribers = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { if (typeof navigator !== 'undefined' && navigator.onLine === false) return () => {}; void supabaseFetch<any>('subscribers', '?order=created_at.desc').then(data => onSuccess(data.map(fromRow))).catch(e => { onError?.(e) }); return () => {} }
 export const subscribeToCoupons = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { void supabaseFetch<any>('coupons').then(data => onSuccess(data.map(fromRow))).catch(e => { onError?.(e); onSuccess([]) }); return () => {} }
 export const subscribeToPromotions = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { void supabaseFetch<any>('promotions').then(data => onSuccess(data.map(fromRow))).catch(e => { onError?.(e); onSuccess([]) }); return () => {} }
 const productPayload = (p: any) => ({

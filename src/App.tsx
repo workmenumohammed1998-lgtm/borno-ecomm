@@ -424,9 +424,21 @@ export default function App() {
             break
         }
       },
-      (syncedCount) => {
-        notify(`تمت مزامنة ${syncedCount} ${syncedCount === 1 ? 'عملية' : 'عمليات'} محفوظة وتحديث البيانات بنجاح ✓`, 'success')
-        window.dispatchEvent(new Event('focus'))
+      (syncedCount, syncedItems) => {
+        const isAdminRoute = window.location.pathname.startsWith('/admin')
+        if (isAdminRoute) {
+          notify(`تمت مزامنة ${syncedCount} ${syncedCount === 1 ? 'عملية' : 'عمليات'} محفوظة وتحديث البيانات بنجاح ✓`, 'success')
+        } else {
+          const storeOrdersSynced = syncedItems.filter(item => item.type === 'store_order_create').length
+          if (storeOrdersSynced > 0) {
+            notify(
+              storeOrdersSynced === 1
+                ? 'تم إرسال طلبك المحفوظ بنجاح ✓'
+                : `تم إرسال ${storeOrdersSynced} طلبات محفوظة بنجاح ✓`,
+              'success'
+            )
+          }
+        }
       }
     )
   }, [])
@@ -450,6 +462,7 @@ export default function App() {
         setProducts(applySavedProductOrder(items, productOrderRef.current))
         setDbConnected(true)
         setIsLoadingInitialData(false)
+        reportNetworkOnline(true)
 
         const syncMessages: string[] = []
         if (cartSync.removed.length > 0) {
@@ -467,6 +480,12 @@ export default function App() {
         if (syncMessages.length > 0) notify(`تمت مزامنة السلة: ${syncMessages.join('؛ ')}.`, 'info')
       },
       (err) => {
+        if (isNetworkError(err)) {
+          reportNetworkOnline(false)
+          setDbConnected(false)
+          setIsLoadingInitialData(false)
+          return
+        }
         console.error('Products listener error:', err)
         setDbConnected(false)
         setIsLoadingInitialData(false)
@@ -541,34 +560,40 @@ export default function App() {
       },
       (err) => {
         if (isNetworkError(err)) {
-          console.warn('Orders listener paused (offline):', err)
+          reportNetworkOnline(false)
           return
         }
         console.error('Orders listener error:', err)
         setOrdersLoaded(false)
-        notify('تعذر تحميل الطلبات. تحقق من الاتصال وحاول مجدداً.', 'error')
+        if (window.location.pathname.startsWith('/admin')) {
+          notify('تعذر تحميل الطلبات. تحقق من الاتصال وحاول مجدداً.', 'error')
+        }
       }
     )
     const unsubSubscribers = subscribeToSubscribers(
       setSubscribers,
       (err) => {
         if (isNetworkError(err)) {
-          console.warn('Subscribers listener paused (offline):', err)
+          reportNetworkOnline(false)
           return
         }
         console.error('Subscribers listener error:', err)
-        notify('تعذر تحميل قائمة المشتركين. تحقق من تسجيل الدخول وحاول مجدداً.', 'error')
+        if (window.location.pathname.startsWith('/admin')) {
+          notify('تعذر تحميل قائمة المشتركين. تحقق من تسجيل الدخول وحاول مجدداً.', 'error')
+        }
       }
     )
     const unsubInvoices = subscribeToInvoices(
       setInvoices,
       (err) => {
         if (isNetworkError(err)) {
-          console.warn('Invoices listener paused (offline):', err)
+          reportNetworkOnline(false)
           return
         }
         console.error('Invoices listener error:', err)
-        notify('تعذر تحميل الفواتير. تحقق من الاتصال وحاول مجدداً.', 'error')
+        if (window.location.pathname.startsWith('/admin')) {
+          notify('تعذر تحميل الفواتير. تحقق من الاتصال وحاول مجدداً.', 'error')
+        }
       }
     )
     const unsubBatches = subscribeToInventoryBatches(setBatches)

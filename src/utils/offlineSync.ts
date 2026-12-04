@@ -46,8 +46,9 @@ try {
 } catch {}
 
 type ExecutorFn = (item: OfflineQueueItem) => Promise<void>
+type SyncDoneCallback = (syncedCount: number, syncedItems: OfflineQueueItem[]) => void | Promise<void>
 let registeredExecutor: ExecutorFn | null = null
-let onSyncDoneCallback: ((syncedCount: number) => void | Promise<void>) | null = null
+let onSyncDoneCallback: SyncDoneCallback | null = null
 
 const listeners = new Set<(state: OfflineStatusSnapshot) => void>()
 
@@ -115,13 +116,33 @@ export function loadOfflineCache<T>(key: string, fallback: T): T {
 /** Detect if an error is a network/connectivity failure */
 export function isNetworkError(err: unknown): boolean {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return true
+  if (err && typeof err === 'object' && 'name' in err && (err as { name?: string }).name === 'AbortError') {
+    return true
+  }
   if (err instanceof TypeError) {
     const msg = err.message.toLowerCase()
-    return msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('network request failed') || msg.includes('load failed')
+    return (
+      msg.includes('failed to fetch') ||
+      msg.includes('networkerror') ||
+      msg.includes('network request failed') ||
+      msg.includes('load failed') ||
+      msg.includes('network')
+    )
   }
   if (err instanceof Error) {
     const msg = err.message.toLowerCase()
-    return msg.includes('failed to fetch') || msg.includes('network') || msg.includes('offline')
+    return (
+      msg.includes('failed to fetch') ||
+      msg.includes('network') ||
+      msg.includes('offline') ||
+      msg.includes('err_internet_disconnected') ||
+      msg.includes('err_name_not_resolved') ||
+      msg.includes('err_connection') ||
+      msg.includes('timeout') ||
+      msg.includes('timed out') ||
+      msg.includes('load failed') ||
+      /supabase request failed \((502|503|504)\)/.test(msg)
+    )
   }
   return false
 }
@@ -185,7 +206,7 @@ export function clearOfflineQueue() {
 
 export function registerOfflineSyncExecutor(
   executor: ExecutorFn,
-  onSyncDone?: (syncedCount: number) => void | Promise<void>,
+  onSyncDone?: SyncDoneCallback,
 ) {
   registeredExecutor = executor
   onSyncDoneCallback = onSyncDone ?? null
@@ -210,6 +231,7 @@ export async function flushOfflineQueue(): Promise<number> {
   emit()
 
   let syncedCount = 0
+  const syncedItems: OfflineQueueItem[] = []
   const remaining: OfflineQueueItem[] = []
 
   for (let i = 0; i < queue.length; i++) {
@@ -217,6 +239,7 @@ export async function flushOfflineQueue(): Promise<number> {
     try {
       await registeredExecutor(item)
       syncedCount++
+      syncedItems.push(item)
     } catch (err) {
       if (isNetworkError(err)) {
         currentOnline = false
@@ -239,7 +262,7 @@ export async function flushOfflineQueue(): Promise<number> {
     lastSyncedAt = new Date().toISOString()
     try { localStorage.setItem(LAST_SYNC_KEY, lastSyncedAt) } catch {}
     if (onSyncDoneCallback) {
-      try { await onSyncDoneCallback(syncedCount) } catch {}
+      try { await onSyncDoneCallback(syncedCount, syncedItems) } catch {}
     }
   }
 
