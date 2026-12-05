@@ -20,6 +20,9 @@ interface Props {
   cartItems?: CartItem[]
   favoriteIds?: string[]
   onToggleFavorite?: (product: Product) => void
+  isLoading?: boolean
+  loadError?: boolean
+  onRetry?: () => void
 }
 
 export default function StorePage({
@@ -32,6 +35,9 @@ export default function StorePage({
   cartItems = [],
   favoriteIds = [],
   onToggleFavorite,
+  isLoading = false,
+  loadError = false,
+  onRetry,
 }: Props) {
   const [params] = useSearchParams()
   const query = params.get('q') ?? ''
@@ -60,6 +66,9 @@ export default function StorePage({
         cartItems={cartItems}
         favoriteIds={favoriteIds}
         onToggleFavorite={onToggleFavorite}
+        isLoading={isLoading}
+        loadError={loadError}
+        onRetry={onRetry}
         heading="اختيارات البورنو وهدايا مختارة"
         subheading="أجمل التنسيقات والبوكسات لإسعاد من تحب"
         featured={true}

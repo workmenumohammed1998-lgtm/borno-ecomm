@@ -842,10 +842,20 @@ export default function AdminProducts({
                                         />
                                         <div>
                                           <p className="font-bold text-[#2D1215] m-0 text-sm">{p.name}</p>
-                                          {p.badge && (
-                                            <span className="inline-block bg-[#FFF8F5] border border-[#06B6D4]/30 text-[#C41E3A] text-[10px] font-bold px-2 py-0.5 rounded-full mt-1">
-                                              {p.badge}
-                                            </span>
+                                          {(p.isFeatured || p.badge) && (
+                                            <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                              {p.isFeatured && (
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-[#D4AF37] via-[#F3D77A] to-[#D4AF37] text-[#2D1215] border border-[#B89225]/50 text-[10px] font-black px-2 py-0.5 shadow-2xs">
+                                                  <Sparkles className="w-2.5 h-2.5 text-[#8A6608] shrink-0" />
+                                                  <span>منتج مميز</span>
+                                                </span>
+                                              )}
+                                              {p.badge && (
+                                                <span className="inline-block bg-[#FFF8F5] border border-[#F0D4D8] text-[#C41E3A] text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                                  {p.badge}
+                                                </span>
+                                              )}
+                                            </div>
                                           )}
                                         </div>
                                       </div>
@@ -870,15 +880,34 @@ export default function AdminProducts({
                                       )}
                                     </td>
 
-                                    {/* Availability */}
+                                    {/* Availability & Stock */}
                                     <td className="p-4">
-                                      <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                                        p.isAvailable
-                                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
-                                          : 'bg-red-50 text-red-800 border border-red-300'
-                                      }`}>
-                                        {p.isAvailable ? 'متوفر' : 'نفد'}
-                                      </span>
+                                      <div className="flex flex-col items-start gap-1.5">
+                                        <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                                          p.isAvailable
+                                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
+                                            : 'bg-red-50 text-red-800 border border-red-300'
+                                        }`}>
+                                          {p.isAvailable ? 'متوفر' : 'نفد'}
+                                        </span>
+                                        {p.hasVariants && p.variants && p.variants.length > 0 ? (
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF0F3] text-[#C41E3A] border border-[#F0D4D8] whitespace-nowrap">
+                                            <Boxes className="w-3 h-3 shrink-0" />
+                                            {p.variants.length} متغيرات ({p.variants.reduce((acc, v) => acc + (v.stockQuantity || 0), 0)} ق)
+                                          </span>
+                                        ) : (
+                                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                                            (p.stockQuantity ?? 0) <= 0
+                                              ? 'bg-red-50 text-red-600 border border-red-200'
+                                              : (p.stockQuantity ?? 0) <= (p.lowStockThreshold ?? 3)
+                                              ? 'bg-amber-50 text-amber-600 border border-amber-200'
+                                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                          }`}>
+                                            <Package className="w-3 h-3 shrink-0" />
+                                            المخزون: {p.stockQuantity ?? 0}
+                                          </span>
+                                        )}
+                                      </div>
                                     </td>
 
                                     {/* Published */}
@@ -993,10 +1022,20 @@ export default function AdminProducts({
                                     <p className="font-bold text-[#2D1215] m-0 text-sm leading-tight truncate">
                                       {p.name}
                                     </p>
-                                    {p.badge && (
-                                      <span className="inline-block bg-white border border-[#06B6D4]/30 text-[#C41E3A] text-[10px] font-bold px-2 py-0.5 rounded-full mt-1">
-                                        {p.badge}
-                                      </span>
+                                    {(p.isFeatured || p.badge) && (
+                                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                        {p.isFeatured && (
+                                          <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-[#D4AF37] via-[#F3D77A] to-[#D4AF37] text-[#2D1215] border border-[#B89225]/50 text-[10px] font-black px-2 py-0.5 shadow-2xs">
+                                            <Sparkles className="w-2.5 h-2.5 text-[#8A6608] shrink-0" />
+                                            <span>منتج مميز</span>
+                                          </span>
+                                        )}
+                                        {p.badge && (
+                                          <span className="inline-block bg-white border border-[#F0D4D8] text-[#C41E3A] text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                            {p.badge}
+                                          </span>
+                                        )}
+                                      </div>
                                     )}
 
                                     <div className="flex items-center gap-2 mt-2 flex-wrap">
@@ -1261,8 +1300,8 @@ export default function AdminProducts({
                           className="w-4 h-4 rounded text-[#D4AF37] focus:ring-[#D4AF37] shrink-0"
                         />
                         <div>
-                          <span className="text-xs font-bold text-[#2D1215] block">اختيار البورنو</span>
-                          <span className="text-[10px] text-[#B07080]">يظهر أولًا للزبائن</span>
+                          <span className="text-xs font-bold text-[#2D1215] block">منتج مميز</span>
+                          <span className="text-[10px] text-[#B07080]">يظهر بشارة ذهبية ويتصدر الرئيسية</span>
                         </div>
                       </label>
                     </div>

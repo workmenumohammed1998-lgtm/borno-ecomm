@@ -10,6 +10,9 @@ interface Props {
   cartItems?: CartItem[]
   favoriteIds?: string[]
   onToggleFavorite?: (product: Product) => void
+  isLoading?: boolean
+  loadError?: boolean
+  onRetry?: () => void
 }
 
 export default function ProductsPage({
@@ -19,6 +22,9 @@ export default function ProductsPage({
   cartItems = [],
   favoriteIds = [],
   onToggleFavorite,
+  isLoading = false,
+  loadError = false,
+  onRetry,
 }: Props) {
   const [params] = useSearchParams()
   const cat = params.get('category') ?? ''
@@ -76,6 +82,9 @@ export default function ProductsPage({
         cartItems={cartItems}
         favoriteIds={favoriteIds}
         onToggleFavorite={onToggleFavorite}
+        isLoading={isLoading}
+        loadError={loadError}
+        onRetry={onRetry}
         heading="تشكيلة الهدايا والبوكسات"
         subheading="اختر هديتك المفضلة"
       />

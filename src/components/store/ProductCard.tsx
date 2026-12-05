@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react'
-import { Eye, Plus, Check, Heart, Layers } from 'lucide-react'
+import { Eye, Plus, Check, Heart, Layers, Sparkles } from 'lucide-react'
 import type { CartItem, Product } from '../../types'
 import { useCurrency } from '../../context/CurrencyContext'
 import { isProductOnSale, getEffectiveProductPrice } from '../../utils/commerce'
@@ -106,8 +106,9 @@ function ProductCard({
             </span>
           )}
           {product.isFeatured && !product.badge && (
-            <span className="rounded-full bg-[#D4AF37] text-[#2D1215] text-[10px] font-black px-2.5 py-0.5 shadow-md">
-              اختيار البورنو
+            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-[#D4AF37] via-[#F3D77A] to-[#D4AF37] text-[#2D1215] border border-[#B89225]/50 text-[10px] font-black px-2.5 py-0.5 shadow-sm">
+              <Sparkles className="w-2.5 h-2.5 text-[#8A6608] shrink-0" />
+              <span>منتج مميز</span>
             </span>
           )}
         </div>

@@ -55,7 +55,7 @@ import {
   clearAllData
 } from './dataService'
 
-import { subscribeToSiteSettings, updateSiteSettings, signOutAdmin, observeAdminAuth, ADMIN_EMAIL } from './dataService'
+import { subscribeToSiteSettings, updateSiteSettings, patchSiteSettings, signOutAdmin, observeAdminAuth, ADMIN_EMAIL } from './dataService'
 import { isAuthError } from './supabase'
 
 import { useCart } from './hooks/useCart'
@@ -341,7 +341,10 @@ export default function App() {
   const [transactions, setTransactions] = useState<InventoryTransaction[]>(() => loadOfflineCache<InventoryTransaction[]>('transactions', []))
   const [dbConnected, setDbConnected] = useState(false)
   const [isLoadingInitialData, setIsLoadingInitialData] = useState(() => loadOfflineCache<Product[]>('products', []).length === 0)
+  const [initialLoadError, setInitialLoadError] = useState(false)
   const [settings, setSettings] = useState<SiteSettings>(() => loadOfflineCache<SiteSettings>('settings', DEFAULT_SITE_SETTINGS))
+  const settingsSyncedFromDbRef = useRef(false)
+  const hasCachedSettingsRef = useRef(loadOfflineCache<SiteSettings | null>('settings', null) !== null)
   const productOrderRef = useRef<string[]>(loadOfflineCache<SiteSettings>('settings', DEFAULT_SITE_SETTINGS).productOrder ?? [])
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [orderConfirmation, setOrderConfirmation] = useState<{ orderId: string; order?: Order | null; hasReceipt?: boolean } | null>(null)
@@ -360,11 +363,23 @@ export default function App() {
     handleSetAdminUser(null)
   }
 
+  function handleRetryInitialLoad() {
+    if (products.length === 0) {
+      setIsLoadingInitialData(true)
+      setInitialLoadError(false)
+    }
+    window.dispatchEvent(new Event('focus'))
+  }
+
   // Persist core datasets to offline cache for instant offline startup & browsing
   useEffect(() => { if (products.length > 0) saveOfflineCache('products', products) }, [products])
   useEffect(() => { if (categories.length > 0) saveOfflineCache('categories', categories) }, [categories])
   useEffect(() => { if (orders.length > 0) saveOfflineCache('orders', orders) }, [orders])
-  useEffect(() => { saveOfflineCache('settings', settings) }, [settings])
+  useEffect(() => {
+    if (settingsSyncedFromDbRef.current || hasCachedSettingsRef.current) {
+      saveOfflineCache('settings', settings)
+    }
+  }, [settings])
   useEffect(() => { if (batches.length > 0) saveOfflineCache('batches', batches) }, [batches])
   useEffect(() => { if (transactions.length > 0) saveOfflineCache('transactions', transactions) }, [transactions])
 
@@ -465,6 +480,7 @@ export default function App() {
         setProducts(applySavedProductOrder(items, productOrderRef.current))
         setDbConnected(true)
         setIsLoadingInitialData(false)
+        setInitialLoadError(false)
         reportNetworkOnline(true)
 
         const syncMessages: string[] = []
@@ -487,11 +503,13 @@ export default function App() {
           reportNetworkOnline(false)
           setDbConnected(false)
           setIsLoadingInitialData(false)
+          setInitialLoadError(true)
           return
         }
         console.error('Products listener error:', err)
         setDbConnected(false)
         setIsLoadingInitialData(false)
+        setInitialLoadError(true)
       }
     )
 
@@ -506,14 +524,17 @@ export default function App() {
     )
 
     const unsubSettings = subscribeToSiteSettings(
-      (loadedSettings) => {
+      (loadedSettings, fromServer) => {
+        if (fromServer) {
+          settingsSyncedFromDbRef.current = true
+          hasCachedSettingsRef.current = true
+        }
         setSettings(loadedSettings)
         productOrderRef.current = loadedSettings.productOrder ?? []
         if (loadedSettings?.productOrder?.length) {
           setProducts(prev => applySavedProductOrder(prev, loadedSettings.productOrder))
         }
       },
-      (err) => console.warn('Settings listener error:', err)
     )
 
     // 3. Coupons subscription (public – needed to validate coupon codes at checkout)
@@ -696,9 +717,8 @@ export default function App() {
   }
 
   async function handleSaveInvoiceSignature(signature: InvoiceSignature): Promise<void> {
-    const next: SiteSettings = { ...settings, invoiceSignature: signature }
-    await updateSiteSettings(next)
-    setSettings(next)
+    const merged = await patchSiteSettings({ invoiceSignature: signature }, settings)
+    setSettings(merged)
   }
 
 
@@ -1153,10 +1173,9 @@ export default function App() {
       localStorage.setItem('mz_product_order', JSON.stringify(productIds))
     } catch { }
     try {
-      const nextSettings = { ...settings, productOrder: productIds }
       productOrderRef.current = productIds
-      setSettings(nextSettings)
-      await updateSiteSettings(nextSettings)
+      const merged = await patchSiteSettings({ productOrder: productIds }, settings)
+      setSettings(merged)
       notify('تم حفظ ترتيب الأصناف بنجاح ✓', 'success')
     } catch (err) {
       console.error('Failed to update product order in settings:', err)
@@ -1390,13 +1409,21 @@ export default function App() {
   }
 
   async function handleSaveSettings(next: SiteSettings): Promise<void> {
+    if (!settingsSyncedFromDbRef.current && !hasCachedSettingsRef.current) {
+      const guardError = new Error('لم يتم تحميل إعدادات المتجر الحالية من قاعدة البيانات بعد. حدّث الصفحة ثم أعد المحاولة لحماية بيانات الدفع.')
+      notify(guardError.message, 'error')
+      throw guardError
+    }
     try {
       await updateSiteSettings(next)
+      settingsSyncedFromDbRef.current = true
+      hasCachedSettingsRef.current = true
       setSettings(next)
     } catch (err) {
       if (isNetworkError(err)) {
         reportNetworkOnline(false)
         enqueueOfflineAction('settings_update', 'تحديث إعدادات المتجر', next)
+        hasCachedSettingsRef.current = true
         setSettings(next)
         notify('تم حفظ الإعدادات محلياً لعدم توفر الإنترنت — ستُرفع فور عودة الاتصال.', 'info')
         return
@@ -1447,26 +1474,20 @@ export default function App() {
                   onCheckout={() => setCheckoutOpen(true)}
                   settings={settings}
                 >
-                  {isLoadingInitialData ? (
-                    <div className="min-h-[50vh] flex items-center justify-center">
-                      <div className="text-center">
-                        <div className="w-10 h-10 border-3 border-[#06B6D4] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-                        <p className="text-[#C41E3A] text-xs font-semibold">جارٍ تحميل منتجات وهدايا البورنو...</p>
-                      </div>
-                    </div>
-                  ) : (
-                    <StorePage
-                      products={products}
-                      categories={publicCategories}
-                      promotions={promotions}
-                      reviews={publicReviews}
-                      onAddToCart={handleAddToCart}
-                      cartItems={cart.items}
-                      favoriteIds={favorites.favoriteIds}
-                      onToggleFavorite={handleToggleFavorite}
-                      settings={settings}
-                    />
-                  )}
+                  <StorePage
+                    products={products}
+                    categories={publicCategories}
+                    promotions={promotions}
+                    reviews={publicReviews}
+                    onAddToCart={handleAddToCart}
+                    cartItems={cart.items}
+                    favoriteIds={favorites.favoriteIds}
+                    onToggleFavorite={handleToggleFavorite}
+                    settings={settings}
+                    isLoading={isLoadingInitialData && products.length === 0}
+                    loadError={initialLoadError && products.length === 0}
+                    onRetry={handleRetryInitialLoad}
+                  />
                 </StoreLayout>
               }
             />
@@ -1487,6 +1508,9 @@ export default function App() {
                     cartItems={cart.items}
                     favoriteIds={favorites.favoriteIds}
                     onToggleFavorite={handleToggleFavorite}
+                    isLoading={isLoadingInitialData && products.length === 0}
+                    loadError={initialLoadError && products.length === 0}
+                    onRetry={handleRetryInitialLoad}
                   />
                 </StoreLayout>
               }
@@ -1501,7 +1525,12 @@ export default function App() {
                   onCheckout={() => setCheckoutOpen(true)}
                   settings={settings}
                 >
-                  <CategoriesPage categories={publicCategories} />
+                  <CategoriesPage
+                    categories={publicCategories}
+                    isLoading={isLoadingInitialData && publicCategories.length === 0}
+                    loadError={initialLoadError && publicCategories.length === 0}
+                    onRetry={handleRetryInitialLoad}
+                  />
                 </StoreLayout>
               }
             />

@@ -123,7 +123,60 @@ export async function uploadPaymentReceipt(file: File) {
     return await uploadToSupabaseStorage(file, 'product-images', 'receipts')
   }
 }
-export function subscribeToSiteSettings(onSuccess: (s: SiteSettings) => void) { void supabaseFetch<any>('site_settings', '?id=eq.current&limit=1').then(data => { const merged = data[0]?.data ? { ...settings, ...data[0].data } : { ...settings }; merged.storeName = resolveStoreName(merged.storeName); if (isCorruptedEncoding(merged.address)) merged.address = DEFAULT_SITE_SETTINGS.address; merged.paymentMethods = sanitizePaymentMethods(merged.paymentMethods); merged.deliveryCities = sanitizeDeliveryCities(merged.deliveryCities); onSuccess(merged) }).catch(() => onSuccess({ ...settings, storeName: resolveStoreName(settings.storeName), address: isCorruptedEncoding(settings.address) ? DEFAULT_SITE_SETTINGS.address : settings.address, paymentMethods: sanitizePaymentMethods(settings.paymentMethods), deliveryCities: sanitizeDeliveryCities(settings.deliveryCities) })); return () => {} }
+function normalizeSiteSettings(rawData: any, fallback: SiteSettings = settings): SiteSettings {
+  const merged = rawData ? { ...fallback, ...rawData } : { ...fallback }
+  merged.storeName = resolveStoreName(merged.storeName)
+  if (isCorruptedEncoding(merged.address)) merged.address = DEFAULT_SITE_SETTINGS.address
+  merged.paymentMethods = sanitizePaymentMethods(merged.paymentMethods)
+  merged.deliveryCities = sanitizeDeliveryCities(merged.deliveryCities)
+  return merged
+}
+
+export function subscribeToSiteSettings(onSuccess: (s: SiteSettings, fromServer?: boolean) => void) {
+  let stopped = false
+  let loadedFromServer = false
+  let onlineTimer: number | null = null
+
+  const load = () => {
+    if (stopped) return
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+    void supabaseFetch<any>('site_settings', '?id=eq.current&limit=1')
+      .then(data => {
+        if (stopped) return
+        const rowData = data[0]?.data
+        if (rowData) {
+          loadedFromServer = true
+          const normalized = normalizeSiteSettings(rowData)
+          Object.assign(settings, normalized)
+          onSuccess(normalized, true)
+        }
+      })
+      .catch(() => {
+        // Keep existing cached settings untouched on network/fetch failure so
+        // default settings can never overwrite real saved payment methods.
+      })
+  }
+
+  load()
+  const onOnline = () => {
+    if (loadedFromServer) return
+    if (onlineTimer !== null) window.clearTimeout(onlineTimer)
+    onlineTimer = window.setTimeout(load, 600)
+  }
+  const onFocus = () => {
+    if (!loadedFromServer) load()
+  }
+  window.addEventListener('online', onOnline)
+  window.addEventListener('focus', onFocus)
+
+  return () => {
+    stopped = true
+    if (onlineTimer !== null) window.clearTimeout(onlineTimer)
+    window.removeEventListener('online', onOnline)
+    window.removeEventListener('focus', onFocus)
+  }
+}
+
 export async function updateSiteSettings(next: SiteSettings) {
   const sanitized = { ...next, paymentMethods: sanitizePaymentMethods(next.paymentMethods), deliveryCities: sanitizeDeliveryCities(next.deliveryCities) }
   await supabaseRequest('site_settings', {
@@ -132,6 +185,19 @@ export async function updateSiteSettings(next: SiteSettings) {
     body: JSON.stringify({ id: 'current', data: sanitized, updated_at: new Date().toISOString() }),
   })
   Object.assign(settings, sanitized)
+}
+
+/**
+ * Safely applies a partial settings update (e.g. productOrder or invoiceSignature)
+ * by fetching the latest server row first so unrelated settings like paymentMethods
+ * can never be overwritten by stale or default client state.
+ */
+export async function patchSiteSettings(patch: Partial<SiteSettings>, fallback: SiteSettings = settings): Promise<SiteSettings> {
+  const rows = await supabaseFetch<any>('site_settings', '?id=eq.current&limit=1')
+  const latest = rows[0]?.data ? normalizeSiteSettings(rows[0].data, fallback) : normalizeSiteSettings(null, fallback)
+  const merged = normalizeSiteSettings({ ...latest, ...patch }, latest)
+  await updateSiteSettings(merged)
+  return merged
 }
 export const subscribeToProducts = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => {
   let stopped = false

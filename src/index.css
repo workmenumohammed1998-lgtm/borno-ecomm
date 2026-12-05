@@ -108,8 +108,10 @@ body::before {
   outline: none;
 }
 
-a {
-  color: inherit;
+@layer base {
+  a {
+    color: inherit;
+  }
 }
 
 img {

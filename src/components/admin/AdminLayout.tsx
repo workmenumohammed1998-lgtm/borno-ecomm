@@ -69,42 +69,42 @@ export interface NavItem {
 }
 
 export const SETTINGS_SUB_ITEMS: SubNavItem[] = [
-  { id: 'general',       label: 'عامة والمتجر',          to: '/admin/settings/general',       icon: Sliders,       permission: 'manage_settings' },
-  { id: 'communication', label: 'التواصل والطلبات',      to: '/admin/settings/communication', icon: MessageCircle, permission: 'manage_settings' },
-  { id: 'payment',       label: 'طرق الدفع والتحصيل',    to: '/admin/settings/payment',       icon: CreditCard,    permission: 'manage_settings' },
-  { id: 'shipping',      label: 'الشحن والتوصيل',        to: '/admin/settings/shipping',      icon: Truck,         permission: 'manage_settings' },
-  { id: 'currencies',    label: 'العملات والأسعار',      to: '/admin/settings/currencies',    icon: Coins,         permission: 'manage_settings' },
-  { id: 'signature',     label: 'التوقيع والاعتماد',     to: '/admin/settings/signature',     icon: PenLine,       permission: 'manage_settings' },
-  { id: 'storage',       label: 'مساحة البيانات والملفات', to: '/admin/settings/storage',    icon: Database,      permission: 'manage_settings' },
-  { id: 'backup',        label: 'النسخ الاحتياطي',       to: '/admin/settings/backup',        icon: ShieldCheck,   permission: 'manage_backup' },
+  { id: 'general', label: 'عامة والمتجر', to: '/admin/settings/general', icon: Sliders, permission: 'manage_settings' },
+  { id: 'communication', label: 'التواصل والطلبات', to: '/admin/settings/communication', icon: MessageCircle, permission: 'manage_settings' },
+  { id: 'payment', label: 'طرق الدفع والتحصيل', to: '/admin/settings/payment', icon: CreditCard, permission: 'manage_settings' },
+  { id: 'shipping', label: 'الشحن والتوصيل', to: '/admin/settings/shipping', icon: Truck, permission: 'manage_settings' },
+  { id: 'currencies', label: 'العملات والأسعار', to: '/admin/settings/currencies', icon: Coins, permission: 'manage_settings' },
+  { id: 'signature', label: 'التوقيع والاعتماد', to: '/admin/settings/signature', icon: PenLine, permission: 'manage_settings' },
+  { id: 'storage', label: 'مساحة البيانات والملفات', to: '/admin/settings/storage', icon: Database, permission: 'manage_settings' },
+  { id: 'backup', label: 'النسخ الاحتياطي', to: '/admin/settings/backup', icon: ShieldCheck, permission: 'manage_backup' },
 ]
 
 export const ALL_NAV_ITEMS: NavItem[] = [
   // ── 1. الرئيسية والتقارير ──────────────────────
-  { id: 'overview',   label: 'لوحة التحكم',           icon: LayoutDashboard, to: '/admin',             _dividerBefore: 'الرئيسية والتقارير' },
-  { id: 'analytics',  label: 'تحليل الزيارات',         icon: BarChart3,       to: '/admin/analytics',   permission: 'view_analytics' },
+  { id: 'overview', label: 'لوحة التحكم', icon: LayoutDashboard, to: '/admin', _dividerBefore: 'الرئيسية والتقارير' },
+  { id: 'analytics', label: 'تحليل الزيارات', icon: BarChart3, to: '/admin/analytics', permission: 'view_analytics' },
 
   // ── 2. المبيعات والمالية ──────────────────────
-  { id: 'orders',     label: 'الطلبات والمبيعات',      icon: ShoppingBag,     to: '/admin/orders',      permission: 'manage_orders',     _dividerBefore: 'المبيعات والمالية' },
-  { id: 'invoices',   label: 'فواتير طلبات المتجر',     icon: ReceiptText,     to: '/admin/invoices',    permission: 'manage_orders' },
-  { id: 'wallets',    label: 'المحافظ والتحصيل',       icon: Wallet,          to: '/admin/wallets',     permission: 'manage_wallets' },
+  { id: 'orders', label: 'الطلبات والمبيعات', icon: ShoppingBag, to: '/admin/orders', permission: 'manage_orders', _dividerBefore: 'المبيعات والمالية' },
+  { id: 'invoices', label: 'فواتير طلبات المتجر', icon: ReceiptText, to: '/admin/invoices', permission: 'manage_orders' },
+  { id: 'wallets', label: 'المحافظ والتحصيل', icon: Wallet, to: '/admin/wallets', permission: 'manage_wallets' },
 
   // ── 3. العملاء والتقييمات ─────────────────────
-  { id: 'customers',  label: 'الزبائن والعملاء',       icon: Users,           to: '/admin/customers',   permission: 'manage_customers',  _dividerBefore: 'العملاء والتقييمات' },
-  { id: 'reviews',    label: 'آراء الزبائن',           icon: Star,            to: '/admin/reviews',     permission: 'manage_reviews' },
+  { id: 'customers', label: 'الزبائن والعملاء', icon: Users, to: '/admin/customers', permission: 'manage_customers', _dividerBefore: 'العملاء والتقييمات' },
+  { id: 'reviews', label: 'آراء الزبائن', icon: Star, to: '/admin/reviews', permission: 'manage_reviews' },
 
   // ── 4. الكتالوج والمخزن ───────────────────────
-  { id: 'products',   label: 'الهدايا والمنتجات',      icon: Gift,            to: '/admin/products',    permission: 'manage_products',   _dividerBefore: 'الكتالوج والمخزن' },
-  { id: 'categories', label: 'أقسام الهدايا',          icon: Layers,          to: '/admin/categories',  permission: 'manage_categories' },
-  { id: 'inventory',  label: 'المخزن وتتبع الدفعات',   icon: Boxes,           to: '/admin/inventory',   permission: 'manage_inventory' },
+  { id: 'products', label: 'الهدايا والمنتجات', icon: Gift, to: '/admin/products', permission: 'manage_products', _dividerBefore: 'الكتالوج والمخزن' },
+  { id: 'categories', label: 'أقسام الهدايا', icon: Layers, to: '/admin/categories', permission: 'manage_categories' },
+  { id: 'inventory', label: 'المخزن وتتبع الدفعات', icon: Boxes, to: '/admin/inventory', permission: 'manage_inventory' },
 
   // ── 5. التسويق والعروض ────────────────────────
-  { id: 'promotions', label: 'العروض الترويجية',       icon: Sparkles,        to: '/admin/promotions',  permission: 'manage_promotions', _dividerBefore: 'التسويق والعروض' },
-  { id: 'coupons',    label: 'كوبونات الخصم',          icon: Ticket,          to: '/admin/coupons',     permission: 'manage_coupons' },
+  { id: 'promotions', label: 'العروض الترويجية', icon: Sparkles, to: '/admin/promotions', permission: 'manage_promotions', _dividerBefore: 'التسويق والعروض' },
+  { id: 'coupons', label: 'كوبونات الخصم', icon: Ticket, to: '/admin/coupons', permission: 'manage_coupons' },
 
   // ── 6. الفريق والنظام ─────────────────────────
-  { id: 'staff',      label: 'فريق العمل والصلاحيات',  icon: UserCheck,       to: '/admin/staff',       permission: 'manage_staff',      _dividerBefore: 'الفريق والنظام' },
-  { id: 'logs',       label: 'سجل العمليات والنشاط',   icon: History,         to: '/admin/logs',        permission: 'view_logs' },
+  { id: 'staff', label: 'فريق العمل والصلاحيات', icon: UserCheck, to: '/admin/staff', permission: 'manage_staff', _dividerBefore: 'الفريق والنظام' },
+  { id: 'logs', label: 'سجل العمليات والنشاط', icon: History, to: '/admin/logs', permission: 'view_logs' },
 
   // ── 7. الإعدادات والأمان (مع قائمة فرعية) ────
   {
@@ -183,9 +183,8 @@ export default function AdminLayout({
           SIDEBAR — Desktop always visible, Mobile drawer
          ══════════════════════════════ */}
       <aside
-        className={`fixed top-0 right-0 h-full w-72 bg-white border-l border-[#F0D4D8] shadow-md flex flex-col z-40 transition-transform duration-300 ease-in-out ${
-          sidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
-        }`}
+        className={`fixed top-0 right-0 h-full w-72 bg-white border-l border-[#F0D4D8] shadow-md flex flex-col z-40 transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
+          }`}
       >
         {/* Brand Header */}
         <div className="p-4 border-b border-[#F0D4D8] flex items-center justify-between shrink-0 bg-[#FFF0F3]">
@@ -233,11 +232,10 @@ export default function AdminLayout({
                 {hasSub ? (
                   <div className="space-y-1">
                     <div
-                      className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
-                        active
-                          ? 'bg-[#FFF0F3] text-[#C41E3A]'
-                          : 'text-[#7A4A50] hover:bg-[#FFF8F5] hover:text-[#2D1215]'
-                      }`}
+                      className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all ${active
+                        ? 'bg-[#FFF0F3] text-[#C41E3A]'
+                        : 'text-[#7A4A50] hover:bg-[#FFF8F5] hover:text-[#2D1215]'
+                        }`}
                     >
                       <Link
                         to={item.to}
@@ -275,14 +273,13 @@ export default function AdminLayout({
                               key={sub.id}
                               to={sub.to}
                               onClick={() => setSidebarOpen(false)}
-                              className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all no-underline ${
-                                isSubActive
-                                  ? 'bg-[#C41E3A] text-white shadow-xs'
-                                  : 'text-[#7A4A50] hover:bg-[#FFF8F5] hover:text-[#2D1215]'
-                              }`}
+                              className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all no-underline ${isSubActive
+                                ? 'bg-[#C41E3A] text-white shadow-xs'
+                                : 'text-[#7A4A50] hover:bg-[#FFF8F5] hover:text-[#2D1215]'
+                                }`}
                             >
                               <SubIcon className={`w-3.5 h-3.5 shrink-0 ${isSubActive ? 'text-white' : 'text-[#C41E3A]'}`} />
-                              <span className="truncate">{sub.label}</span>
+                              <span className={`truncate ${isSubActive ? 'text-white' : ''}`}>{sub.label}</span>
                             </Link>
                           )
                         })}
@@ -293,18 +290,16 @@ export default function AdminLayout({
                   <Link
                     to={item.to}
                     onClick={() => setSidebarOpen(false)}
-                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all no-underline ${
-                      active
-                        ? 'bg-[#C41E3A] text-white shadow-xs'
-                        : 'text-[#7A4A50] hover:bg-[#FFF8F5] hover:text-[#2D1215]'
-                    }`}
+                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all no-underline ${active
+                      ? 'bg-[#C41E3A] text-white shadow-xs'
+                      : 'text-[#7A4A50] hover:bg-[#FFF8F5] hover:text-[#2D1215]'
+                      }`}
                   >
                     <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-white' : 'text-[#C41E3A]'}`} />
-                    <span className="flex-1">{item.label}</span>
+                    <span className={`flex-1 ${active ? 'text-white' : ''}`}>{item.label}</span>
                     {item.id === 'orders' && unseenOrdersCount > 0 && (
-                      <span className={`text-[10px] font-black min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center animate-pulse shadow-xs ${
-                        active ? 'bg-white text-[#C41E3A]' : 'bg-[#C41E3A] text-white'
-                      }`}>
+                      <span className={`text-[10px] font-black min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center animate-pulse shadow-xs ${active ? 'bg-white text-[#C41E3A]' : 'bg-[#C41E3A] text-white'
+                        }`}>
                         {unseenOrdersCount > 99 ? '99+' : unseenOrdersCount}
                       </span>
                     )}
@@ -415,11 +410,10 @@ export default function AdminLayout({
 
         {/* Offline / Pending Sync Banner inside Admin */}
         {(!offlineState.isOnline || offlineState.pendingCount > 0) && (
-          <div className={`px-4 sm:px-6 py-2.5 border-b text-xs font-bold flex flex-wrap items-center justify-between gap-2 ${
-            !offlineState.isOnline
-              ? 'bg-amber-50 border-amber-200 text-amber-950'
-              : 'bg-blue-50 border-blue-200 text-blue-950'
-          }`}>
+          <div className={`px-4 sm:px-6 py-2.5 border-b text-xs font-bold flex flex-wrap items-center justify-between gap-2 ${!offlineState.isOnline
+            ? 'bg-amber-50 border-amber-200 text-amber-950'
+            : 'bg-blue-50 border-blue-200 text-blue-950'
+            }`}>
             <div className="flex items-center gap-2">
               {!offlineState.isOnline ? (
                 <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
@@ -430,8 +424,8 @@ export default function AdminLayout({
                 {!offlineState.isOnline
                   ? `أنت تعمل في وضع الأوفلاين — تعديلاتك محفوظة محلياً${offlineState.pendingCount > 0 ? ` (${offlineState.pendingCount} عمليات معلقة)` : ''} وستُرفع وتُحدّث تلقائياً فور عودة الإنترنت.`
                   : offlineState.isSyncing
-                  ? `جاري مزامنة ${offlineState.pendingCount} عمليات معلقة مع قاعدة البيانات...`
-                  : `توجد ${offlineState.pendingCount} عمليات محفوظة محلياً بانتظار المزامنة.`}
+                    ? `جاري مزامنة ${offlineState.pendingCount} عمليات معلقة مع قاعدة البيانات...`
+                    : `توجد ${offlineState.pendingCount} عمليات محفوظة محلياً بانتظار المزامنة.`}
               </span>
             </div>
             {offlineState.isOnline && !offlineState.isSyncing && offlineState.pendingCount > 0 && (

@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useRef, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, X, Sparkles, SlidersHorizontal, ArrowLeft, ChevronLeft, ChevronRight, PackageSearch, LayoutGrid } from 'lucide-react'
+import { Search, X, Sparkles, SlidersHorizontal, ArrowLeft, ChevronLeft, ChevronRight, PackageSearch, LayoutGrid, RefreshCw, WifiOff } from 'lucide-react'
 import type { CartItem, Product, Category, ProductVariant } from '../../types'
 import ProductCard from './ProductCard'
 import ProductModal from './ProductModal'
@@ -19,6 +19,9 @@ interface Props {
   cartItems?: CartItem[]
   favoriteIds?: string[]
   onToggleFavorite?: (product: Product) => void
+  isLoading?: boolean
+  loadError?: boolean
+  onRetry?: () => void
 }
 
 const SORT_OPTIONS = [
@@ -60,6 +63,9 @@ export default function ProductGrid({
   cartItems = [],
   favoriteIds = [],
   onToggleFavorite,
+  isLoading = false,
+  loadError = false,
+  onRetry,
 }: Props) {
   const [query, setQuery] = useState(initialQuery)
   const deferredQuery = useDeferredValue(query)
@@ -111,7 +117,10 @@ export default function ProductGrid({
         case 'price-asc':  return a.price - b.price
         case 'price-desc': return b.price - a.price
         case 'name':       return a.name.localeCompare(b.name)
-        default:           return (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+        default:           const showLoadingSkeleton = isLoading && products.length === 0
+  const showLoadError = !showLoadingSkeleton && loadError && products.length === 0
+
+  return (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
       }
     }
 
@@ -153,6 +162,9 @@ export default function ProductGrid({
       sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     })
   }
+
+  const showLoadingSkeleton = isLoading && products.length === 0
+  const showLoadError = !showLoadingSkeleton && loadError && products.length === 0
 
   return (
     <section ref={sectionRef} className="relative py-5 md:py-14 lg:py-20" id="products">
@@ -204,9 +216,20 @@ export default function ProductGrid({
             </button>
 
             {/* Category tabs */}
-            {visibleCategories.map(cat => {
+            {showLoadingSkeleton && visibleCategories.length === 0 ? (
+              Array.from({ length: 5 }).map((_, idx) => (
+                <div key={`cat-skel-${idx}`} className="flex flex-col items-center gap-1.5 flex-shrink-0">
+                  <div className="w-13 h-13 sm:w-16 sm:h-16 rounded-full skeleton border border-[#F0D4D8]" />
+                  <div className="w-10 h-2.5 rounded-full skeleton" />
+                </div>
+              ))
+            ) : (
+              visibleCategories.map(cat => {
               const isSelected = selectedCat === cat.id
-              return (
+              const showLoadingSkeleton = isLoading && products.length === 0
+  const showLoadError = !showLoadingSkeleton && loadError && products.length === 0
+
+  return (
                 <button
                   key={cat.id}
                   onClick={() => { setSelectedCat(cat.id); setPage(1) }}
@@ -242,7 +265,8 @@ export default function ProductGrid({
                   </span>
                 </button>
               )
-            })}
+            })
+            )}
           </div>
         </div>
 
@@ -299,9 +323,9 @@ export default function ProductGrid({
           </div>
         </div>
 
-        {/* Results meta — compact on mobile */}
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#7A4A50] mb-4 md:mb-6 px-1 font-medium">
-          <span className="hidden sm:flex flex-wrap items-center gap-2">
+        {/* Results meta */}
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-[11px] sm:text-xs text-[#7A4A50] mb-4 md:mb-6 px-1 font-medium">
+          <span className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {filtered.length > 0 ? (
               <>يتم عرض <strong className="text-[#2D1215] font-black">{displayList.length}</strong> من إجمالي <strong className="text-[#2D1215] font-black">{filtered.length}</strong> هدية</>
             ) : null}
@@ -324,7 +348,55 @@ export default function ProductGrid({
         </div>
 
         {/* Products */}
-        {displayList.length > 0 ? (
+        {showLoadingSkeleton ? (
+          <div className="space-y-5" aria-busy="true" aria-live="polite">
+            <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-[#F0D4D8] bg-white px-4 py-3 text-xs font-bold text-[#C41E3A] shadow-2xs">
+              <span className="w-4 h-4 border-2 border-[#C41E3A] border-t-transparent rounded-full animate-spin shrink-0" />
+              <span>جارٍ تحميل تشكيلة الهدايا والمنتجات...</span>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5">
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <div
+                  key={`prod-skel-${idx}`}
+                  className="bg-white rounded-2xl sm:rounded-3xl overflow-hidden border border-[#F0D4D8] flex flex-col shadow-xs"
+                >
+                  <div className="aspect-square skeleton rounded-none" />
+                  <div className="p-2.5 sm:p-3.5 space-y-2.5">
+                    <div className="h-2.5 w-14 rounded-full skeleton" />
+                    <div className="h-3.5 w-4/5 rounded-full skeleton" />
+                    <div className="h-3.5 w-2/3 rounded-full skeleton" />
+                    <div className="pt-2 border-t border-[#F8E8EB] flex items-center justify-between gap-2">
+                      <div className="h-4 w-16 rounded-full skeleton" />
+                      <div className="h-8 w-16 rounded-xl skeleton" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : showLoadError ? (
+          <div className="text-center py-14 bg-white rounded-3xl border border-dashed border-[#F0D4D8] p-8 shadow-xs">
+            <div className="w-14 h-14 rounded-2xl bg-[#FFF0F3] border border-[#F0D4D8] flex items-center justify-center mx-auto mb-4 text-[#C41E3A]">
+              <WifiOff className="w-7 h-7 stroke-[1.75]" />
+            </div>
+            <h4 className="text-lg sm:text-xl font-black text-[#2D1215] m-0 mb-2">
+              تعذر تحميل الهدايا حالياً
+            </h4>
+            <p className="text-xs text-[#7A4A50] max-w-sm mx-auto mb-5 leading-relaxed font-medium">
+              يبدو أن اتصال الإنترنت ضعيف أو منقطع مؤقتاً. تحقّق من الشبكة ثم اضغط إعادة المحاولة.
+            </p>
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="btn-primary inline-flex items-center gap-2"
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span>إعادة المحاولة</span>
+              </button>
+            )}
+          </div>
+        ) : displayList.length > 0 ? (
           <div className={
             displayList.length === 1
               ? 'grid grid-cols-1 max-w-sm mx-auto gap-5'

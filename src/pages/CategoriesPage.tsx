@@ -1,13 +1,16 @@
 import { Link } from 'react-router-dom'
-import { Sparkles, ArrowLeft, Layers, Home, Gift } from 'lucide-react'
+import { Sparkles, ArrowLeft, Layers, Home, Gift, RefreshCw, WifiOff } from 'lucide-react'
 import type { Category } from '../types'
 import { CATEGORY_PLACEHOLDER } from '../utils/placeholder'
 
 interface Props {
   categories: Category[]
+  isLoading?: boolean
+  loadError?: boolean
+  onRetry?: () => void
 }
 
-export default function CategoriesPage({ categories }: Props) {
+export default function CategoriesPage({ categories, isLoading = false, loadError = false, onRetry }: Props) {
   const visible = [...categories].filter(c => c.isVisible).sort((a, b) => a.order - b.order)
 
   return (
@@ -40,7 +43,35 @@ export default function CategoriesPage({ categories }: Props) {
       {/* Grid */}
       <section className="py-12 sm:py-16">
         <div className="container">
-          {visible.length === 0 ? (
+          {isLoading && visible.length === 0 ? (
+            <div className="space-y-6" aria-busy="true" aria-live="polite">
+              <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-[#F0D4D8] bg-white px-4 py-3 text-xs font-bold text-[#C41E3A] shadow-2xs max-w-md mx-auto">
+                <span className="w-4 h-4 border-2 border-[#C41E3A] border-t-transparent rounded-full animate-spin shrink-0" />
+                <span>جارٍ تحميل أقسام الهدايا...</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <div key={`cat-page-skel-${idx}`} className="bg-white rounded-3xl p-6 border border-[#F0D4D8] flex flex-col items-center gap-3 shadow-xs">
+                    <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full skeleton" />
+                    <div className="h-4 w-32 rounded-full skeleton" />
+                    <div className="h-3 w-44 rounded-full skeleton" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : loadError && visible.length === 0 ? (
+            <div className="text-center py-14 rounded-3xl border border-dashed border-[#F0D4D8] bg-white shadow-xs p-8">
+              <WifiOff className="w-10 h-10 text-[#C41E3A] mx-auto mb-3" />
+              <p className="text-base font-black text-[#2D1215] m-0 mb-1.5">تعذر تحميل الأقسام حالياً</p>
+              <p className="text-xs text-[#7A4A50] m-0 mb-5">قد يكون اتصال الإنترنت ضعيفاً أو منقطعاً.</p>
+              {onRetry && (
+                <button type="button" onClick={onRetry} className="btn-primary inline-flex items-center gap-2">
+                  <RefreshCw className="w-4 h-4" />
+                  <span>إعادة المحاولة</span>
+                </button>
+              )}
+            </div>
+          ) : visible.length === 0 ? (
             <div className="text-center py-16 rounded-3xl border border-dashed border-[#F0D4D8] bg-white shadow-xs">
               <Gift className="w-10 h-10 text-[#C41E3A] mx-auto mb-3" />
               <p className="text-sm font-bold text-[#2D1215] m-0 mb-1">لا توجد أقسام منشورة حالياً</p>
