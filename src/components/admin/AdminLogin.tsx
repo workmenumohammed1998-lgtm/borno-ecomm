@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
+import { persistSupabaseSession } from '../../supabase'
 import type { AdminUser } from '../../types'
 
 const SAVED_CREDENTIALS_KEY = 'borno_saved_admin_credentials'
@@ -79,11 +80,13 @@ export default function AdminLogin({ onSuccess }: Props) {
             PERSISTENT_SESSION_KEY,
             JSON.stringify({ ...user, expiresAt: Date.now() + REMEMBER_ME_TTL_MS })
           )
+          persistSupabaseSession(true)
         } catch { }
       } else {
         try {
           localStorage.removeItem(SAVED_CREDENTIALS_KEY)
           localStorage.removeItem(PERSISTENT_SESSION_KEY)
+          persistSupabaseSession(false)
         } catch { }
       }
 
@@ -101,6 +104,7 @@ export default function AdminLogin({ onSuccess }: Props) {
     try {
       localStorage.removeItem(SAVED_CREDENTIALS_KEY)
       localStorage.removeItem(PERSISTENT_SESSION_KEY)
+      persistSupabaseSession(false)
     } catch { }
   }
 

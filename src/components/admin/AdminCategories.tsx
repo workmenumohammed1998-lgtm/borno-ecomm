@@ -4,7 +4,7 @@ import type { Category, AdminUser, Product } from '../../types'
 import { uploadCategoryImage } from '../../dataService'
 import Modal from '../ui/Modal'
 import SelectMenu from '../ui/SelectMenu'
-import AdminImageInfo from './AdminImageInfo'
+import AdminImageInfo, { ImageSizeBadge } from './AdminImageInfo'
 
 interface Props {
   categories: Category[]
@@ -421,12 +421,15 @@ export default function AdminCategories({ categories, products, user, onAdd, onU
                           />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <span className="text-xs font-bold text-[#2D1215] block truncate">
-                            {pendingImageFile ? pendingImageFile.name : 'الصورة الحالية للقسم'}
-                          </span>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs font-bold text-[#2D1215] truncate">
+                              {pendingImageFile ? pendingImageFile.name : 'الصورة الحالية للقسم'}
+                            </span>
+                            <ImageSizeBadge src={previewUrl} file={pendingImageFile} />
+                          </div>
                           {pendingImageFile && (
-                            <span className="text-[11px] text-[#C41E3A] block mt-0.5">
-                              {(pendingImageFile.size / (1024 * 1024)).toFixed(2)} MB • جاهزة للرفع
+                            <span className="text-[11px] text-[#7A4A50] block mt-0.5">
+                              جاهزة للرفع عند الحفظ
                             </span>
                           )}
                           <div className="flex items-center gap-2 mt-2">
@@ -498,6 +501,7 @@ export default function AdminCategories({ categories, products, user, onAdd, onU
                           onError={(e) => { (e.target as HTMLElement).style.display = 'none' }}
                         />
                         <span className="text-[11px] text-emerald-700 font-bold">تم ضبط الرابط للمعاينة</span>
+                        <ImageSizeBadge src={draft.imageUrl} />
                         <button
                           type="button"
                           onClick={requestImageRemoval}

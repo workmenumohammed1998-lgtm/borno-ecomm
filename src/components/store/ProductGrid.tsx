@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useMemo } from 'react'
+import { useDeferredValue, useEffect, useRef, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, X, Sparkles, SlidersHorizontal, ArrowLeft, ChevronLeft, ChevronRight, PackageSearch, LayoutGrid } from 'lucide-react'
 import type { CartItem, Product, Category, ProductVariant } from '../../types'
@@ -62,6 +62,7 @@ export default function ProductGrid({
   onToggleFavorite,
 }: Props) {
   const [query, setQuery] = useState(initialQuery)
+  const deferredQuery = useDeferredValue(query)
   const [selectedCat, setSelectedCat] = useState(initialCategory)
   const [sort, setSort] = useState('newest')
   const [pageSize, setPageSize] = useState(16)
@@ -81,12 +82,21 @@ export default function ProductGrid({
   }, [initialQuery])
 
   const published = useMemo(() => products.filter(p => p.isPublished), [products])
+  const visibleCategories = useMemo(() => categories.filter(c => c.isVisible), [categories])
+  const cartQtyMap = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const item of cartItems) {
+      map.set(item.id, (map.get(item.id) || 0) + item.quantity)
+    }
+    return map
+  }, [cartItems])
+  const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds])
 
   const filtered = useMemo(() => {
     let list = published
     if (selectedCat) list = list.filter(p => p.categoryId === selectedCat)
-    if (query.trim()) {
-      const q = query.trim().toLowerCase()
+    if (deferredQuery.trim()) {
+      const q = deferredQuery.trim().toLowerCase()
       list = list.filter(p =>
         p.name.toLowerCase().includes(q) ||
         p.categoryName.toLowerCase().includes(q) ||
@@ -105,18 +115,27 @@ export default function ProductGrid({
       }
     }
 
-    // Split into in-stock products and out-of-stock products
+    // Split into in-stock products and out-of-stock products in a single pass
     // Out-of-stock items are pushed to the very end of the catalog/category
-    const inStock = list.filter(p => isProductInStock(p)).sort(sortFn)
-    const outOfStock = list.filter(p => !isProductInStock(p)).sort(sortFn)
+    const inStock: Product[] = []
+    const outOfStock: Product[] = []
+    for (const p of list) {
+      if (isProductInStock(p)) inStock.push(p)
+      else outOfStock.push(p)
+    }
+    inStock.sort(sortFn)
+    outOfStock.sort(sortFn)
 
     return [...inStock, ...outOfStock]
-  }, [published, selectedCat, query, sort])
+  }, [published, selectedCat, deferredQuery, sort, featured])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const currentPage = Math.min(page, totalPages)
   const startIndex = (currentPage - 1) * pageSize
-  const displayList = filtered.slice(startIndex, startIndex + pageSize)
+  const displayList = useMemo(
+    () => filtered.slice(startIndex, startIndex + pageSize),
+    [filtered, startIndex, pageSize]
+  )
 
   useEffect(() => {
     setPage(1)
@@ -185,7 +204,7 @@ export default function ProductGrid({
             </button>
 
             {/* Category tabs */}
-            {categories.filter(c => c.isVisible).map(cat => {
+            {visibleCategories.map(cat => {
               const isSelected = selectedCat === cat.id
               return (
                 <button
@@ -202,6 +221,8 @@ export default function ProductGrid({
                       <img
                         src={cat.imageUrl}
                         alt={cat.name}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -317,10 +338,10 @@ export default function ProductGrid({
               <ProductCard
                 key={p.id}
                 product={p}
-                cartItems={cartItems}
+                cartQuantity={cartQtyMap.get(p.id) || 0}
                 onAddToCart={onAddToCart}
                 onQuickView={setQuickView}
-                isFavorite={favoriteIds.includes(p.id)}
+                isFavorite={favoriteSet.has(p.id)}
                 onToggleFavorite={onToggleFavorite}
               />
             ))}

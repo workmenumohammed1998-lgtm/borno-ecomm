@@ -639,6 +639,7 @@ export default function AdminPromotions({
                           alt="معاينة الصورة"
                           className="w-full h-full object-cover"
                         />
+                        <AdminImageInfo src={imagePreview} file={pendingFile} label="صورة العرض" />
                         <button
                           type="button"
                           onClick={() => {

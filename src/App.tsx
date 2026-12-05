@@ -56,6 +56,7 @@ import {
 } from './dataService'
 
 import { subscribeToSiteSettings, updateSiteSettings, signOutAdmin, observeAdminAuth, ADMIN_EMAIL } from './dataService'
+import { isAuthError } from './supabase'
 
 import { useCart } from './hooks/useCart'
 import { useFavorites } from './hooks/useFavorites'
@@ -327,6 +328,8 @@ export default function App() {
   const [orders, setOrders] = useState<Order[]>(() => loadOfflineCache<Order[]>('orders', []))
   const [ordersLoaded, setOrdersLoaded] = useState(false)
   const knownOrderIdsRef = useRef<Set<string> | null>(null)
+  const lastLoadErrorAtRef = useRef<Record<string, number>>({})
+  const sessionExpiredNotifiedRef = useRef(false)
   const [unseenOrdersCount, setUnseenOrdersCount] = useState(0)
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([])
   const [invoices, setInvoices] = useState<Invoice[]>([])
@@ -552,49 +555,55 @@ export default function App() {
       setAdminReviews([])
       return
     }
+    const handleAdminListenerError = (channel: 'orders' | 'subscribers' | 'invoices', fallbackMsg: string, err: unknown) => {
+      if (isNetworkError(err)) {
+        reportNetworkOnline(false)
+        return
+      }
+      if (isAuthError(err)) {
+        console.warn(`${channel} auth error (token expired/missing):`, err)
+        if (window.location.pathname.startsWith('/admin') && !sessionExpiredNotifiedRef.current) {
+          sessionExpiredNotifiedRef.current = true
+          notify('انتهت صلاحية جلسة الدخول. يرجى تسجيل الخروج وإعادة الدخول.', 'error')
+        }
+        return
+      }
+      console.error(`${channel} listener error:`, err)
+      if (!window.location.pathname.startsWith('/admin')) return
+      const now = Date.now()
+      if (now - (lastLoadErrorAtRef.current[channel] || 0) < 60_000) return
+      lastLoadErrorAtRef.current[channel] = now
+      notify(fallbackMsg, 'error')
+    }
+
     const unsubOrders = subscribeToOrders(
       items => {
         setOrders(items)
         setOrdersLoaded(true)
+        lastLoadErrorAtRef.current.orders = 0
+        sessionExpiredNotifiedRef.current = false
         reportNetworkOnline(true)
       },
       (err) => {
-        if (isNetworkError(err)) {
-          reportNetworkOnline(false)
-          return
-        }
-        console.error('Orders listener error:', err)
         setOrdersLoaded(false)
-        if (window.location.pathname.startsWith('/admin')) {
-          notify('تعذر تحميل الطلبات. تحقق من الاتصال وحاول مجدداً.', 'error')
-        }
+        handleAdminListenerError('orders', 'تعذر تحميل الطلبات. تحقق من الاتصال وحاول مجدداً.', err)
       }
     )
     const unsubSubscribers = subscribeToSubscribers(
-      setSubscribers,
-      (err) => {
-        if (isNetworkError(err)) {
-          reportNetworkOnline(false)
-          return
-        }
-        console.error('Subscribers listener error:', err)
-        if (window.location.pathname.startsWith('/admin')) {
-          notify('تعذر تحميل قائمة المشتركين. تحقق من تسجيل الدخول وحاول مجدداً.', 'error')
-        }
-      }
+      items => {
+        setSubscribers(items)
+        lastLoadErrorAtRef.current.subscribers = 0
+        sessionExpiredNotifiedRef.current = false
+      },
+      (err) => handleAdminListenerError('subscribers', 'تعذر تحميل قائمة المشتركين. تحقق من تسجيل الدخول وحاول مجدداً.', err)
     )
     const unsubInvoices = subscribeToInvoices(
-      setInvoices,
-      (err) => {
-        if (isNetworkError(err)) {
-          reportNetworkOnline(false)
-          return
-        }
-        console.error('Invoices listener error:', err)
-        if (window.location.pathname.startsWith('/admin')) {
-          notify('تعذر تحميل الفواتير. تحقق من الاتصال وحاول مجدداً.', 'error')
-        }
-      }
+      items => {
+        setInvoices(items)
+        lastLoadErrorAtRef.current.invoices = 0
+        sessionExpiredNotifiedRef.current = false
+      },
+      (err) => handleAdminListenerError('invoices', 'تعذر تحميل الفواتير. تحقق من الاتصال وحاول مجدداً.', err)
     )
     const unsubBatches = subscribeToInventoryBatches(setBatches)
     const unsubTransactions = subscribeToInventoryTransactions(setTransactions)

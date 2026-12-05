@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Eye, Plus, Check, ShoppingBag, Heart, Layers } from 'lucide-react'
+import { memo, useMemo, useState } from 'react'
+import { Eye, Plus, Check, Heart, Layers } from 'lucide-react'
 import type { CartItem, Product } from '../../types'
 import { useCurrency } from '../../context/CurrencyContext'
 import { isProductOnSale, getEffectiveProductPrice } from '../../utils/commerce'
@@ -10,15 +10,17 @@ interface Props {
   onAddToCart: (product: Product) => void
   onQuickView: (product: Product) => void
   cartItems?: CartItem[]
+  cartQuantity?: number
   isFavorite?: boolean
   onToggleFavorite?: (product: Product) => void
 }
 
-export default function ProductCard({
+function ProductCard({
   product,
   onAddToCart,
   onQuickView,
-  cartItems = [],
+  cartItems,
+  cartQuantity: cartQuantityProp,
   isFavorite = false,
   onToggleFavorite,
 }: Props) {
@@ -37,12 +39,18 @@ export default function ProductCard({
 
   // Product is in stock only if isAvailable is true AND totalStock > 0
   const isCurrentlyInStock = Boolean(product.isAvailable && totalStock > 0)
-  const cartQuantity = hasVariants ? 0 : (cartItems.find(item => item.id === product.id)?.quantity || 0)
+  const cartQuantity = hasVariants
+    ? 0
+    : (typeof cartQuantityProp === 'number'
+        ? cartQuantityProp
+        : (cartItems?.find(item => item.id === product.id)?.quantity || 0))
   const canAddToCart = isCurrentlyInStock && cartQuantity < totalStock
 
-  const mainImage = product.images.length > 0
-    ? [...product.images].sort((a, b) => a.order - b.order)[0]
-    : null
+  const mainImage = useMemo(() => {
+    if (product.images.length === 0) return null
+    if (product.images.length === 1) return product.images[0]
+    return [...product.images].sort((a, b) => a.order - b.order)[0]
+  }, [product.images])
   const isLogoFallback = !mainImage
 
   const discountPercent = onSale && product.price > 0
@@ -79,9 +87,10 @@ export default function ProductCard({
           src={mainImage?.url || PRODUCT_PLACEHOLDER}
           alt={product.name}
           loading="lazy"
+          decoding="async"
           onLoad={() => setImageLoaded(true)}
           onError={(e) => { e.currentTarget.src = PRODUCT_PLACEHOLDER; setImageLoaded(true) }}
-          className={`w-full h-full transition-all duration-700 group-hover:scale-105 ${isLogoFallback ? 'object-contain p-4' : 'object-cover'} ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
+          className={`w-full h-full transition-[transform,opacity] duration-500 group-hover:scale-105 ${isLogoFallback ? 'object-contain p-4' : 'object-cover'} ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
         />
 
         {/* Badges */}
@@ -105,9 +114,9 @@ export default function ProductCard({
 
         {/* Availability Badge */}
         <div className="absolute top-2.5 left-2.5 z-10">
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-md border ${
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
             isCurrentlyInStock
-              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              ? 'bg-emerald-50/95 text-emerald-700 border-emerald-200'
               : 'bg-rose-50/95 text-rose-700 border-rose-300 shadow-xs'
           }`}>
             <span className={`w-1.5 h-1.5 rounded-full ${isCurrentlyInStock ? 'bg-emerald-500' : 'bg-rose-500'}`} />
@@ -120,10 +129,10 @@ export default function ProductCard({
           <button
             type="button"
             onClick={e => { e.stopPropagation(); onToggleFavorite(product) }}
-            className={`absolute bottom-2 right-2 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl backdrop-blur-md border flex items-center justify-center transition-all duration-300 shadow-sm cursor-pointer ${
+            className={`absolute bottom-2 right-2 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl border flex items-center justify-center transition-all duration-300 shadow-sm cursor-pointer ${
               isFavorite
                 ? 'bg-[#FFF0F3] border-[#C41E3A]/40 text-[#C41E3A] scale-105'
-                : 'bg-white/90 border-[#F0D4D8] text-[#7A4A50] hover:bg-[#FFF0F3] hover:text-[#C41E3A] hover:border-[#C41E3A]/40'
+                : 'bg-white/95 border-[#F0D4D8] text-[#7A4A50] hover:bg-[#FFF0F3] hover:text-[#C41E3A] hover:border-[#C41E3A]/40'
             }`}
             aria-label={isFavorite ? `إزالة ${product.name} من المفضلة` : `إضافة ${product.name} إلى المفضلة`}
             aria-pressed={isFavorite}
@@ -137,7 +146,7 @@ export default function ProductCard({
         <button
           type="button"
           onClick={e => { e.stopPropagation(); onQuickView(product) }}
-          className="absolute bottom-2 left-2 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl bg-white/95 backdrop-blur-md border border-[#F0D4D8] text-[#C41E3A] hover:bg-[#C41E3A] hover:text-white hover:border-[#C41E3A] flex items-center justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 shadow-sm"
+          className="absolute bottom-2 left-2 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl bg-white/95 border border-[#F0D4D8] text-[#C41E3A] hover:bg-[#C41E3A] hover:text-white hover:border-[#C41E3A] flex items-center justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 shadow-sm"
           aria-label={`عرض سريع لـ ${product.name}`}
         >
           <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -211,3 +220,5 @@ export default function ProductCard({
     </article>
   )
 }
+
+export default memo(ProductCard)

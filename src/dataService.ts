@@ -136,15 +136,25 @@ export async function updateSiteSettings(next: SiteSettings) {
 export const subscribeToProducts = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => {
   let stopped = false
   let onlineTimer: number | null = null
+  let lastSnapshot: string | null = null
   const load = () => {
     if (stopped) return
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return
     void supabaseFetch<any>('products')
-      .then(data => { if (!stopped) onSuccess(data.map(normalizeProduct)) })
-      .catch(e => { if (!stopped) onError?.(e) })
+      .then(data => {
+        if (stopped) return
+        const snapshot = JSON.stringify(data)
+        if (snapshot === lastSnapshot) return
+        lastSnapshot = snapshot
+        onSuccess(data.map(normalizeProduct))
+      })
+      .catch(e => {
+        lastSnapshot = null
+        if (!stopped) onError?.(e)
+      })
   }
   load()
-  const timer = window.setInterval(load, 5000)
+  const timer = window.setInterval(load, 15000)
   const onFocus = () => load()
   const onOnline = () => {
     if (onlineTimer !== null) window.clearTimeout(onlineTimer)

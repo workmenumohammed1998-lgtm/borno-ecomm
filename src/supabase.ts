@@ -3,13 +3,153 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 // لا تضع Service Role/Secret Key في تطبيق المتصفح إطلاقاً. إدارة Auth تتم عبر Edge Functions.
 const serviceRoleKey = ''
 const ACCESS_TOKEN_KEY = 'supabase-access-token'
+const REFRESH_TOKEN_KEY = 'supabase-refresh-token'
+const EXPIRES_AT_KEY = 'supabase-token-expires-at'
+
+function readSessionValue(key: string): string | null {
+  try {
+    return sessionStorage.getItem(key) || localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function saveTokens(accessToken: string, refreshToken?: string, expiresAtMs?: number, persistToLocal?: boolean) {
+  try {
+    sessionStorage.setItem(ACCESS_TOKEN_KEY, accessToken)
+    if (refreshToken) sessionStorage.setItem(REFRESH_TOKEN_KEY, refreshToken)
+    if (expiresAtMs) sessionStorage.setItem(EXPIRES_AT_KEY, String(expiresAtMs))
+
+    const shouldPersist = persistToLocal ?? Boolean(localStorage.getItem(REFRESH_TOKEN_KEY) || localStorage.getItem('mock-admin-session'))
+    if (shouldPersist) {
+      localStorage.setItem(ACCESS_TOKEN_KEY, accessToken)
+      if (refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken)
+      if (expiresAtMs) localStorage.setItem(EXPIRES_AT_KEY, String(expiresAtMs))
+    }
+  } catch {}
+}
+
+export function persistSupabaseSession(persistent: boolean) {
+  try {
+    if (!persistent) {
+      localStorage.removeItem(ACCESS_TOKEN_KEY)
+      localStorage.removeItem(REFRESH_TOKEN_KEY)
+      localStorage.removeItem(EXPIRES_AT_KEY)
+      return
+    }
+    const access = sessionStorage.getItem(ACCESS_TOKEN_KEY)
+    const refresh = sessionStorage.getItem(REFRESH_TOKEN_KEY)
+    const expiresAt = sessionStorage.getItem(EXPIRES_AT_KEY)
+    if (access) localStorage.setItem(ACCESS_TOKEN_KEY, access)
+    if (refresh) localStorage.setItem(REFRESH_TOKEN_KEY, refresh)
+    if (expiresAt) localStorage.setItem(EXPIRES_AT_KEY, expiresAt)
+  } catch {}
+}
 
 function getAccessToken() {
-  try { return sessionStorage.getItem(ACCESS_TOKEN_KEY) || anonKey } catch { return anonKey }
+  return readSessionValue(ACCESS_TOKEN_KEY) || anonKey
 }
 
 export function clearSupabaseSession() {
-  try { sessionStorage.removeItem(ACCESS_TOKEN_KEY) } catch {}
+  try {
+    sessionStorage.removeItem(ACCESS_TOKEN_KEY)
+    sessionStorage.removeItem(REFRESH_TOKEN_KEY)
+    sessionStorage.removeItem(EXPIRES_AT_KEY)
+    localStorage.removeItem(ACCESS_TOKEN_KEY)
+    localStorage.removeItem(REFRESH_TOKEN_KEY)
+    localStorage.removeItem(EXPIRES_AT_KEY)
+  } catch {}
+}
+
+export function isAuthError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false
+  const status = (err as { status?: number }).status
+  if (status === 401 || status === 403) return true
+  const msg = err instanceof Error ? err.message.toLowerCase() : ''
+  return (
+    msg.includes('(401)') ||
+    msg.includes('(403)') ||
+    msg.includes('jwt expired') ||
+    msg.includes('invalid jwt')
+  )
+}
+
+let refreshPromise: Promise<string | null> | null = null
+
+export async function refreshSupabaseSession(): Promise<string | null> {
+  if (refreshPromise) return refreshPromise
+  const refreshToken = readSessionValue(REFRESH_TOKEN_KEY)
+  if (!refreshToken) return null
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return null
+
+  refreshPromise = (async () => {
+    try {
+      const response = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: { apikey: anonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      })
+      if (!response.ok) {
+        if (response.status === 400 || response.status === 401) {
+          clearSupabaseSession()
+        }
+        return null
+      }
+      const session = await response.json() as {
+        access_token?: string
+        refresh_token?: string
+        expires_in?: number
+        expires_at?: number
+      }
+      if (!session.access_token) return null
+      const expiresAtMs = session.expires_at
+        ? session.expires_at * 1000
+        : Date.now() + (session.expires_in ?? 3600) * 1000
+      saveTokens(session.access_token, session.refresh_token || refreshToken, expiresAtMs)
+      return session.access_token
+    } catch {
+      return null
+    } finally {
+      refreshPromise = null
+    }
+  })()
+
+  return refreshPromise
+}
+
+async function authorizedFetch(requestUrl: string, options: RequestInit = {}): Promise<Response> {
+  const hasRefresh = Boolean(readSessionValue(REFRESH_TOKEN_KEY))
+  if (hasRefresh && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+    const currentAccess = readSessionValue(ACCESS_TOKEN_KEY)
+    const expiresAtRaw = readSessionValue(EXPIRES_AT_KEY)
+    const expiresAtMs = expiresAtRaw ? Number(expiresAtRaw) : 0
+    if (!currentAccess || (expiresAtMs > 0 && expiresAtMs - Date.now() < 60_000)) {
+      await refreshSupabaseSession()
+    }
+  }
+
+  const buildHeaders = (token: string) => ({
+    apikey: anonKey,
+    Authorization: `Bearer ${token}`,
+    ...(options.headers || {}),
+  })
+
+  let response = await fetch(requestUrl, {
+    ...options,
+    headers: buildHeaders(getAccessToken()),
+  })
+
+  if (response.status === 401 && hasRefresh && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+    const nextToken = await refreshSupabaseSession()
+    if (nextToken) {
+      response = await fetch(requestUrl, {
+        ...options,
+        headers: buildHeaders(nextToken),
+      })
+    }
+  }
+
+  return response
 }
 
 if (!url || !anonKey) {
@@ -17,10 +157,12 @@ if (!url || !anonKey) {
 }
 
 export async function supabaseFetch<T>(table: string, query = ''): Promise<T[]> {
-  const response = await fetch(`${url}/rest/v1/${table}${query}`, {
-    headers: { apikey: anonKey, Authorization: `Bearer ${getAccessToken()}` },
-  })
-  if (!response.ok) throw new Error(`Supabase request failed (${response.status})`)
+  const response = await authorizedFetch(`${url}/rest/v1/${table}${query}`)
+  if (!response.ok) {
+    const error = new Error(`Supabase request failed (${response.status})`)
+    Object.assign(error, { status: response.status })
+    throw error
+  }
   return response.json() as Promise<T[]>
 }
 
@@ -146,19 +288,23 @@ export async function deleteStorageUrls(urls: string[]): Promise<number> {
 }
 
 export async function supabaseRequest<T>(table: string, options: RequestInit = {}, query = ''): Promise<T> {
-  const response = await fetch(`${url}/rest/v1/${table}${query}`, {
+  const response = await authorizedFetch(`${url}/rest/v1/${table}${query}`, {
     ...options,
-    headers: { apikey: anonKey, Authorization: `Bearer ${getAccessToken()}`, 'Content-Type': 'application/json', ...(options.headers || {}) },
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
   })
-  if (!response.ok) throw new Error(`Supabase request failed (${response.status}): ${await response.text()}`)
+  if (!response.ok) {
+    const error = new Error(`Supabase request failed (${response.status}): ${await response.text()}`)
+    Object.assign(error, { status: response.status })
+    throw error
+  }
   const text = await response.text()
   return (text ? JSON.parse(text) : undefined) as T
 }
 
 export async function supabaseRpc<T>(functionName: string, args: Record<string, unknown>): Promise<T> {
-  const response = await fetch(`${url}/rest/v1/rpc/${functionName}`, {
+  const response = await authorizedFetch(`${url}/rest/v1/rpc/${functionName}`, {
     method: 'POST',
-    headers: { apikey: anonKey, Authorization: `Bearer ${getAccessToken()}`, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(args),
   })
   if (!response.ok) {
@@ -216,9 +362,18 @@ export async function supabaseSignIn(email: string, password: string): Promise<{
     } catch {}
     throw new Error(msg || `فشل تسجيل الدخول (${response.status})`)
   }
-  const session = await response.json() as { access_token?: string; user?: { id?: string; email?: string } }
+  const session = await response.json() as {
+    access_token?: string
+    refresh_token?: string
+    expires_in?: number
+    expires_at?: number
+    user?: { id?: string; email?: string }
+  }
   if (!session.access_token || !session.user?.id || !session.user?.email) throw new Error('جلسة db غير مكتملة.')
-  try { sessionStorage.setItem(ACCESS_TOKEN_KEY, session.access_token) } catch {}
+  const expiresAtMs = session.expires_at
+    ? session.expires_at * 1000
+    : Date.now() + (session.expires_in ?? 3600) * 1000
+  saveTokens(session.access_token, session.refresh_token, expiresAtMs, false)
   return { id: session.user.id, email: session.user.email, access_token: session.access_token }
 }
 
