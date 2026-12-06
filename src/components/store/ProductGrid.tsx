@@ -95,6 +95,8 @@ export default function ProductGrid({
   const [page, setPage] = useState(1)
   const [quickView, setQuickView] = useState<Product | null>(null)
   const sectionRef = useRef<HTMLElement>(null)
+  const catStripRef = useRef<HTMLDivElement>(null)
+  const catButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
 
   useEffect(() => {
     setSelectedCat(initialCategory)
@@ -239,6 +241,20 @@ export default function ProductGrid({
     if (page > totalPages) setPage(totalPages)
   }, [page, totalPages])
 
+  // Smoothly center the selected category tab inside the horizontal tabs bar
+  useEffect(() => {
+    const container = catStripRef.current
+    const btn = catButtonRefs.current.get(selectedCat)
+    if (!container || !btn) return
+    if (container.scrollWidth <= container.clientWidth) return
+    const containerRect = container.getBoundingClientRect()
+    const btnRect = btn.getBoundingClientRect()
+    const delta = (btnRect.left + btnRect.width / 2) - (containerRect.left + containerRect.width / 2)
+    if (Math.abs(delta) > 2) {
+      container.scrollBy({ left: delta, behavior: 'smooth' })
+    }
+  }, [selectedCat, visibleCategories.length])
+
   function goToPage(nextPage: number) {
     const target = Math.min(Math.max(1, nextPage), totalPages)
     if (target === currentPage) return
@@ -280,11 +296,23 @@ export default function ProductGrid({
 
         {/* Standalone Circular Categories Strip */}
         <div className="mb-4 md:mb-6">
-          <div className="flex items-start gap-3 sm:gap-5 overflow-x-auto no-scrollbar py-2 px-1">
+          <div
+            ref={catStripRef}
+            role="tablist"
+            aria-label="أقسام الهدايا"
+            className="flex items-start gap-2 sm:gap-3 overflow-x-auto no-scrollbar py-2 px-1 scroll-smooth"
+          >
             {/* "All" tab */}
             <button
+              ref={el => {
+                if (el) catButtonRefs.current.set('', el)
+                else catButtonRefs.current.delete('')
+              }}
+              type="button"
+              role="tab"
+              aria-selected={!selectedCat}
               onClick={() => { setSelectedCat(''); setPage(1) }}
-              className="flex flex-col items-center gap-2 cursor-pointer group flex-shrink-0 active:scale-95 transition-transform"
+              className="flex flex-col items-center gap-1.5 cursor-pointer group flex-shrink-0 active:scale-95 transition-transform"
             >
               <div className={`w-16 h-16 sm:w-20 sm:h-20 md:w-22 md:h-22 rounded-full flex items-center justify-center transition-all border-2 ${
                 !selectedCat
@@ -293,7 +321,7 @@ export default function ProductGrid({
               }`}>
                 <LayoutGrid className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2]" />
               </div>
-              <span className={`text-xs sm:text-[13px] font-bold transition-colors leading-snug text-center w-20 sm:w-24 md:w-26 ${
+              <span className={`text-xs sm:text-[13px] font-bold transition-colors leading-snug text-center w-[70px] sm:w-[84px] md:w-[92px] ${
                 !selectedCat ? 'text-[#C41E3A]' : 'text-[#7A4A50] group-hover:text-[#2D1215]'
               }`}>
                 الكل
@@ -303,7 +331,7 @@ export default function ProductGrid({
             {/* Category tabs */}
             {showLoadingSkeleton && visibleCategories.length === 0 ? (
               Array.from({ length: 5 }).map((_, idx) => (
-                <div key={`cat-skel-${idx}`} className="flex flex-col items-center gap-2 flex-shrink-0">
+                <div key={`cat-skel-${idx}`} className="flex flex-col items-center gap-1.5 flex-shrink-0">
                   <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-22 md:h-22 rounded-full skeleton border border-[#F0D4D8]" />
                   <div className="w-12 h-2.5 rounded-full skeleton" />
                 </div>
@@ -314,8 +342,15 @@ export default function ProductGrid({
                 return (
                   <button
                     key={cat.id}
+                    ref={el => {
+                      if (el) catButtonRefs.current.set(cat.id, el)
+                      else catButtonRefs.current.delete(cat.id)
+                    }}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
                     onClick={() => { setSelectedCat(cat.id); setPage(1) }}
-                    className="flex flex-col items-center gap-2 cursor-pointer group flex-shrink-0 active:scale-95 transition-transform"
+                    className="flex flex-col items-center gap-1.5 cursor-pointer group flex-shrink-0 active:scale-95 transition-transform"
                   >
                     <div className={`w-16 h-16 sm:w-20 sm:h-20 md:w-22 md:h-22 rounded-full overflow-hidden transition-all border-2 bg-white ${
                       isSelected
@@ -340,7 +375,7 @@ export default function ProductGrid({
                         </div>
                       )}
                     </div>
-                    <span className={`${getCategoryNameSizeClass(cat.name, 'strip')} font-bold transition-colors leading-snug text-center w-20 sm:w-24 md:w-26 break-words ${
+                    <span className={`${getCategoryNameSizeClass(cat.name, 'strip')} font-bold transition-colors leading-snug text-center w-[70px] sm:w-[84px] md:w-[92px] break-words ${
                       isSelected ? 'text-[#C41E3A]' : 'text-[#7A4A50] group-hover:text-[#2D1215]'
                     }`}>
                       {cat.name}

@@ -24,14 +24,19 @@ export function getCategoryNameSizeClass(
 ): string {
   const len = name.trim().length
   if (variant === 'card') {
-    return len > 20 ? 'text-[9px]' : 'text-[10px]'
+    if (len <= 14) return 'text-[10.5px]'
+    if (len <= 24) return 'text-[9.5px]'
+    return 'text-[8.5px]'
   }
   if (variant === 'grid') {
-    if (len <= 14) return 'text-xs sm:text-sm'
-    if (len <= 24) return 'text-[11px] sm:text-xs'
-    return 'text-[10px] sm:text-[11px]'
+    if (len <= 12) return 'text-xs sm:text-sm'
+    if (len <= 20) return 'text-[11px] sm:text-xs'
+    if (len <= 30) return 'text-[10px] sm:text-[11px]'
+    return 'text-[9px] sm:text-[10px]'
   }
-  if (len <= 10) return 'text-xs sm:text-[13px]'
-  if (len <= 18) return 'text-[11px] sm:text-xs'
-  return 'text-[10px] sm:text-[11px]'
+  // 'strip': inverse scaling with name length so long names stay compact
+  if (len <= 8) return 'text-xs sm:text-[13px]'
+  if (len <= 14) return 'text-[11px] sm:text-xs'
+  if (len <= 22) return 'text-[10px] sm:text-[11px]'
+  return 'text-[9px] sm:text-[10px]'
 }
