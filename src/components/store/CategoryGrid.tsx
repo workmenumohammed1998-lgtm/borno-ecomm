@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, LayoutGrid, Sparkles, Gift } from 'lucide-react'
 import type { Category } from '../../types'
 import { CATEGORY_PLACEHOLDER } from '../../utils/placeholder'
+import { getCategoryNameSizeClass } from '../../utils/catalog'
 
 interface Props {
   categories: Category[]
@@ -53,9 +54,9 @@ export default function CategoryGrid({ categories }: Props) {
                 to={`/products?category=${cat.id}`}
                 data-reveal
                 data-delay={String((i % 4) + 1)}
-                className="group flex flex-col items-center text-center w-24 sm:w-28 lg:w-32 no-underline"
+                className="group flex flex-col items-center text-center w-28 sm:w-32 lg:w-36 no-underline"
               >
-                <div className="relative w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32 rounded-full p-1 bg-gradient-to-tr from-[#F0D4D8] via-[#D4AF37]/40 to-[#C41E3A]/30 group-hover:from-[#C41E3A] group-hover:via-[#E8405A] group-hover:to-[#D4AF37] transition-all duration-300 shadow-sm group-hover:shadow-[0_10px_25px_-8px_rgba(196,30,58,0.35)] group-hover:-translate-y-1">
+                <div className="relative w-28 h-28 sm:w-32 sm:h-32 lg:w-36 lg:h-36 rounded-full p-1 bg-gradient-to-tr from-[#F0D4D8] via-[#D4AF37]/40 to-[#C41E3A]/30 group-hover:from-[#C41E3A] group-hover:via-[#E8405A] group-hover:to-[#D4AF37] transition-all duration-300 shadow-sm group-hover:shadow-[0_10px_25px_-8px_rgba(196,30,58,0.35)] group-hover:-translate-y-1">
                   <div className="w-full h-full rounded-full bg-white overflow-hidden border-2 border-white flex items-center justify-center">
                     <img
                       src={cat.imageUrl || CATEGORY_PLACEHOLDER}
@@ -66,7 +67,7 @@ export default function CategoryGrid({ categories }: Props) {
                   </div>
                 </div>
 
-                <h3 className="text-xs sm:text-sm font-black text-[#2D1215] m-0 mt-3 leading-snug line-clamp-2 group-hover:text-[#C41E3A] transition-colors">
+                <h3 className={`${getCategoryNameSizeClass(cat.name, 'grid')} font-black text-[#2D1215] m-0 mt-3 leading-snug break-words w-full group-hover:text-[#C41E3A] transition-colors`}>
                   {cat.name}
                 </h3>
 

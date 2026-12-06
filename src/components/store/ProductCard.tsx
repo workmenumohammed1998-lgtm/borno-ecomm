@@ -3,6 +3,7 @@ import { Eye, Plus, Check, Heart, Layers, Sparkles } from 'lucide-react'
 import type { CartItem, Product } from '../../types'
 import { useCurrency } from '../../context/CurrencyContext'
 import { isProductOnSale, getEffectiveProductPrice } from '../../utils/commerce'
+import { getCategoryNameSizeClass } from '../../utils/catalog'
 import { PRODUCT_PLACEHOLDER } from '../../utils/placeholder'
 
 interface Props {
@@ -157,7 +158,7 @@ function ProductCard({
       {/* Body */}
       <div className="p-2.5 sm:p-3.5 flex flex-col flex-1">
         {product.categoryName && (
-          <span className="text-[10px] tracking-wide text-[#C41E3A] font-extrabold mb-0.5 truncate">
+          <span className={`${getCategoryNameSizeClass(product.categoryName, 'card')} tracking-wide text-[#C41E3A] font-extrabold mb-0.5 leading-snug break-words`}>
             {product.categoryName}
           </span>
         )}

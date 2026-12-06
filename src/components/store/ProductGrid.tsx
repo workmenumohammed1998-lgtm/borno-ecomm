@@ -1,11 +1,13 @@
 import { useDeferredValue, useEffect, useRef, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, X, Sparkles, SlidersHorizontal, ArrowLeft, ChevronLeft, ChevronRight, PackageSearch, LayoutGrid, RefreshCw, WifiOff } from 'lucide-react'
+import { Search, X, Sparkles, SlidersHorizontal, ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, PackageSearch, LayoutGrid, RefreshCw, WifiOff, Tag, CheckCircle2, Star, RotateCcw } from 'lucide-react'
 import type { CartItem, Product, Category, ProductVariant } from '../../types'
 import ProductCard from './ProductCard'
 import ProductModal from './ProductModal'
 import SelectMenu from '../ui/SelectMenu'
-import { isProductInStock } from '../../utils/commerce'
+import { getEffectiveProductPrice, isProductInStock, isProductOnSale } from '../../utils/commerce'
+import { getCategoryNameSizeClass } from '../../utils/catalog'
+import { useCurrency } from '../../context/CurrencyContext'
 
 interface Props {
   products: Product[]
@@ -26,9 +28,18 @@ interface Props {
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'الأحدث أولاً' },
+  { value: 'featured', label: 'اختيارات البورنو أولاً' },
+  { value: 'on-sale', label: 'العروض والتخفيضات أولاً' },
   { value: 'price-asc', label: 'السعر: من الأقل للأعلى' },
   { value: 'price-desc', label: 'السعر: من الأعلى للأقل' },
   { value: 'name', label: 'الترتيب الأبجدي' },
+]
+
+const PRICE_PRESETS: Array<{ id: string; label: string; min: string; max: string }> = [
+  { id: 'under-50', label: 'أقل من 50', min: '', max: '50' },
+  { id: '50-150', label: '50 – 150', min: '50', max: '150' },
+  { id: '150-300', label: '150 – 300', min: '150', max: '300' },
+  { id: 'over-300', label: 'أكثر من 300', min: '300', max: '' },
 ]
 
 const PAGE_SIZE_OPTIONS = [
@@ -67,10 +78,18 @@ export default function ProductGrid({
   loadError = false,
   onRetry,
 }: Props) {
+  const { currencySymbol } = useCurrency()
   const [query, setQuery] = useState(initialQuery)
   const deferredQuery = useDeferredValue(query)
   const [selectedCat, setSelectedCat] = useState(initialCategory)
   const [sort, setSort] = useState('newest')
+  const [availabilityFilter, setAvailabilityFilter] = useState<'all' | 'in_stock' | 'out_of_stock'>('all')
+  const [onSaleOnly, setOnSaleOnly] = useState(false)
+  const [featuredOnly, setFeaturedOnly] = useState(false)
+  const [selectedBadge, setSelectedBadge] = useState('')
+  const [minPrice, setMinPrice] = useState('')
+  const [maxPrice, setMaxPrice] = useState('')
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
   const [pageSize, setPageSize] = useState(16)
   const [pageSizeSelection, setPageSizeSelection] = useState('16')
   const [page, setPage] = useState(1)
@@ -89,6 +108,50 @@ export default function ProductGrid({
 
   const published = useMemo(() => products.filter(p => p.isPublished), [products])
   const visibleCategories = useMemo(() => categories.filter(c => c.isVisible), [categories])
+  const availableBadges = useMemo(() => {
+    const badges = new Set<string>()
+    for (const p of published) {
+      const b = p.badge?.trim()
+      if (b) badges.add(b)
+    }
+    return [...badges]
+  }, [published])
+  const filterCounts = useMemo(() => {
+    let inStockCount = 0
+    let saleCount = 0
+    let featuredCount = 0
+    for (const p of published) {
+      if (selectedCat && p.categoryId !== selectedCat) continue
+      if (isProductInStock(p)) inStockCount++
+      if (isProductOnSale(p)) saleCount++
+      if (p.isFeatured) featuredCount++
+    }
+    return { inStockCount, saleCount, featuredCount }
+  }, [published, selectedCat])
+
+  const activeAdvancedFilterCount = useMemo(() => {
+    let count = 0
+    if (availabilityFilter !== 'all') count++
+    if (onSaleOnly) count++
+    if (featuredOnly) count++
+    if (selectedBadge) count++
+    if (minPrice.trim() !== '' || maxPrice.trim() !== '') count++
+    return count
+  }, [availabilityFilter, onSaleOnly, featuredOnly, selectedBadge, minPrice, maxPrice])
+
+  const hasAnyActiveFilter = Boolean(query.trim() || selectedCat || activeAdvancedFilterCount > 0)
+
+  function clearAllFilters() {
+    setQuery('')
+    setSelectedCat('')
+    setAvailabilityFilter('all')
+    setOnSaleOnly(false)
+    setFeaturedOnly(false)
+    setSelectedBadge('')
+    setMinPrice('')
+    setMaxPrice('')
+    setPage(1)
+  }
   const cartQtyMap = useMemo(() => {
     const map = new Map<string, number>()
     for (const item of cartItems) {
@@ -101,26 +164,48 @@ export default function ProductGrid({
   const filtered = useMemo(() => {
     let list = published
     if (selectedCat) list = list.filter(p => p.categoryId === selectedCat)
+    if (availabilityFilter === 'in_stock') list = list.filter(p => isProductInStock(p))
+    else if (availabilityFilter === 'out_of_stock') list = list.filter(p => !isProductInStock(p))
+    if (onSaleOnly) list = list.filter(p => isProductOnSale(p))
+    if (featuredOnly) list = list.filter(p => Boolean(p.isFeatured))
+    if (selectedBadge) list = list.filter(p => p.badge?.trim() === selectedBadge)
+
+    const minNum = minPrice.trim() !== '' ? Number(minPrice) : null
+    const maxNum = maxPrice.trim() !== '' ? Number(maxPrice) : null
+    if (minNum !== null && Number.isFinite(minNum)) {
+      list = list.filter(p => getEffectiveProductPrice(p) >= minNum)
+    }
+    if (maxNum !== null && Number.isFinite(maxNum)) {
+      list = list.filter(p => getEffectiveProductPrice(p) <= maxNum)
+    }
+
     if (deferredQuery.trim()) {
       const q = deferredQuery.trim().toLowerCase()
       list = list.filter(p =>
         p.name.toLowerCase().includes(q) ||
         p.categoryName.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q)
+        p.description.toLowerCase().includes(q) ||
+        (p.badge && p.badge.toLowerCase().includes(q))
       )
     }
     const sortFn = (a: Product, b: Product) => {
-      if (featured && Boolean(a.isFeatured) !== Boolean(b.isFeatured)) {
+      if (featured && sort === 'newest' && Boolean(a.isFeatured) !== Boolean(b.isFeatured)) {
         return a.isFeatured ? -1 : 1
       }
       switch (sort) {
-        case 'price-asc':  return a.price - b.price
-        case 'price-desc': return b.price - a.price
-        case 'name':       return a.name.localeCompare(b.name)
-        default:           const showLoadingSkeleton = isLoading && products.length === 0
-  const showLoadError = !showLoadingSkeleton && loadError && products.length === 0
-
-  return (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+        case 'featured':
+          if (Boolean(a.isFeatured) !== Boolean(b.isFeatured)) return a.isFeatured ? -1 : 1
+          return (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+        case 'on-sale': {
+          const aSale = isProductOnSale(a)
+          const bSale = isProductOnSale(b)
+          if (aSale !== bSale) return aSale ? -1 : 1
+          return (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+        }
+        case 'price-asc':  return getEffectiveProductPrice(a) - getEffectiveProductPrice(b)
+        case 'price-desc': return getEffectiveProductPrice(b) - getEffectiveProductPrice(a)
+        case 'name':       return a.name.localeCompare(b.name, 'ar')
+        default:           return (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
       }
     }
 
@@ -136,7 +221,7 @@ export default function ProductGrid({
     outOfStock.sort(sortFn)
 
     return [...inStock, ...outOfStock]
-  }, [published, selectedCat, deferredQuery, sort, featured])
+  }, [published, selectedCat, availabilityFilter, onSaleOnly, featuredOnly, selectedBadge, minPrice, maxPrice, deferredQuery, sort, featured])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const currentPage = Math.min(page, totalPages)
@@ -148,7 +233,7 @@ export default function ProductGrid({
 
   useEffect(() => {
     setPage(1)
-  }, [selectedCat, query, sort])
+  }, [selectedCat, query, sort, availabilityFilter, onSaleOnly, featuredOnly, selectedBadge, minPrice, maxPrice])
 
   useEffect(() => {
     if (page > totalPages) setPage(totalPages)
@@ -195,20 +280,20 @@ export default function ProductGrid({
 
         {/* Standalone Circular Categories Strip */}
         <div className="mb-4 md:mb-6">
-          <div className="flex items-start gap-3 sm:gap-4 overflow-x-auto no-scrollbar py-1.5 px-1">
+          <div className="flex items-start gap-3 sm:gap-5 overflow-x-auto no-scrollbar py-2 px-1">
             {/* "All" tab */}
             <button
               onClick={() => { setSelectedCat(''); setPage(1) }}
-              className="flex flex-col items-center gap-1.5 cursor-pointer group flex-shrink-0 active:scale-95 transition-transform"
+              className="flex flex-col items-center gap-2 cursor-pointer group flex-shrink-0 active:scale-95 transition-transform"
             >
-              <div className={`w-13 h-13 sm:w-16 sm:h-16 rounded-full flex items-center justify-center transition-all border-2 ${
+              <div className={`w-16 h-16 sm:w-20 sm:h-20 md:w-22 md:h-22 rounded-full flex items-center justify-center transition-all border-2 ${
                 !selectedCat
                   ? 'border-[#C41E3A] bg-gradient-to-br from-[#C41E3A] to-[#8E1126] text-white ring-2 ring-[#C41E3A]/25 ring-offset-2 ring-offset-[#FFF8F5] shadow-md'
                   : 'border-[#F0D4D8] bg-gradient-to-br from-white to-[#FFF0F3] text-[#C41E3A] shadow-xs group-hover:border-[#C41E3A]/60 group-hover:from-[#FFF0F3] group-hover:to-[#FCE4EC]'
               }`}>
-                <LayoutGrid className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2]" />
+                <LayoutGrid className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2]" />
               </div>
-              <span className={`text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors leading-tight text-center ${
+              <span className={`text-xs sm:text-[13px] font-bold transition-colors leading-snug text-center w-20 sm:w-24 md:w-26 ${
                 !selectedCat ? 'text-[#C41E3A]' : 'text-[#7A4A50] group-hover:text-[#2D1215]'
               }`}>
                 الكل
@@ -218,54 +303,51 @@ export default function ProductGrid({
             {/* Category tabs */}
             {showLoadingSkeleton && visibleCategories.length === 0 ? (
               Array.from({ length: 5 }).map((_, idx) => (
-                <div key={`cat-skel-${idx}`} className="flex flex-col items-center gap-1.5 flex-shrink-0">
-                  <div className="w-13 h-13 sm:w-16 sm:h-16 rounded-full skeleton border border-[#F0D4D8]" />
-                  <div className="w-10 h-2.5 rounded-full skeleton" />
+                <div key={`cat-skel-${idx}`} className="flex flex-col items-center gap-2 flex-shrink-0">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-22 md:h-22 rounded-full skeleton border border-[#F0D4D8]" />
+                  <div className="w-12 h-2.5 rounded-full skeleton" />
                 </div>
               ))
             ) : (
               visibleCategories.map(cat => {
-              const isSelected = selectedCat === cat.id
-              const showLoadingSkeleton = isLoading && products.length === 0
-  const showLoadError = !showLoadingSkeleton && loadError && products.length === 0
-
-  return (
-                <button
-                  key={cat.id}
-                  onClick={() => { setSelectedCat(cat.id); setPage(1) }}
-                  className="flex flex-col items-center gap-1.5 cursor-pointer group flex-shrink-0 active:scale-95 transition-transform"
-                >
-                  <div className={`w-13 h-13 sm:w-16 sm:h-16 rounded-full overflow-hidden transition-all border-2 bg-white ${
-                    isSelected
-                      ? 'border-[#C41E3A] ring-2 ring-[#C41E3A]/25 ring-offset-2 ring-offset-[#FFF8F5] shadow-md'
-                      : 'border-[#F0D4D8] shadow-xs group-hover:border-[#C41E3A]/60'
-                  }`}>
-                    {cat.imageUrl ? (
-                      <img
-                        src={cat.imageUrl}
-                        alt={cat.name}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className={`w-full h-full flex items-center justify-center transition-colors ${
-                        isSelected
-                          ? 'bg-gradient-to-br from-[#C41E3A] to-[#A01729] text-white'
-                          : 'bg-gradient-to-br from-[#FFF0F3] to-[#F0D4D8] text-[#C41E3A] group-hover:from-[#FDE8EC] group-hover:to-[#E8C5CC]'
-                      }`}>
-                        <span className="text-base sm:text-lg font-black">{cat.name.charAt(0)}</span>
-                      </div>
-                    )}
-                  </div>
-                  <span className={`text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors leading-tight text-center max-w-[60px] sm:max-w-[76px] line-clamp-2 ${
-                    isSelected ? 'text-[#C41E3A]' : 'text-[#7A4A50] group-hover:text-[#2D1215]'
-                  }`}>
-                    {cat.name}
-                  </span>
-                </button>
-              )
-            })
+                const isSelected = selectedCat === cat.id
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => { setSelectedCat(cat.id); setPage(1) }}
+                    className="flex flex-col items-center gap-2 cursor-pointer group flex-shrink-0 active:scale-95 transition-transform"
+                  >
+                    <div className={`w-16 h-16 sm:w-20 sm:h-20 md:w-22 md:h-22 rounded-full overflow-hidden transition-all border-2 bg-white ${
+                      isSelected
+                        ? 'border-[#C41E3A] ring-2 ring-[#C41E3A]/25 ring-offset-2 ring-offset-[#FFF8F5] shadow-md'
+                        : 'border-[#F0D4D8] shadow-xs group-hover:border-[#C41E3A]/60'
+                    }`}>
+                      {cat.imageUrl ? (
+                        <img
+                          src={cat.imageUrl}
+                          alt={cat.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      ) : (
+                        <div className={`w-full h-full flex items-center justify-center transition-colors ${
+                          isSelected
+                            ? 'bg-gradient-to-br from-[#C41E3A] to-[#A01729] text-white'
+                            : 'bg-gradient-to-br from-[#FFF0F3] to-[#F0D4D8] text-[#C41E3A] group-hover:from-[#FDE8EC] group-hover:to-[#E8C5CC]'
+                        }`}>
+                          <span className="text-lg sm:text-xl font-black">{cat.name.charAt(0)}</span>
+                        </div>
+                      )}
+                    </div>
+                    <span className={`${getCategoryNameSizeClass(cat.name, 'strip')} font-bold transition-colors leading-snug text-center w-20 sm:w-24 md:w-26 break-words ${
+                      isSelected ? 'text-[#C41E3A]' : 'text-[#7A4A50] group-hover:text-[#2D1215]'
+                    }`}>
+                      {cat.name}
+                    </span>
+                  </button>
+                )
+              })
             )}
           </div>
         </div>
@@ -321,7 +403,375 @@ export default function ProductGrid({
               />
             </div>
           </div>
+
+          {/* Quick Filters Bar */}
+          <div className="mt-2.5 pt-2.5 border-t border-[#F8E8EB] flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <button
+              type="button"
+              onClick={() => setShowAdvancedFilters(prev => !prev)}
+              aria-expanded={showAdvancedFilters}
+              className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                showAdvancedFilters || activeAdvancedFilterCount > 0
+                  ? 'bg-[#C41E3A] text-white border-[#C41E3A] shadow-xs'
+                  : 'bg-[#FFF8F5] text-[#2D1215] border-[#F0D4D8] hover:border-[#C41E3A]/60 hover:text-[#C41E3A]'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>تصفية متقدمة</span>
+              {activeAdvancedFilterCount > 0 && (
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                  showAdvancedFilters || activeAdvancedFilterCount > 0
+                    ? 'bg-white text-[#C41E3A]'
+                    : 'bg-[#C41E3A] text-white'
+                }`}>
+                  {activeAdvancedFilterCount}
+                </span>
+              )}
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${showAdvancedFilters ? 'rotate-180' : ''}`} />
+            </button>
+
+            <span className="h-4 w-px bg-[#F0D4D8] shrink-0" aria-hidden="true" />
+
+            <button
+              type="button"
+              onClick={() => setAvailabilityFilter(prev => (prev === 'in_stock' ? 'all' : 'in_stock'))}
+              className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                availabilityFilter === 'in_stock'
+                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                  : 'bg-white text-[#7A4A50] border-[#F0D4D8] hover:border-emerald-500/50 hover:text-emerald-700'
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>متوفر الآن</span>
+              <span className={`text-[10px] px-1.5 rounded-full ${
+                availabilityFilter === 'in_stock' ? 'bg-white/20 text-white' : 'bg-[#FFF8F5] text-[#B07080]'
+              }`}>
+                {filterCounts.inStockCount}
+              </span>
+            </button>
+
+            {filterCounts.saleCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setOnSaleOnly(prev => !prev)}
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                  onSaleOnly
+                    ? 'bg-[#C41E3A] text-white border-[#C41E3A] shadow-xs'
+                    : 'bg-white text-[#7A4A50] border-[#F0D4D8] hover:border-[#C41E3A]/60 hover:text-[#C41E3A]'
+                }`}
+              >
+                <Tag className="w-3.5 h-3.5" />
+                <span>عروض وتخفيضات</span>
+                <span className={`text-[10px] px-1.5 rounded-full ${
+                  onSaleOnly ? 'bg-white/20 text-white' : 'bg-[#FFF0F3] text-[#C41E3A]'
+                }`}>
+                  {filterCounts.saleCount}
+                </span>
+              </button>
+            )}
+
+            {filterCounts.featuredCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setFeaturedOnly(prev => !prev)}
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                  featuredOnly
+                    ? 'bg-gradient-to-r from-[#D4AF37] to-[#B8941F] text-white border-[#D4AF37] shadow-xs'
+                    : 'bg-white text-[#7A4A50] border-[#F0D4D8] hover:border-[#D4AF37] hover:text-[#9A7B16]'
+                }`}
+              >
+                <Star className={`w-3.5 h-3.5 ${featuredOnly ? 'fill-white' : 'text-[#D4AF37] fill-[#D4AF37]/20'}`} />
+                <span>اختيارات البورنو</span>
+                <span className={`text-[10px] px-1.5 rounded-full ${
+                  featuredOnly ? 'bg-white/25 text-white' : 'bg-amber-50 text-[#9A7B16]'
+                }`}>
+                  {filterCounts.featuredCount}
+                </span>
+              </button>
+            )}
+
+            {PRICE_PRESETS.slice(0, 3).map(preset => {
+              const isActive = minPrice === preset.min && maxPrice === preset.max
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    if (isActive) {
+                      setMinPrice('')
+                      setMaxPrice('')
+                    } else {
+                      setMinPrice(preset.min)
+                      setMaxPrice(preset.max)
+                    }
+                  }}
+                  className={`hidden md:inline-flex shrink-0 items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-[#2D1215] text-white border-[#2D1215] shadow-xs'
+                      : 'bg-white text-[#7A4A50] border-[#F0D4D8] hover:border-[#2D1215]/40 hover:text-[#2D1215]'
+                  }`}
+                >
+                  <span>{preset.label} {currencySymbol}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          {/* Collapsible Advanced Filters Panel */}
+          {showAdvancedFilters && (
+            <div className="mt-3 pt-3 border-t border-[#F0D4D8] grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 animate-fade-in">
+              {/* Price Range */}
+              <div className="bg-[#FFF8F5] rounded-2xl p-3 border border-[#F0D4D8]/80 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-[#2D1215]">نطاق السعر ({currencySymbol})</span>
+                  {(minPrice || maxPrice) && (
+                    <button
+                      type="button"
+                      onClick={() => { setMinPrice(''); setMaxPrice('') }}
+                      className="text-[11px] font-bold text-[#C41E3A] hover:underline cursor-pointer"
+                    >
+                      مسح السعر
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {PRICE_PRESETS.map(preset => {
+                    const isActive = minPrice === preset.min && maxPrice === preset.max
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => {
+                          if (isActive) {
+                            setMinPrice('')
+                            setMaxPrice('')
+                          } else {
+                            setMinPrice(preset.min)
+                            setMaxPrice(preset.max)
+                          }
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                          isActive
+                            ? 'bg-[#C41E3A] text-white border-[#C41E3A]'
+                            : 'bg-white text-[#7A4A50] border-[#F0D4D8] hover:border-[#C41E3A]/50'
+                        }`}
+                      >
+                        {preset.label} {currencySymbol}
+                      </button>
+                    )
+                  })}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="flex items-center gap-1.5 bg-white border border-[#F0D4D8] rounded-xl px-2.5 py-1.5 focus-within:border-[#C41E3A]">
+                    <span className="text-[10px] font-bold text-[#B07080]">من</span>
+                    <input
+                      type="number"
+                      min="0"
+                      inputMode="numeric"
+                      value={minPrice}
+                      onChange={e => setMinPrice(e.target.value)}
+                      placeholder="0"
+                      className="w-full bg-transparent border-0 outline-none text-xs font-bold text-[#2D1215]"
+                      aria-label="الحد الأدنى للسعر"
+                    />
+                  </div>
+                  <div className="flex items-center gap-1.5 bg-white border border-[#F0D4D8] rounded-xl px-2.5 py-1.5 focus-within:border-[#C41E3A]">
+                    <span className="text-[10px] font-bold text-[#B07080]">إلى</span>
+                    <input
+                      type="number"
+                      min="0"
+                      inputMode="numeric"
+                      value={maxPrice}
+                      onChange={e => setMaxPrice(e.target.value)}
+                      placeholder="الكل"
+                      className="w-full bg-transparent border-0 outline-none text-xs font-bold text-[#2D1215]"
+                      aria-label="الحد الأقصى للسعر"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Availability */}
+              <div className="bg-[#FFF8F5] rounded-2xl p-3 border border-[#F0D4D8]/80 space-y-2.5">
+                <span className="text-xs font-black text-[#2D1215] block">حالة التوفر</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: 'all' as const, label: 'الكل' },
+                    { id: 'in_stock' as const, label: 'متوفر حالياً' },
+                    { id: 'out_of_stock' as const, label: 'غير متوفر' },
+                  ].map(opt => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setAvailabilityFilter(opt.id)}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                        availabilityFilter === opt.id
+                          ? 'bg-[#C41E3A] text-white border-[#C41E3A]'
+                          : 'bg-white text-[#7A4A50] border-[#F0D4D8] hover:border-[#C41E3A]/50'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[10px] text-[#7A4A50] m-0 leading-relaxed">
+                  يتم إظهار الأصناف المتوفرة أولاً تلقائياً لتسهيل التسوق.
+                </p>
+              </div>
+
+              {/* Badges & Highlights */}
+              <div className="bg-[#FFF8F5] rounded-2xl p-3 border border-[#F0D4D8]/80 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-[#2D1215]">المميزات والشارات</span>
+                  {(selectedBadge || onSaleOnly || featuredOnly) && (
+                    <button
+                      type="button"
+                      onClick={() => { setSelectedBadge(''); setOnSaleOnly(false); setFeaturedOnly(false) }}
+                      className="text-[11px] font-bold text-[#C41E3A] hover:underline cursor-pointer"
+                    >
+                      إعادة ضبط
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {filterCounts.featuredCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setFeaturedOnly(prev => !prev)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                        featuredOnly
+                          ? 'bg-[#D4AF37] text-white border-[#D4AF37]'
+                          : 'bg-white text-[#7A4A50] border-[#F0D4D8] hover:border-[#D4AF37]'
+                      }`}
+                    >
+                      <Star className={`w-3 h-3 ${featuredOnly ? 'fill-white' : 'text-[#D4AF37]'}`} />
+                      <span>اختيارات البورنو (مميزة)</span>
+                    </button>
+                  )}
+                  {filterCounts.saleCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setOnSaleOnly(prev => !prev)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                        onSaleOnly
+                          ? 'bg-[#C41E3A] text-white border-[#C41E3A]'
+                          : 'bg-white text-[#7A4A50] border-[#F0D4D8] hover:border-[#C41E3A]/50'
+                      }`}
+                    >
+                      <Tag className="w-3 h-3" />
+                      <span>عروض وتخفيضات</span>
+                    </button>
+                  )}
+                  {availableBadges.map(badge => (
+                    <button
+                      key={badge}
+                      type="button"
+                      onClick={() => setSelectedBadge(prev => (prev === badge ? '' : badge))}
+                      className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                        selectedBadge === badge
+                          ? 'bg-[#C41E3A] text-white border-[#C41E3A]'
+                          : 'bg-white text-[#7A4A50] border-[#F0D4D8] hover:border-[#C41E3A]/50'
+                      }`}
+                    >
+                      {badge}
+                    </button>
+                  ))}
+                  {filterCounts.featuredCount === 0 && filterCounts.saleCount === 0 && availableBadges.length === 0 && (
+                    <span className="text-[11px] text-[#B07080]">لا توجد شارات أو مميزات إضافية حالياً.</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
+
+        {/* Active Filter Chips Summary */}
+        {hasAnyActiveFilter && (
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-3 px-1">
+            <span className="text-[11px] font-bold text-[#7A4A50]">الفلاتر النشطة:</span>
+            {selectedCat && (
+              <button
+                type="button"
+                onClick={() => setSelectedCat('')}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FFF0F3] text-[#C41E3A] border border-[#F0D4D8] hover:bg-[#C41E3A] hover:text-white transition-colors cursor-pointer"
+              >
+                <span>القسم: {categories.find(c => c.id === selectedCat)?.name}</span>
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            {query.trim() && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FFF0F3] text-[#C41E3A] border border-[#F0D4D8] hover:bg-[#C41E3A] hover:text-white transition-colors cursor-pointer"
+              >
+                <span>بحث: «{query.trim()}»</span>
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            {availabilityFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setAvailabilityFilter('all')}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer"
+              >
+                <span>{availabilityFilter === 'in_stock' ? 'متوفر الآن' : 'غير متوفر'}</span>
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            {onSaleOnly && (
+              <button
+                type="button"
+                onClick={() => setOnSaleOnly(false)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FFF0F3] text-[#C41E3A] border border-[#F0D4D8] hover:bg-[#C41E3A] hover:text-white transition-colors cursor-pointer"
+              >
+                <span>عروض وتخفيضات</span>
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            {featuredOnly && (
+              <button
+                type="button"
+                onClick={() => setFeaturedOnly(false)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-[#9A7B16] border border-[#D4AF37]/40 hover:bg-[#D4AF37] hover:text-white transition-colors cursor-pointer"
+              >
+                <Star className="w-3 h-3" />
+                <span>اختيارات البورنو</span>
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            {(minPrice.trim() !== '' || maxPrice.trim() !== '') && (
+              <button
+                type="button"
+                onClick={() => { setMinPrice(''); setMaxPrice('') }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-[#2D1215] border border-[#F0D4D8] hover:bg-[#2D1215] hover:text-white transition-colors cursor-pointer"
+              >
+                <span>
+                  السعر: {minPrice || '0'} – {maxPrice || '∞'} {currencySymbol}
+                </span>
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            {selectedBadge && (
+              <button
+                type="button"
+                onClick={() => setSelectedBadge('')}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FFF0F3] text-[#C41E3A] border border-[#F0D4D8] hover:bg-[#C41E3A] hover:text-white transition-colors cursor-pointer"
+              >
+                <span>الشارة: {selectedBadge}</span>
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-[#C41E3A] hover:bg-[#FFF0F3] transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>مسح الكل</span>
+            </button>
+          </div>
+        )}
 
         {/* Results meta */}
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-[11px] sm:text-xs text-[#7A4A50] mb-4 md:mb-6 px-1 font-medium">
@@ -337,12 +787,13 @@ export default function ProductGrid({
             )}
           </span>
 
-          {(query || selectedCat) && (
+          {hasAnyActiveFilter && (
             <button
-              onClick={() => { setQuery(''); setSelectedCat(''); setPage(1) }}
-              className="text-[#C41E3A] hover:underline font-bold text-xs"
+              type="button"
+              onClick={clearAllFilters}
+              className="text-[#C41E3A] hover:underline font-bold text-xs cursor-pointer"
             >
-              إلغاء الفلاتر والبحث
+              إلغاء جميع الفلاتر
             </button>
           )}
         </div>
@@ -430,7 +881,8 @@ export default function ProductGrid({
               جرّب البحث بكلمات أخرى أو تصفح أحد أقسام الهدايا والتغليف.
             </p>
             <button
-              onClick={() => { setQuery(''); setSelectedCat(''); setPage(1) }}
+              type="button"
+              onClick={clearAllFilters}
               className="btn-primary"
             >
               عرض جميع الهدايا

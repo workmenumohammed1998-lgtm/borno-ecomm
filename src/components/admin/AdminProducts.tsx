@@ -724,7 +724,7 @@ export default function AdminProducts({
                     )}
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <h2 className="font-bold text-sm sm:text-base text-[#2D1215] m-0 truncate">
+                        <h2 className="font-bold text-sm sm:text-base text-[#2D1215] m-0 leading-snug break-words">
                           {group.category.name}
                         </h2>
                         <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#06B6D4]/15 text-[#C41E3A] border border-[#06B6D4]/30 shrink-0">
