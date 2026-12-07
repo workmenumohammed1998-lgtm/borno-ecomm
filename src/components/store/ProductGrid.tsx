@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useRef, useState, useMemo } from 'react'
+import { useCallback, useDeferredValue, useEffect, useRef, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, X, Sparkles, SlidersHorizontal, ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, PackageSearch, LayoutGrid, RefreshCw, WifiOff, Tag, CheckCircle2, Star, RotateCcw } from 'lucide-react'
 import type { CartItem, Product, Category, ProductVariant } from '../../types'
@@ -97,6 +97,7 @@ export default function ProductGrid({
   const sectionRef = useRef<HTMLElement>(null)
   const catStripRef = useRef<HTMLDivElement>(null)
   const catButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
+  const [stripScrollState, setStripScrollState] = useState({ canScrollLeft: false, canScrollRight: false })
 
   useEffect(() => {
     setSelectedCat(initialCategory)
@@ -241,6 +242,42 @@ export default function ProductGrid({
     if (page > totalPages) setPage(totalPages)
   }, [page, totalPages])
 
+  const updateStripScrollState = useCallback(() => {
+    const container = catStripRef.current
+    if (!container) return
+    const firstEl = container.firstElementChild as HTMLElement | null
+    const lastEl = container.lastElementChild as HTMLElement | null
+    if (!firstEl || !lastEl || container.scrollWidth <= container.clientWidth + 2) {
+      setStripScrollState({ canScrollLeft: false, canScrollRight: false })
+      return
+    }
+    const containerRect = container.getBoundingClientRect()
+    const firstRect = firstEl.getBoundingClientRect()
+    const lastRect = lastEl.getBoundingClientRect()
+    const maxRight = Math.max(firstRect.right, lastRect.right)
+    const minLeft = Math.min(firstRect.left, lastRect.left)
+    setStripScrollState({
+      canScrollRight: maxRight > containerRect.right + 6,
+      canScrollLeft: minLeft < containerRect.left - 6,
+    })
+  }, [])
+
+  const showLoadingSkeleton = isLoading && products.length === 0
+  const showLoadError = !showLoadingSkeleton && loadError && products.length === 0
+
+  useEffect(() => {
+    updateStripScrollState()
+    window.addEventListener('resize', updateStripScrollState, { passive: true })
+    return () => window.removeEventListener('resize', updateStripScrollState)
+  }, [updateStripScrollState, visibleCategories.length, showLoadingSkeleton])
+
+  function scrollCatStrip(direction: 'left' | 'right') {
+    const container = catStripRef.current
+    if (!container) return
+    const step = Math.min(320, Math.max(180, container.clientWidth * 0.65))
+    container.scrollBy({ left: direction === 'right' ? step : -step, behavior: 'smooth' })
+  }
+
   // Smoothly center the selected category tab inside the horizontal tabs bar
   useEffect(() => {
     const container = catStripRef.current
@@ -263,9 +300,6 @@ export default function ProductGrid({
       sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     })
   }
-
-  const showLoadingSkeleton = isLoading && products.length === 0
-  const showLoadError = !showLoadingSkeleton && loadError && products.length === 0
 
   return (
     <section ref={sectionRef} className="relative py-5 md:py-14 lg:py-20" id="products">
@@ -294,13 +328,48 @@ export default function ProductGrid({
           )}
         </div>
 
-        {/* Standalone Circular Categories Strip */}
-        <div className="mb-4 md:mb-6">
+        {/* Standalone Circular Categories Strip — full-bleed edge-to-edge on mobile/tablet, edge-fade & arrows on desktop */}
+        <div className="mb-4 md:mb-6 -mx-4 xl:mx-0 relative group/strip">
+          {stripScrollState.canScrollRight && (
+            <>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none hidden md:block absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[#FFF8F5] via-[#FFF8F5]/80 to-transparent z-10"
+              />
+              <button
+                type="button"
+                onClick={() => scrollCatStrip('right')}
+                aria-label="تمرير الأقسام لليمين"
+                className="hidden md:flex items-center justify-center absolute right-1 top-[38%] -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/95 border border-[#F0D4D8] text-[#C41E3A] shadow-md hover:bg-[#C41E3A] hover:text-white hover:border-[#C41E3A] transition-all cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </>
+          )}
+
+          {stripScrollState.canScrollLeft && (
+            <>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none hidden md:block absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-[#FFF8F5] via-[#FFF8F5]/80 to-transparent z-10"
+              />
+              <button
+                type="button"
+                onClick={() => scrollCatStrip('left')}
+                aria-label="تمرير الأقسام لليسار"
+                className="hidden md:flex items-center justify-center absolute left-1 top-[38%] -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/95 border border-[#F0D4D8] text-[#C41E3A] shadow-md hover:bg-[#C41E3A] hover:text-white hover:border-[#C41E3A] transition-all cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+            </>
+          )}
+
           <div
             ref={catStripRef}
+            onScroll={updateStripScrollState}
             role="tablist"
             aria-label="أقسام الهدايا"
-            className="flex items-start gap-2 sm:gap-3 overflow-x-auto no-scrollbar py-2 px-1 scroll-smooth"
+            className="flex items-start gap-2 sm:gap-3 overflow-x-auto no-scrollbar py-2.5 px-4 xl:px-1 scroll-smooth"
           >
             {/* "All" tab */}
             <button

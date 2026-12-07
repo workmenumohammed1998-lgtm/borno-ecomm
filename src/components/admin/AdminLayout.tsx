@@ -21,6 +21,8 @@ import {
   Coins,
   ShieldCheck,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Ticket,
   Sparkles,
   UserCheck,
@@ -89,14 +91,14 @@ export const ALL_NAV_ITEMS: NavItem[] = [
   { id: 'invoices', label: 'فواتير طلبات المتجر', icon: ReceiptText, to: '/admin/invoices', permission: 'manage_orders' },
   { id: 'wallets', label: 'المحافظ والتحصيل', icon: Wallet, to: '/admin/wallets', permission: 'manage_wallets' },
 
-  // ── 3. العملاء والتقييمات ─────────────────────
-  { id: 'customers', label: 'الزبائن والعملاء', icon: Users, to: '/admin/customers', permission: 'manage_customers', _dividerBefore: 'العملاء والتقييمات' },
-  { id: 'reviews', label: 'آراء الزبائن', icon: Star, to: '/admin/reviews', permission: 'manage_reviews' },
-
-  // ── 4. الكتالوج والمخزن ───────────────────────
+  // ── 3. الكتالوج والمخزن ───────────────────────
   { id: 'products', label: 'الهدايا والمنتجات', icon: Gift, to: '/admin/products', permission: 'manage_products', _dividerBefore: 'الكتالوج والمخزن' },
   { id: 'categories', label: 'أقسام الهدايا', icon: Layers, to: '/admin/categories', permission: 'manage_categories' },
   { id: 'inventory', label: 'المخزن وتتبع الدفعات', icon: Boxes, to: '/admin/inventory', permission: 'manage_inventory' },
+
+  // ── 4. العملاء والتقييمات ─────────────────────
+  { id: 'customers', label: 'الزبائن والعملاء', icon: Users, to: '/admin/customers', permission: 'manage_customers', _dividerBefore: 'العملاء والتقييمات' },
+  { id: 'reviews', label: 'آراء الزبائن', icon: Star, to: '/admin/reviews', permission: 'manage_reviews' },
 
   // ── 5. التسويق والعروض ────────────────────────
   { id: 'promotions', label: 'العروض الترويجية', icon: Sparkles, to: '/admin/promotions', permission: 'manage_promotions', _dividerBefore: 'التسويق والعروض' },
@@ -125,7 +127,26 @@ export default function AdminLayout({
   unseenOrdersCount = 0,
 }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('borno_admin_sidebar_collapsed') === 'true'
+    } catch {
+      return false
+    }
+  })
   const [logoutConfirm, setLogoutConfirm] = useState(false)
+
+  function toggleSidebarCollapse() {
+    setSidebarCollapsed(prev => {
+      const next = !prev
+      try {
+        localStorage.setItem('borno_admin_sidebar_collapsed', String(next))
+      } catch {
+        // Ignore storage errors
+      }
+      return next
+    })
+  }
   const offlineState = useOfflineStatus()
   const [settingsExpanded, setSettingsExpanded] = useState(true)
   const location = useLocation()
@@ -168,6 +189,25 @@ export default function AdminLayout({
     return to === '/admin' ? currentPath === '/admin' : currentPath.startsWith(to)
   }
 
+  const currentPageMeta = useMemo(() => {
+    for (const item of accessibleNavItems) {
+      if (item.subItems) {
+        const subMatch = item.subItems.find(
+          sub => currentPath === sub.to || (sub.id === 'general' && currentPath === '/admin/settings')
+        )
+        if (subMatch) {
+          return { parentLabel: item.label, label: subMatch.label, icon: subMatch.icon }
+        }
+      }
+      if (item.to === '/admin' ? currentPath === '/admin' : currentPath.startsWith(item.to)) {
+        return { parentLabel: null as string | null, label: item.label, icon: item.icon }
+      }
+    }
+    return { parentLabel: null as string | null, label: 'لوحة التحكم', icon: LayoutDashboard }
+  }, [accessibleNavItems, currentPath])
+
+  const userInitial = (user.name || user.email || 'أ').trim().charAt(0).toUpperCase()
+
   return (
     <div className="min-h-screen bg-[#FFF8F5] text-[#2D1215] flex antialiased overflow-x-hidden font-sans">
 
@@ -180,30 +220,51 @@ export default function AdminLayout({
       )}
 
       {/* ══════════════════════════════
-          SIDEBAR — Desktop always visible, Mobile drawer
+          SIDEBAR — Luxury Collapsible Sidebar
          ══════════════════════════════ */}
       <aside
-        className={`fixed top-0 right-0 h-full w-72 bg-white border-l border-[#F0D4D8] shadow-md flex flex-col z-40 transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
+        className={`fixed top-0 right-0 h-full w-72 ${sidebarCollapsed ? 'lg:w-20' : 'lg:w-72'} bg-gradient-to-b from-white via-white to-[#FFF9F7] border-l border-[#EED2D7] shadow-[-10px_0_36px_-18px_rgba(45,18,21,0.16)] flex flex-col z-40 transition-all duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
           }`}
       >
+        {/* Clear, always-visible Desktop Collapse/Expand Edge Handle */}
+        <button
+          type="button"
+          onClick={toggleSidebarCollapse}
+          className="hidden lg:flex items-center justify-center absolute top-6 -left-4 z-50 w-8 h-8 rounded-full bg-white border-2 border-[#EED2D7] ring-2 ring-[#FFF8F5] text-[#C41E3A] shadow-[0_6px_16px_-4px_rgba(196,30,58,0.3)] hover:bg-gradient-to-br hover:from-[#C41E3A] hover:to-[#A01729] hover:text-white hover:border-[#C41E3A] hover:scale-105 transition-all cursor-pointer"
+          title={sidebarCollapsed ? 'توسيع القائمة الجانبية' : 'طي القائمة الجانبية'}
+          aria-label={sidebarCollapsed ? 'توسيع القائمة الجانبية' : 'طي القائمة الجانبية'}
+        >
+          {sidebarCollapsed ? <ChevronLeft className="w-4 h-4 stroke-[2.5]" /> : <ChevronRight className="w-4 h-4 stroke-[2.5]" />}
+        </button>
+
+        {/* Top subtle gold accent hairline */}
+        <div className="h-[2.5px] w-full bg-gradient-to-l from-[#C41E3A] via-[#D4AF37] to-[#C41E3A]/60 shrink-0" aria-hidden="true" />
+
         {/* Brand Header */}
-        <div className="p-4 border-b border-[#F0D4D8] flex items-center justify-between shrink-0 bg-[#FFF0F3]">
-          <Link to="/admin" className="flex items-center gap-3 no-underline group" onClick={() => setSidebarOpen(false)}>
-            <div className="w-11 h-11 rounded-2xl overflow-hidden shadow-xs border border-[#F0D4D8] group-hover:border-[#C41E3A] transition-all shrink-0 bg-white p-1">
-              <img src="/borno-logo.jpg" alt="البورنو" className="w-full h-full object-contain group-hover:scale-105 transition-transform" />
+        <div className={`p-4 ${sidebarCollapsed ? 'lg:px-3 lg:justify-center' : 'justify-between'} border-b border-[#F0D4D8] flex items-center justify-between shrink-0 bg-gradient-to-br from-[#FFF5F7] via-[#FFF0F3] to-[#FDF6EC] gap-2`}>
+          <Link
+            to="/admin"
+            title="لوحة التحكم — البورنو"
+            className={`flex items-center gap-3 no-underline group min-w-0 ${sidebarCollapsed ? 'lg:justify-center' : ''}`}
+            onClick={() => setSidebarOpen(false)}
+          >
+            <div className="w-11 h-11 rounded-2xl overflow-hidden shadow-[0_6px_16px_-6px_rgba(196,30,58,0.3)] border border-[#E8C5CC] ring-2 ring-[#D4AF37]/30 group-hover:ring-[#D4AF37]/60 group-hover:border-[#C41E3A] transition-all shrink-0 bg-white p-1">
+              <img src="/borno-logo.jpg" alt="البورنو" className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300" />
             </div>
-            <div className="flex flex-col min-w-0">
-              <span className="text-xl font-black text-[#C41E3A] leading-none truncate">
+            <div className={`flex flex-col min-w-0 ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
+              <span className="text-xl font-black text-[#2D1215] leading-none truncate tracking-tight">
                 البورنو
               </span>
-              <span className="text-[10px] tracking-wider text-[#7A4A50] font-bold mt-1">
-                لوحة الإدارة الذكية
+              <span className="inline-flex items-center gap-1 text-[10px] tracking-wider text-[#8C525A] font-bold mt-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37] shrink-0" />
+                <span>لوحة الإدارة الذكية</span>
               </span>
             </div>
           </Link>
+
           <button
             onClick={() => setSidebarOpen(false)}
-            className="lg:hidden p-1.5 rounded-xl text-[#7A4A50] hover:bg-[#FFF8F5] transition-colors"
+            className="lg:hidden p-1.5 rounded-xl bg-white/80 border border-[#F0D4D8] text-[#7A4A50] hover:bg-white transition-colors"
             aria-label="إغلاق القائمة"
           >
             <X className="w-5 h-5 text-[#C41E3A]" />
@@ -211,7 +272,7 @@ export default function AdminLayout({
         </div>
 
         {/* Navigation Items */}
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="قائمة لوحة التحكم">
+        <nav className={`flex-1 p-3 ${sidebarCollapsed ? 'lg:px-2' : ''} space-y-1 overflow-y-auto no-scrollbar`} aria-label="قائمة لوحة التحكم">
           {accessibleNavItems.map(item => {
             const Icon = item.icon
             const active = isActive(item.to)
@@ -221,31 +282,49 @@ export default function AdminLayout({
               <div key={item.id}>
                 {/* Section divider label */}
                 {item._dividerBefore && (
-                  <div className="flex items-center gap-2 px-1 pt-3 pb-1.5">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-[#B07080]">
-                      {item._dividerBefore}
-                    </span>
-                    <div className="flex-1 h-px bg-[#F0D4D8]" />
-                  </div>
+                  <>
+                    <div className={`flex items-center gap-2 px-1.5 pt-3.5 pb-1.5 ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
+                      <span className="w-1 h-1 rounded-full bg-[#D4AF37] shrink-0" />
+                      <span className="text-[10px] font-extrabold tracking-wide text-[#9D6B72]">
+                        {item._dividerBefore}
+                      </span>
+                      <div className="flex-1 h-px bg-gradient-to-l from-[#F0D4D8] to-transparent" />
+                    </div>
+                    {sidebarCollapsed && (
+                      <div className="hidden lg:block h-px bg-[#F0D4D8]/80 my-2.5 mx-2.5" aria-hidden="true" />
+                    )}
+                  </>
                 )}
 
                 {hasSub ? (
                   <div className="space-y-1">
                     <div
-                      className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all ${active
-                        ? 'bg-[#FFF0F3] text-[#C41E3A]'
-                        : 'text-[#7A4A50] hover:bg-[#FFF8F5] hover:text-[#2D1215]'
+                      className={`flex items-center justify-between px-2.5 py-2 ${sidebarCollapsed ? 'lg:justify-center lg:px-0 lg:w-12 lg:h-11 lg:mx-auto' : ''} rounded-2xl text-[13px] font-bold transition-all ${active
+                        ? sidebarCollapsed
+                          ? 'bg-[#FFF0F3] lg:bg-gradient-to-l lg:from-[#C41E3A] lg:to-[#A01729] text-[#C41E3A] lg:text-white lg:shadow-[0_8px_18px_-8px_rgba(196,30,58,0.55)] lg:ring-1 lg:ring-[#D4AF37]/30'
+                          : 'bg-[#FFF0F3] text-[#C41E3A] border border-[#F0D4D8]'
+                        : 'text-[#6A3B42] hover:bg-[#FFF5F7] hover:text-[#2D1215]'
                         }`}
                     >
                       <Link
                         to={item.to}
+                        title={item.label}
                         onClick={() => {
                           setSettingsExpanded(true)
+                          setSidebarOpen(false)
                         }}
-                        className="flex items-center gap-3 flex-1 no-underline text-inherit"
+                        className={`flex items-center gap-2.5 flex-1 no-underline text-inherit ${sidebarCollapsed ? 'lg:justify-center lg:h-full' : ''}`}
                       >
-                        <Icon className="w-5 h-5 shrink-0 text-[#C41E3A]" />
-                        <span className="flex-1">{item.label}</span>
+                        <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                          active
+                            ? sidebarCollapsed
+                              ? 'bg-[#FFF0F3] lg:bg-white/15 text-[#C41E3A] lg:text-white'
+                              : 'bg-white text-[#C41E3A] shadow-2xs'
+                            : 'bg-[#FFF5F7] text-[#C41E3A]'
+                        }`}>
+                          <Icon className="w-4 h-4 shrink-0" />
+                        </span>
+                        <span className={`flex-1 truncate ${sidebarCollapsed ? 'lg:hidden' : ''}`}>{item.label}</span>
                       </Link>
                       <button
                         type="button"
@@ -254,7 +333,7 @@ export default function AdminLayout({
                           e.stopPropagation()
                           setSettingsExpanded(prev => !prev)
                         }}
-                        className="p-1 rounded-lg text-[#C41E3A] hover:bg-[#FFF0F3] transition-colors cursor-pointer"
+                        className={`p-1 rounded-lg text-[#C41E3A] hover:bg-white/80 transition-colors cursor-pointer ${sidebarCollapsed ? 'lg:hidden' : ''}`}
                         title={settingsExpanded ? 'طي الإعدادات' : 'توسيع الإعدادات'}
                         aria-label={settingsExpanded ? 'طي الأقسام الفرعية' : 'توسيع الأقسام الفرعية'}
                       >
@@ -264,7 +343,7 @@ export default function AdminLayout({
 
                     {/* Sub-items list */}
                     {settingsExpanded && (
-                      <div className="mr-3 pr-2.5 border-r-2 border-[#F0D4D8] space-y-1 py-1">
+                      <div className={`mr-4 pr-2.5 border-r-2 border-[#F0D4D8] space-y-1 py-1 ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
                         {item.subItems!.map(sub => {
                           const SubIcon = sub.icon
                           const isSubActive = currentPath === sub.to || (sub.id === 'general' && currentPath === '/admin/settings')
@@ -274,8 +353,8 @@ export default function AdminLayout({
                               to={sub.to}
                               onClick={() => setSidebarOpen(false)}
                               className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all no-underline ${isSubActive
-                                ? 'bg-[#C41E3A] text-white shadow-xs'
-                                : 'text-[#7A4A50] hover:bg-[#FFF8F5] hover:text-[#2D1215]'
+                                ? 'bg-gradient-to-l from-[#C41E3A] to-[#A01729] text-white shadow-[0_6px_14px_-6px_rgba(196,30,58,0.5)] ring-1 ring-[#D4AF37]/25'
+                                : 'text-[#7A4A50] hover:bg-[#FFF5F7] hover:text-[#2D1215]'
                                 }`}
                             >
                               <SubIcon className={`w-3.5 h-3.5 shrink-0 ${isSubActive ? 'text-white' : 'text-[#C41E3A]'}`} />
@@ -289,17 +368,25 @@ export default function AdminLayout({
                 ) : (
                   <Link
                     to={item.to}
+                    title={item.label}
                     onClick={() => setSidebarOpen(false)}
-                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all no-underline ${active
-                      ? 'bg-[#C41E3A] text-white shadow-xs'
-                      : 'text-[#7A4A50] hover:bg-[#FFF8F5] hover:text-[#2D1215]'
+                    className={`group/nav relative flex items-center gap-2.5 px-2.5 py-2 ${sidebarCollapsed ? 'lg:justify-center lg:px-0 lg:w-12 lg:h-11 lg:mx-auto' : ''} rounded-2xl text-[13px] font-bold transition-all no-underline ${active
+                      ? 'bg-gradient-to-l from-[#C41E3A] to-[#A01729] text-white shadow-[0_8px_18px_-8px_rgba(196,30,58,0.55)] ring-1 ring-[#D4AF37]/30'
+                      : 'text-[#6A3B42] hover:bg-[#FFF5F7] hover:text-[#2D1215]'
                       }`}
                   >
-                    <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-white' : 'text-[#C41E3A]'}`} />
-                    <span className={`flex-1 ${active ? 'text-white' : ''}`}>{item.label}</span>
+                    <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                      active
+                        ? 'bg-white/15 text-white'
+                        : 'bg-[#FFF5F7] text-[#C41E3A] group-hover/nav:bg-white group-hover/nav:shadow-2xs'
+                    }`}>
+                      <Icon className="w-4 h-4 shrink-0" />
+                    </span>
+                    <span className={`flex-1 truncate ${active ? 'text-white' : ''} ${sidebarCollapsed ? 'lg:hidden' : ''}`}>{item.label}</span>
                     {item.id === 'orders' && unseenOrdersCount > 0 && (
-                      <span className={`text-[10px] font-black min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center animate-pulse shadow-xs ${active ? 'bg-white text-[#C41E3A]' : 'bg-[#C41E3A] text-white'
-                        }`}>
+                      <span className={`text-[10px] font-black min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center animate-pulse shadow-xs ${
+                        sidebarCollapsed ? 'lg:absolute lg:-top-1 lg:-left-1 lg:min-w-[18px] lg:h-[18px] lg:px-1 lg:text-[9px]' : ''
+                      } ${active ? 'bg-white text-[#C41E3A]' : 'bg-[#C41E3A] text-white'}`}>
                         {unseenOrdersCount > 99 ? '99+' : unseenOrdersCount}
                       </span>
                     )}
@@ -310,31 +397,47 @@ export default function AdminLayout({
           })}
         </nav>
 
-        {/* Footer: User Info + Actions */}
-        <div className="p-3.5 border-t border-[#F0D4D8] bg-[#FFF8F5] shrink-0 space-y-2.5">
-          <div className="bg-white border border-[#F0D4D8] rounded-2xl px-3 py-2 shadow-xs">
-            <div className="flex items-center justify-between gap-1 mb-0.5">
-              <span className="text-[10px] text-[#7A4A50] font-medium block">المستخدم:</span>
-              <span className="text-[10px] px-2 py-0.5 rounded-md font-bold bg-[#FFF0F3] text-[#C41E3A] border border-[#F0D4D8] truncate">
+        {/* Footer: Luxury User Card + Actions */}
+        <div className={`p-3.5 ${sidebarCollapsed ? 'lg:p-2.5' : ''} border-t border-[#F0D4D8] bg-gradient-to-t from-[#FDF4EC] to-[#FFF8F5] shrink-0 space-y-2.5`}>
+          <div className={`bg-white border border-[#EED2D7] rounded-2xl p-2.5 shadow-2xs flex items-center gap-2.5 ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#C41E3A] to-[#8E1126] text-white font-black text-sm flex items-center justify-center shrink-0 ring-2 ring-[#D4AF37]/35 shadow-xs">
+              {userInitial}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-1 mb-0.5">
+                <p className="text-xs font-extrabold text-[#2D1215] truncate m-0">{user.name || user.email}</p>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-gradient-to-r from-[#FFF0F3] to-[#FDF6EC] text-[#9E1B32] border border-[#D4AF37]/35 truncate max-w-full">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37] shrink-0" />
                 {user.roleTitle || (user.isSuperAdmin ? 'المدير العام' : 'موظف')}
               </span>
             </div>
-            <p className="text-xs font-bold text-[#2D1215] truncate m-0">{user.name || user.email}</p>
           </div>
 
-          <div className="flex items-center gap-2">
+          {sidebarCollapsed && (
+            <div
+              className="hidden lg:flex w-10 h-10 mx-auto rounded-xl bg-gradient-to-br from-[#C41E3A] to-[#8E1126] text-white font-black text-sm items-center justify-center ring-2 ring-[#D4AF37]/35 shadow-xs"
+              title={`${user.name || user.email} — ${user.roleTitle || (user.isSuperAdmin ? 'المدير العام' : 'موظف')}`}
+            >
+              {userInitial}
+            </div>
+          )}
+
+          <div className={`flex items-center gap-2 ${sidebarCollapsed ? 'lg:flex-col' : ''}`}>
             <Link
               to="/"
               target="_blank"
-              className="flex-1 rounded-xl bg-white border border-[#F0D4D8] hover:border-[#C41E3A] text-[#2D1215] text-xs font-bold py-2.5 px-3 flex items-center justify-center gap-1.5 no-underline transition-colors shadow-xs"
+              title="معاينة المتجر"
+              className={`flex-1 rounded-xl bg-white border border-[#EED2D7] hover:border-[#D4AF37] hover:bg-[#FFFDF9] text-[#2D1215] text-xs font-bold py-2.5 px-3 ${sidebarCollapsed ? 'lg:w-11 lg:h-10 lg:p-0 lg:flex-none' : ''} flex items-center justify-center gap-1.5 no-underline transition-all shadow-2xs`}
             >
-              <span>معاينة المتجر</span>
-              <ExternalLink className="w-3.5 h-3.5 text-[#C41E3A]" />
+              <span className={sidebarCollapsed ? 'lg:hidden' : ''}>معاينة المتجر</span>
+              <ExternalLink className="w-3.5 h-3.5 text-[#C41E3A] shrink-0" />
             </Link>
             <button
               onClick={() => setLogoutConfirm(true)}
-              className="rounded-xl border border-[#F0D4D8] bg-white hover:border-red-400 hover:bg-rose-50 text-rose-600 text-xs font-bold p-2.5 transition-colors shadow-xs"
+              className={`rounded-xl border border-[#EED2D7] bg-white hover:border-rose-300 hover:bg-rose-50 text-rose-600 text-xs font-bold p-2.5 ${sidebarCollapsed ? 'lg:w-11 lg:h-10 lg:flex lg:items-center lg:justify-center' : ''} transition-all shadow-2xs cursor-pointer`}
               title="تسجيل الخروج"
+              aria-label="تسجيل الخروج"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -345,29 +448,46 @@ export default function AdminLayout({
       {/* ══════════════════════════════
           MAIN CONTENT AREA
          ══════════════════════════════ */}
-      <main className="flex-1 min-w-0 lg:mr-72 min-h-screen flex flex-col">
+      <main className={`flex-1 min-w-0 ${sidebarCollapsed ? 'lg:mr-20' : 'lg:mr-72'} min-h-screen flex flex-col transition-all duration-300 ease-in-out`}>
 
-        {/* Top Header Bar */}
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#F0D4D8] px-4 sm:px-6 py-3 flex items-center justify-between shadow-xs shrink-0">
-          <div className="flex items-center gap-3">
+        {/* Top Luxury Navbar */}
+        <header className="sticky top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-[#EED2D7] px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shadow-[0_8px_24px_-18px_rgba(45,18,21,0.18)] shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             {/* Hamburger — mobile only */}
             <button
-              className="lg:hidden p-2 rounded-xl border border-[#F0D4D8] text-[#2D1215] hover:bg-[#FFF8F5] transition-colors"
+              className="lg:hidden p-2 rounded-xl bg-[#FFF8F5] border border-[#F0D4D8] text-[#2D1215] hover:border-[#C41E3A]/40 transition-colors"
               onClick={() => setSidebarOpen(true)}
               aria-label="فتح القائمة الجانبية"
             >
               <Menu className="w-5 h-5" />
             </button>
 
-            {/* Current date */}
-            <div className="hidden sm:flex items-center gap-2 text-xs text-[#7A4A50] font-semibold">
-              <Calendar className="w-4 h-4 text-[#C41E3A]" />
+            {/* Active Page Breadcrumb Pill */}
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#FFF0F3] to-[#FDF6EC] border border-[#F0D4D8] flex items-center justify-center text-[#C41E3A] shrink-0 shadow-2xs">
+                <currentPageMeta.icon className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                {currentPageMeta.parentLabel && (
+                  <span className="hidden md:block text-[10px] font-bold text-[#9D6B72] leading-none mb-0.5 truncate">
+                    {currentPageMeta.parentLabel}
+                  </span>
+                )}
+                <h1 className="text-xs sm:text-sm font-black text-[#2D1215] m-0 truncate leading-tight">
+                  {currentPageMeta.label}
+                </h1>
+              </div>
+            </div>
+
+            {/* Current date pill */}
+            <div className="hidden xl:inline-flex items-center gap-2 text-[11px] text-[#7A4A50] font-semibold bg-[#FFF8F5] border border-[#F0D4D8] rounded-full px-3 py-1.5 mr-1 shrink-0">
+              <Calendar className="w-3.5 h-3.5 text-[#D4AF37]" />
               <span>{currentDate}</span>
             </div>
           </div>
 
           {/* Notifications and live connection/sync status */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <AdminNotificationButton />
 
             {offlineState.isSyncing ? (

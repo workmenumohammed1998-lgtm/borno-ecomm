@@ -8,7 +8,6 @@ import {
   ShoppingBag,
   Truck,
   ShieldCheck,
-  Star,
 } from 'lucide-react'
 
 export default function HeroBanner() {
@@ -77,10 +76,11 @@ export default function HeroBanner() {
           <div className="lg:col-span-5 relative mx-auto w-full max-w-[420px] flex items-center justify-center">
             <div className="relative w-full aspect-square max-w-[360px] sm:max-w-[400px]">
 
-              {/* Central glowing gift frame */}
-              <div className="absolute inset-4 rounded-[2.5rem] bg-gradient-to-tr from-[#FFF0F3] via-white to-[#FDF0EA] border-2 border-[#F0D4D8] shadow-2xl p-6 flex flex-col items-center justify-center text-center">
+              {/* Central crimson gift frame with pattern */}
+              <div className="absolute inset-4 rounded-[2.5rem] bg-gradient-to-br from-[#2D1215] via-[#7E1225] to-[#C41E3A] border-2 border-[#F0D4D8]/60 shadow-2xl p-6 flex flex-col items-center justify-center text-center overflow-hidden">
+                <div className="absolute inset-0 gift-pattern-dark pointer-events-none" />
 
-                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl overflow-hidden border-2 border-[#C41E3A]/20 bg-white shadow-xl p-2 mb-4 hover:scale-105 transition-transform duration-300">
+                <div className="relative z-10 w-24 h-24 sm:w-28 sm:h-28 rounded-3xl overflow-hidden border-2 border-[#F5D98A]/80 bg-white shadow-xl p-2 mb-4 hover:scale-105 transition-transform duration-300">
                   <img
                     src="/borno-logo.jpg"
                     alt="البورنو للهدايا والتغليف"
@@ -88,17 +88,21 @@ export default function HeroBanner() {
                   />
                 </div>
 
-                <h3 className="text-xl sm:text-2xl font-black text-[#C41E3A] m-0 mb-1">
+                <h3 className="relative z-10 text-xl sm:text-2xl font-black text-white m-0 mb-1">
                   البورنو
                 </h3>
-                <p className="text-xs font-bold text-[#7A4A50] m-0 mb-3">
+                <p className="relative z-10 text-xs font-bold text-rose-100/90 m-0 mb-4">
                   للهدايا والتغليف الفاخر
                 </p>
 
-                <div className="inline-flex items-center gap-1 bg-[#FFF0F3] px-3 py-1 rounded-full border border-[#F0D4D8]">
-                  <Star className="w-3.5 h-3.5 fill-[#D4AF37] text-[#D4AF37]" />
-                  <span className="text-[11px] font-black text-[#C41E3A]">خيارات تغليف لكل الأذواق</span>
-                </div>
+                <Link
+                  to="/products"
+                  className="cta-attention relative z-10 inline-flex items-center gap-2 rounded-2xl bg-white hover:bg-[#FFF8F5] text-[#C41E3A] px-5 py-2.5 text-xs font-black shadow-lg hover:scale-[1.03] active:scale-95 transition-transform no-underline group/cta"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  <span>تسوّق الآن</span>
+                  <ArrowLeft className="w-3.5 h-3.5 cta-arrow-nudge" />
+                </Link>
               </div>
 
               {/* Floating Badge 1 - Top Left */}
