@@ -99,6 +99,9 @@ export default function PromotionBanners({ promotions }: Props) {
                 <img
                   src={promo.imageUrl}
                   alt={promo.title}
+                  loading={isActive ? 'eager' : 'lazy'}
+                  decoding="async"
+                  fetchPriority={isActive ? 'high' : 'low'}
                   className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-95"
                 />
 

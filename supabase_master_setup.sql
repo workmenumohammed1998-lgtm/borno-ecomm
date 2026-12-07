@@ -428,6 +428,17 @@ create trigger tr_fill_inventory_transaction_type
 before insert on public.inventory_transactions
 for each row execute function public.fill_inventory_transaction_type();
 
+-- إصلاح قواعد البيانات المنشأة بإصدارات أقدم من المخطط.
+-- CREATE TABLE IF NOT EXISTS لا يحدّث CHECK constraint الموجود، لذلك قد تبقى
+-- قاعدة قديمة ترفض order_cancel رغم أن دالة الإلغاء تستخدمه صراحةً.
+alter table public.inventory_transactions
+  drop constraint if exists inventory_transactions_transaction_type_check;
+alter table public.inventory_transactions
+  add constraint inventory_transactions_transaction_type_check
+  check (transaction_type in (
+    'inward_batch', 'order_sale', 'order_cancel', 'manual_adjustment', 'damaged', 'return'
+  ));
+
 -- ==============================================================================
 -- 6. دوال الأمان والتحقق من صلاحيات المدير (Security Functions)
 -- ==============================================================================

@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import './index.css'
 
-import type { AdminUser, Product, Category, Order, OrderStatus, PaymentStatus, SiteSettings, NewsletterSubscriber, Invoice, InvoiceDraft, InvoiceSignature, Coupon, Promotion, ProductVariant, InventoryBatch, InventoryTransaction, CustomerReview } from './types'
+import type { AdminUser, Product, Category, Order, OrderStatus, PaymentStatus, SiteSettings, Invoice, InvoiceDraft, InvoiceSignature, Coupon, Promotion, ProductVariant, InventoryBatch, InventoryTransaction, CustomerReview } from './types'
 import { DEFAULT_SITE_SETTINGS } from './types'
 import { getDeliveryCityFee, isCashOnDelivery } from './utils/paymentUtils'
 import { MOCK_PRODUCTS, MOCK_CATEGORIES } from './data'
@@ -12,7 +12,6 @@ import {
   subscribeToProducts,
   subscribeToCategories,
   subscribeToOrders,
-  subscribeToSubscribers,
   deleteSubscriber,
   addProduct,
   updateProduct,
@@ -320,6 +319,11 @@ function applySavedProductOrder(items: Product[], savedOrder?: string[]): Produc
 
 // ─── App ──────────────────────────────────────────────────────────────────────
 export default function App() {
+  return <BrowserRouter><AppContent /></BrowserRouter>
+}
+
+function AppContent() {
+  const { pathname } = useLocation()
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null)
   const [authReady, setAuthReady] = useState(false)
 
@@ -331,7 +335,6 @@ export default function App() {
   const lastLoadErrorAtRef = useRef<Record<string, number>>({})
   const sessionExpiredNotifiedRef = useRef(false)
   const [unseenOrdersCount, setUnseenOrdersCount] = useState(0)
-  const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([])
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [coupons, setCoupons] = useState<Coupon[]>([])
   const [promotions, setPromotions] = useState<Promotion[]>([])
@@ -348,6 +351,13 @@ export default function App() {
   const productOrderRef = useRef<string[]>(loadOfflineCache<SiteSettings>('settings', DEFAULT_SITE_SETTINGS).productOrder ?? [])
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [orderConfirmation, setOrderConfirmation] = useState<{ orderId: string; order?: Order | null; hasReceipt?: boolean } | null>(null)
+
+  // Keep private datasets scoped to the admin screen that actually needs them.
+  // This changes only when data is requested, not the database schema or RLS.
+  const needsOrders = ['/admin', '/admin/orders', '/admin/inventory', '/admin/wallets', '/admin/customers'].includes(pathname)
+  const needsInvoices = ['/admin', '/admin/orders', '/admin/invoices', '/admin/wallets', '/admin/customers'].includes(pathname)
+  const needsInventory = pathname === '/admin/inventory'
+  const needsAdminReviews = pathname === '/admin' || pathname === '/admin/reviews'
 
   const cart = useCart()
   const favorites = useFavorites(products)
@@ -571,7 +581,6 @@ export default function App() {
       setOrders([])
       setOrdersLoaded(false)
       knownOrderIdsRef.current = null
-      setSubscribers([])
       setInvoices([])
       setAdminReviews([])
       return
@@ -597,7 +606,19 @@ export default function App() {
       notify(fallbackMsg, 'error')
     }
 
-    const unsubOrders = subscribeToOrders(
+    if (!needsOrders) {
+      setOrders([])
+      setOrdersLoaded(false)
+      knownOrderIdsRef.current = null
+    }
+    if (!needsInvoices) setInvoices([])
+    if (!needsInventory) {
+      setBatches([])
+      setTransactions([])
+    }
+    if (!needsAdminReviews) setAdminReviews([])
+
+    const unsubOrders = needsOrders ? subscribeToOrders(
       items => {
         setOrders(items)
         setOrdersLoaded(true)
@@ -609,35 +630,26 @@ export default function App() {
         setOrdersLoaded(false)
         handleAdminListenerError('orders', 'تعذر تحميل الطلبات. تحقق من الاتصال وحاول مجدداً.', err)
       }
-    )
-    const unsubSubscribers = subscribeToSubscribers(
-      items => {
-        setSubscribers(items)
-        lastLoadErrorAtRef.current.subscribers = 0
-        sessionExpiredNotifiedRef.current = false
-      },
-      (err) => handleAdminListenerError('subscribers', 'تعذر تحميل قائمة المشتركين. تحقق من تسجيل الدخول وحاول مجدداً.', err)
-    )
-    const unsubInvoices = subscribeToInvoices(
+    ) : undefined
+    const unsubInvoices = needsInvoices ? subscribeToInvoices(
       items => {
         setInvoices(items)
         lastLoadErrorAtRef.current.invoices = 0
         sessionExpiredNotifiedRef.current = false
       },
       (err) => handleAdminListenerError('invoices', 'تعذر تحميل الفواتير. تحقق من الاتصال وحاول مجدداً.', err)
-    )
-    const unsubBatches = subscribeToInventoryBatches(setBatches)
-    const unsubTransactions = subscribeToInventoryTransactions(setTransactions)
-    const unsubAdminReviews = subscribeToAllReviews(setAdminReviews)
+    ) : undefined
+    const unsubBatches = needsInventory ? subscribeToInventoryBatches(setBatches) : undefined
+    const unsubTransactions = needsInventory ? subscribeToInventoryTransactions(setTransactions) : undefined
+    const unsubAdminReviews = needsAdminReviews ? subscribeToAllReviews(setAdminReviews) : undefined
     return () => {
-      unsubOrders()
-      unsubSubscribers()
-      unsubInvoices()
+      unsubOrders?.()
+      unsubInvoices?.()
       unsubBatches?.()
       unsubTransactions?.()
       unsubAdminReviews?.()
     }
-  }, [authReady, adminUser?.email])
+  }, [authReady, adminUser?.email, pathname, needsOrders, needsInvoices, needsInventory, needsAdminReviews])
 
   useEffect(() => {
     if (!authReady || !adminUser || !ordersLoaded) return
@@ -1458,7 +1470,6 @@ export default function App() {
 
   return (
     <CurrencyProvider settings={settings}>
-      <BrowserRouter>
         <ScrollManager />
         <ManifestSwitcher />
         <Suspense fallback={<RouteLoadingFallback />}>
@@ -1835,7 +1846,6 @@ export default function App() {
             onClose={() => setOrderConfirmation(null)}
           />
         )}
-      </BrowserRouter>
     </CurrencyProvider>
   )
 }

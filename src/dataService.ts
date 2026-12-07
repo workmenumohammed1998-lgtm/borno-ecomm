@@ -4,6 +4,7 @@ import { resolveStoreName } from './utils/brand'
 import { sanitizePaymentMethods, sanitizeDeliveryCities, isCorruptedEncoding } from './utils/paymentUtils'
 import { isNetworkError } from './utils/offlineSync'
 import { clearSupabaseSession, deleteStorageUrls, supabaseFetch, supabaseRequest, supabaseRpc, supabaseSignIn, uploadToSupabaseStorage } from './supabase'
+import { optimizeImageUpload } from './utils/imageOptimization'
 
 export { deleteStorageUrls }
 
@@ -105,15 +106,16 @@ export function observeAdminAuth(onChange: (user: AdminUser | null) => void) {
     window.removeEventListener('storage', storageHandler)
   }
 }
-export async function uploadProductImage(file: File, _session?: string) { return uploadToSupabaseStorage(file, 'product-images', 'products') }
+export async function uploadProductImage(file: File, _session?: string) { return uploadToSupabaseStorage(await optimizeImageUpload(file), 'product-images', 'products') }
 // Promotion uploads use their own prefix so removing a promotion can never
 // remove a product image that was merely selected for that promotion.
-export async function uploadPromotionImage(file: File, _session?: string) { return uploadToSupabaseStorage(file, 'product-images', 'promotions') }
+export async function uploadPromotionImage(file: File, _session?: string) { return uploadToSupabaseStorage(await optimizeImageUpload(file), 'product-images', 'promotions') }
 export async function uploadCategoryImage(file: File, _session?: string) {
+  const optimizedFile = await optimizeImageUpload(file)
   try {
-    return await uploadToSupabaseStorage(file, 'category-images', 'categories')
+    return await uploadToSupabaseStorage(optimizedFile, 'category-images', 'categories')
   } catch {
-    return await uploadToSupabaseStorage(file, 'product-images', 'categories')
+    return await uploadToSupabaseStorage(optimizedFile, 'product-images', 'categories')
   }
 }
 export async function uploadPaymentReceipt(file: File) {
@@ -203,9 +205,15 @@ export const subscribeToProducts = (onSuccess: (x: any[]) => void, onError?: (e:
   let stopped = false
   let onlineTimer: number | null = null
   let lastSnapshot: string | null = null
+  let lastLoadAt = 0
   const load = () => {
     if (stopped) return
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+    // Product data is catalog data, not a live stream. Avoid duplicate full-table
+    // downloads while the tab is hidden or when focus fires repeatedly.
+    const now = Date.now()
+    if (now - lastLoadAt < 5000) return
+    lastLoadAt = now
     void supabaseFetch<any>('products')
       .then(data => {
         if (stopped) return
@@ -220,19 +228,22 @@ export const subscribeToProducts = (onSuccess: (x: any[]) => void, onError?: (e:
       })
   }
   load()
-  const timer = window.setInterval(load, 15000)
   const onFocus = () => load()
+  const onVisibilityChange = () => {
+    if (document.visibilityState === 'visible') load()
+  }
   const onOnline = () => {
     if (onlineTimer !== null) window.clearTimeout(onlineTimer)
     onlineTimer = window.setTimeout(load, 600)
   }
   window.addEventListener('focus', onFocus)
+  document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('online', onOnline)
   return () => {
     stopped = true
-    window.clearInterval(timer)
     if (onlineTimer !== null) window.clearTimeout(onlineTimer)
     window.removeEventListener('focus', onFocus)
+    document.removeEventListener('visibilitychange', onVisibilityChange)
     window.removeEventListener('online', onOnline)
   }
 }
@@ -260,11 +271,25 @@ const fromRow = (row: any) => {
 export const subscribeToOrders = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => {
   let stopped = false
   let onlineTimer: number | null = null
+  let lastSnapshot: string | null = null
+  let lastLoadAt = 0
   const load = () => {
     if (stopped) return
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+    // Keep the admin list reasonably fresh without transferring the complete
+    // orders payload every few seconds. A visible tab gets a 30s refresh; focus
+    // and reconnect still trigger an immediate refresh (with a small debounce).
+    const now = Date.now()
+    if (now - lastLoadAt < 5000) return
+    lastLoadAt = now
     void supabaseFetch<any>('orders', '?is_archived=eq.false&order=created_at.desc')
-      .then(data => { if (!stopped) onSuccess(data.map(fromRow)) })
+      .then(data => {
+        if (stopped) return
+        const snapshot = JSON.stringify(data)
+        if (snapshot === lastSnapshot) return
+        lastSnapshot = snapshot
+        onSuccess(data.map(fromRow))
+      })
       .catch(async (firstError) => {
         if (isNetworkError(firstError)) {
           if (!stopped) onError?.(firstError)
@@ -282,19 +307,26 @@ export const subscribeToOrders = (onSuccess: (x: any[]) => void, onError?: (e: E
       })
   }
   load()
-  const timer = window.setInterval(load, 5000)
+  const timer = window.setInterval(() => {
+    if (document.visibilityState === 'visible') load()
+  }, 30000)
   const onFocus = () => load()
+  const onVisibilityChange = () => {
+    if (document.visibilityState === 'visible') load()
+  }
   const onOnline = () => {
     if (onlineTimer !== null) window.clearTimeout(onlineTimer)
     onlineTimer = window.setTimeout(load, 600)
   }
   window.addEventListener('focus', onFocus)
+  document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('online', onOnline)
   return () => {
     stopped = true
     window.clearInterval(timer)
     if (onlineTimer !== null) window.clearTimeout(onlineTimer)
     window.removeEventListener('focus', onFocus)
+    document.removeEventListener('visibilitychange', onVisibilityChange)
     window.removeEventListener('online', onOnline)
   }
 }
