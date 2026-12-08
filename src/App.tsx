@@ -1703,6 +1703,7 @@ function AppContent() {
                       invoices={invoices}
                       products={products}
                       settings={settings}
+                      currentUser={adminUser}
                       onUpdateStatus={handleUpdateOrderStatus}
                       onUpdate={handleUpdateOrder}
                       onDelete={handleDeleteOrder}

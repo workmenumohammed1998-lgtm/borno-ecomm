@@ -7,7 +7,7 @@ import {
   Search, Send, ShoppingBag, Sparkles, Ticket, Trash2, Truck, X,
 } from 'lucide-react'
 import type {
-  Invoice, InvoiceDraft, InvoiceSignature, Order, OrderStatus,
+  AdminUser, Invoice, InvoiceDraft, InvoiceSignature, Order, OrderStatus,
   PaymentMethod, PaymentMethodId, Product, SiteSettings,
 } from '../../types'
 import Modal from '../ui/Modal'
@@ -34,6 +34,7 @@ interface Props {
   invoices: Invoice[]
   products: Product[]
   settings: SiteSettings
+  currentUser?: AdminUser | null
   onUpdateStatus: (id: string, status: OrderStatus) => Promise<void>
   onUpdate: (order: Order) => Promise<void>
   onDelete: (id: string) => Promise<void>
@@ -234,6 +235,7 @@ function OrderCostBreakdown({ order }: { order: Order }) {
 
 export default function AdminOrders({
   orders, invoices, products, settings,
+  currentUser,
   onUpdateStatus, onUpdate, onDelete,
   onAddInvoice, onUpdateInvoice, onPersistSignature, notify,
 }: Props) {
@@ -356,7 +358,10 @@ export default function AdminOrders({
     invoice:  (o: Order) => { setSelectedOrder(null); setInvoiceOrder(o) },
     payment:  (o: Order) => { setSelectedOrder(null); setPaymentOrder(o) },
     receipt:  (url: string, o: Order) => { setSelectedOrder(null); setViewingReceipt({ url, order: o }) },
-    thermal:  (o: Order) => { if (!printThermalOrder(o, settings)) notify('يرجى السماح بالنوافذ المنبثقة لطباعة الإيصال.', 'error') },
+  thermal:  (o: Order) => {
+    const printedBy = currentUser?.name || currentUser?.username || currentUser?.email || ''
+    if (!printThermalOrder(o, settings, printedBy)) notify('يرجى السماح بالنوافذ المنبثقة لطباعة الإيصال.', 'error')
+  },
     whatsapp: (o: Order) => handleSendPaymentMessage(o),
     status:   (id: string, s: OrderStatus) => void handleStatusChange(id, s),
   }
