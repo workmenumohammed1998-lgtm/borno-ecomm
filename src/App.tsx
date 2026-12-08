@@ -45,11 +45,14 @@ import {
   updateReviewVisibility,
   deleteReview,
   subscribeToInventoryBatches,
+  refreshInventoryBatches,
   receiveInventoryStock,
   adjustInventoryStock,
   deleteInventoryBatch,
   deleteInventoryTransaction,
   subscribeToInventoryTransactions,
+  refreshInventoryTransactions,
+  refreshProducts,
   seedInitialDatabase,
   clearAllData
 } from './dataService'
@@ -1644,27 +1647,27 @@ function AppContent() {
                       onUpdateProduct={handleUpdateProduct}
                       onReceiveStock={async input => {
                         await receiveInventoryStock(input)
-                        subscribeToProducts(items => setProducts(applySavedProductOrder(items, productOrderRef.current)))
-                        subscribeToInventoryBatches(setBatches)
-                        subscribeToInventoryTransactions(setTransactions)
+                        void refreshProducts().then(items => setProducts(applySavedProductOrder(items, productOrderRef.current)))
+                        void refreshInventoryBatches().then(setBatches)
+                        void refreshInventoryTransactions().then(setTransactions)
                       }}
                       onAdjustStock={async input => {
                         await adjustInventoryStock(input)
-                        subscribeToProducts(items => setProducts(applySavedProductOrder(items, productOrderRef.current)))
-                        subscribeToInventoryTransactions(setTransactions)
+                        void refreshProducts().then(items => setProducts(applySavedProductOrder(items, productOrderRef.current)))
+                        void refreshInventoryTransactions().then(setTransactions)
                       }}
                       onDeleteBatch={async batchId => {
                         await deleteInventoryBatch(batchId)
-                        subscribeToInventoryBatches(setBatches)
-                        subscribeToInventoryTransactions(setTransactions)
+                        void refreshInventoryBatches().then(setBatches)
+                        void refreshInventoryTransactions().then(setTransactions)
                       }}
                       onDeleteTransaction={async transactionId => {
                         await deleteInventoryTransaction(transactionId)
-                        subscribeToInventoryTransactions(setTransactions)
+                        void refreshInventoryTransactions().then(setTransactions)
                       }}
-                      onRefreshProducts={() => subscribeToProducts(items => setProducts(applySavedProductOrder(items, productOrderRef.current)))}
-                      onRefreshBatches={() => subscribeToInventoryBatches(setBatches)}
-                      onRefreshTransactions={() => subscribeToInventoryTransactions(setTransactions)}
+                      onRefreshProducts={() => { void refreshProducts().then(items => setProducts(applySavedProductOrder(items, productOrderRef.current))) }}
+                      onRefreshBatches={() => { void refreshInventoryBatches().then(setBatches) }}
+                      onRefreshTransactions={() => { void refreshInventoryTransactions().then(setTransactions) }}
                       notify={(msg, type) => notify(msg, type ?? 'success')}
                     />
                   </AdminLayout>

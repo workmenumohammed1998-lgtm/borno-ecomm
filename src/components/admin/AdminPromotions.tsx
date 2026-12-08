@@ -639,7 +639,7 @@ export default function AdminPromotions({
                           alt="معاينة الصورة"
                           className="w-full h-full object-cover"
                         />
-                        <AdminImageInfo src={imagePreview} file={pendingFile} label="صورة العرض" />
+                        <AdminImageInfo src={imagePreview} file={pendingFile} label="صورة العرض" measureRemote />
                         <button
                           type="button"
                           onClick={() => {

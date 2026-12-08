@@ -133,8 +133,8 @@ function ProductCard({
             onClick={e => { e.stopPropagation(); onToggleFavorite(product) }}
             className={`absolute bottom-2 right-2 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl border flex items-center justify-center transition-all duration-300 shadow-sm cursor-pointer ${
               isFavorite
-                ? 'bg-[#FFF0F3] border-[#C41E3A]/40 text-[#C41E3A] scale-105'
-                : 'bg-white/95 border-[#F0D4D8] text-[#7A4A50] hover:bg-[#FFF0F3] hover:text-[#C41E3A] hover:border-[#C41E3A]/40'
+                ? 'bg-[#FFE5EC] border-[#C41E3A]/50 text-[#C41E3A] scale-105 shadow-[0_5px_14px_-6px_rgba(196,30,58,0.55)]'
+                : 'bg-[#FFF0F3] border-[#E9BFC9] text-[#C41E3A] hover:bg-[#FFE5EC] hover:text-[#C41E3A] hover:border-[#C41E3A]/50'
             }`}
             aria-label={isFavorite ? `إزالة ${product.name} من المفضلة` : `إضافة ${product.name} إلى المفضلة`}
             aria-pressed={isFavorite}

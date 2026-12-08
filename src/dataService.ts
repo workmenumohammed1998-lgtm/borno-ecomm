@@ -3,7 +3,7 @@ import { DEFAULT_SITE_SETTINGS, type SiteSettings } from './types'
 import { resolveStoreName } from './utils/brand'
 import { sanitizePaymentMethods, sanitizeDeliveryCities, isCorruptedEncoding } from './utils/paymentUtils'
 import { isNetworkError } from './utils/offlineSync'
-import { clearSupabaseSession, deleteStorageUrls, supabaseFetch, supabaseRequest, supabaseRpc, supabaseSignIn, uploadToSupabaseStorage } from './supabase'
+import { clearSupabaseSession, deleteStorageUrls, supabaseFetch, supabaseFetchCached, supabaseRequest, supabaseRpc, supabaseSignIn, uploadToSupabaseStorage } from './supabase'
 import { optimizeImageUpload } from './utils/imageOptimization'
 
 export { deleteStorageUrls }
@@ -214,7 +214,7 @@ export const subscribeToProducts = (onSuccess: (x: any[]) => void, onError?: (e:
     const now = Date.now()
     if (now - lastLoadAt < 5000) return
     lastLoadAt = now
-    void supabaseFetch<any>('products')
+    void refreshProducts()
       .then(data => {
         if (stopped) return
         const snapshot = JSON.stringify(data)
@@ -247,7 +247,12 @@ export const subscribeToProducts = (onSuccess: (x: any[]) => void, onError?: (e:
     window.removeEventListener('online', onOnline)
   }
 }
-export const subscribeToCategories = (onSuccess: (x: any[]) => void) => { void supabaseFetch<any>('categories').then(data => onSuccess(data.map(normalizeCategory))).catch(() => onSuccess([])); return () => {} }
+const PRODUCTS_QUERY = '?select=id,name,slug,description,price,category_id,category_name,is_available,is_published,is_featured,images,badge,discount_price,discount_start_date,discount_end_date,sort_order,has_variants,options,variants,stock_quantity,low_stock_threshold,cost_price'
+export async function refreshProducts() {
+  const data = await supabaseFetchCached<any>('products', PRODUCTS_QUERY, 15_000)
+  return data.map(normalizeProduct)
+}
+export const subscribeToCategories = (onSuccess: (x: any[]) => void) => { void supabaseFetchCached<any>('categories', '?select=id,name,slug,description,image_url,is_visible,sort_order', 300_000).then(data => onSuccess(data.map(normalizeCategory))).catch(() => onSuccess([])); return () => {} }
 const toCamelKey = (key: string) => key.replace(/_([a-z0-9])/g, (_match, char: string) => char.toUpperCase())
 /** Map snake_case columns to the camelCase names the UI types expect. */
 const camelize = (value: any): any => {
@@ -282,7 +287,7 @@ export const subscribeToOrders = (onSuccess: (x: any[]) => void, onError?: (e: E
     const now = Date.now()
     if (now - lastLoadAt < 5000) return
     lastLoadAt = now
-    void supabaseFetch<any>('orders', '?is_archived=eq.false&order=created_at.desc')
+    void supabaseFetchCached<any>('orders', '?is_archived=eq.false&order=created_at.desc&select=id,customer,phone,email,governorate,city,address,delivery_notes,fulfillment_method,pickup_at,notes,items,total,items_count,display_currency,display_rate,display_total,shipping_status,shipping_threshold,shipping_fee,shipping_fee_included,payment_status,requested_payment_method,payment_method,payment_method_label,payment_details,payment_reference,payment_receipt_url,payment_confirmed_at,coupon_code,discount_amount,status,is_archived,created_at,updated_at', 15_000)
       .then(data => {
         if (stopped) return
         const snapshot = JSON.stringify(data)
@@ -347,10 +352,10 @@ export const normalizeInvoice = (row: any) => {
 
 // Invoices are generated only from store orders. Legacy standalone invoices are
 // intentionally excluded from the admin/application flow.
-export const subscribeToInvoices = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { if (typeof navigator !== 'undefined' && navigator.onLine === false) return () => {}; void supabaseFetch<any>('invoices', '?order_id=not.is.null&order=created_at.desc').then(data => onSuccess(data.map(normalizeInvoice))).catch(e => { onError?.(e) }); return () => {} }
+export const subscribeToInvoices = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { if (typeof navigator !== 'undefined' && navigator.onLine === false) return () => {}; void supabaseFetchCached<any>('invoices', '?order_id=not.is.null&order=created_at.desc', 30_000).then(data => onSuccess(data.map(normalizeInvoice))).catch(e => { onError?.(e) }); return () => {} }
 export const subscribeToSubscribers = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { if (typeof navigator !== 'undefined' && navigator.onLine === false) return () => {}; void supabaseFetch<any>('subscribers', '?order=created_at.desc').then(data => onSuccess(data.map(fromRow))).catch(e => { onError?.(e) }); return () => {} }
-export const subscribeToCoupons = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { void supabaseFetch<any>('coupons').then(data => onSuccess(data.map(fromRow))).catch(e => { onError?.(e); onSuccess([]) }); return () => {} }
-export const subscribeToPromotions = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { void supabaseFetch<any>('promotions').then(data => onSuccess(data.map(fromRow))).catch(e => { onError?.(e); onSuccess([]) }); return () => {} }
+export const subscribeToCoupons = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { void supabaseFetchCached<any>('coupons', '', 300_000).then(data => onSuccess(data.map(fromRow))).catch(e => { onError?.(e); onSuccess([]) }); return () => {} }
+export const subscribeToPromotions = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { void supabaseFetchCached<any>('promotions', '', 300_000).then(data => onSuccess(data.map(fromRow))).catch(e => { onError?.(e); onSuccess([]) }); return () => {} }
 const productPayload = (p: any) => ({
   name: p.name ?? '',
   slug: p.slug ?? '',
@@ -380,8 +385,8 @@ const BATCHES_KEY = 'alborno_inventory_batches'
 const TRANSACTIONS_KEY = 'alborno_inventory_transactions'
 
 export const subscribeToInventoryBatches = (onSuccess: (x: any[]) => void) => {
-  void supabaseFetch<any>('inventory_batches', '?order=received_at.desc&limit=1000')
-    .then(data => onSuccess(data.map(fromRow)))
+  void refreshInventoryBatches()
+    .then(onSuccess)
     .catch(() => {
       try {
         const raw = localStorage.getItem(BATCHES_KEY)
@@ -391,6 +396,10 @@ export const subscribeToInventoryBatches = (onSuccess: (x: any[]) => void) => {
       }
     })
   return () => {}
+}
+export async function refreshInventoryBatches() {
+  const data = await supabaseFetchCached<any>('inventory_batches', '?order=received_at.desc&limit=1000', 30_000)
+  return data.map(fromRow)
 }
 
 export async function addInventoryBatch(batch: any) {
@@ -498,8 +507,8 @@ export async function deleteInventoryTransaction(transactionId: string) {
 }
 
 export const subscribeToInventoryTransactions = (onSuccess: (x: any[]) => void) => {
-  void supabaseFetch<any>('inventory_transactions', '?order=created_at.desc&limit=1000')
-    .then(data => onSuccess(data.map(row => ({ ...fromRow(row), type: row?.type ?? row?.transaction_type ?? 'manual_adjustment' }))))
+  void refreshInventoryTransactions()
+    .then(onSuccess)
     .catch(() => {
       try {
         const raw = localStorage.getItem(TRANSACTIONS_KEY)
@@ -509,6 +518,10 @@ export const subscribeToInventoryTransactions = (onSuccess: (x: any[]) => void) 
       }
     })
   return () => {}
+}
+export async function refreshInventoryTransactions() {
+  const data = await supabaseFetchCached<any>('inventory_transactions', '?order=created_at.desc&limit=1000', 30_000)
+  return data.map(row => ({ ...fromRow(row), type: row?.type ?? row?.transaction_type ?? 'manual_adjustment' }))
 }
 
 export async function addInventoryTransaction(trx: any) {
@@ -881,7 +894,7 @@ export const subscribeToPublicReviews = (
   onSuccess: (items: import('./types').CustomerReview[]) => void,
   onError?: (e: Error) => void,
 ) => {
-  void supabaseFetch<any>('reviews', '?is_visible=eq.true&order=created_at.desc')
+  void supabaseFetchCached<any>('reviews', '?is_visible=eq.true&order=created_at.desc', 300_000)
     .then(data => onSuccess(data.map(normalizeReview)))
     .catch(e => {
       onError?.(e)
@@ -894,7 +907,7 @@ export const subscribeToAllReviews = (
   onSuccess: (items: import('./types').CustomerReview[]) => void,
   onError?: (e: Error) => void,
 ) => {
-  void supabaseFetch<any>('reviews', '?order=created_at.desc')
+  void supabaseFetchCached<any>('reviews', '?order=created_at.desc', 30_000)
     .then(data => onSuccess(data.map(normalizeReview)))
     .catch(e => {
       onError?.(e)

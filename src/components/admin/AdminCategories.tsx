@@ -501,7 +501,7 @@ export default function AdminCategories({ categories, products, user, onAdd, onU
                           onError={(e) => { (e.target as HTMLElement).style.display = 'none' }}
                         />
                         <span className="text-[11px] text-emerald-700 font-bold">تم ضبط الرابط للمعاينة</span>
-                        <ImageSizeBadge src={draft.imageUrl} />
+                            <ImageSizeBadge src={draft.imageUrl} measureRemote />
                         <button
                           type="button"
                           onClick={requestImageRemoval}

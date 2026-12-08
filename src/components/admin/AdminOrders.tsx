@@ -20,6 +20,7 @@ import { exportOrdersToExcel } from '../../utils/orderExport'
 import { isOrderPaid } from '../../utils/commerce'
 import { getPickupTimeRange } from '../../utils/pickupTime'
 import { printThermalOrder } from '../../utils/invoice'
+import { formatOrderItemName } from '../../utils/orderItemDisplay'
 import {
   buildInvoiceShareText, buildManualInvoiceHtml, createManualInvoiceImage,
   downloadManualInvoiceImage, invoiceDateLabel, invoiceWhatsAppLink,
@@ -119,7 +120,7 @@ function formatOrderDateTimeParts(value: string) {
 
 function formatOrderItems(order: Order) {
   return order.items
-    .map(i => `${i.productName}${i.variantTitle ? ` (${i.variantTitle})` : ''} × ${i.quantity ?? 1}`)
+    .map(i => `${formatOrderItemName(i.productName, i.variantTitle)} × ${i.quantity ?? 1}`)
     .join('، ') || '—'
 }
 
@@ -153,6 +154,12 @@ function paymentStatusView(order: Pick<Order, 'status' | 'paymentStatus'>) {
 
 function getOrderLocation(order: Order) {
   return [order.governorate, order.city].filter(Boolean).join('، ') || order.address || ''
+}
+
+function getOrderAddress(order: Order) {
+  const address = order.address?.trim() || ''
+  const location = getOrderLocation(order)
+  return address && address !== location ? address : ''
 }
 
 function getWhatsAppNumber(phone?: string) {
@@ -202,7 +209,7 @@ function OrderCostBreakdown({ order }: { order: Order }) {
         const qty = item.quantity ?? 1
         return (
           <div key={`${item.productId}-${idx}`} className="flex items-start justify-between gap-3 text-[#7A4A50]">
-            <span className="leading-relaxed">{item.productName}{item.variantTitle ? ` (${item.variantTitle})` : ''} × {qty}</span>
+            <span className="leading-relaxed">{formatOrderItemName(item.productName, item.variantTitle)} × {qty}</span>
             <span className="font-semibold text-[#2D1215] whitespace-nowrap shrink-0" dir="ltr">{formatIls((Number(item.price) || 0) * qty)}</span>
           </div>
         )
@@ -913,9 +920,16 @@ function OrderRow({ order, updatingStatus, onSelect, onUpdateStatus }: {
             )}
           </div>
         ) : getOrderLocation(order) ? (
-          <div className="flex items-start gap-1.5 text-xs text-[#7A4A50] font-medium">
+          <div className="flex items-start gap-1.5 text-xs text-[#7A4A50] font-medium min-w-0">
             <MapPin className="w-3.5 h-3.5 text-[#C41E3A] shrink-0 mt-0.5" />
-            <span className="leading-snug">{getOrderLocation(order)}</span>
+            <span className="leading-snug min-w-0">
+              <span className="block truncate max-w-[190px]" title={getOrderLocation(order)}>{getOrderLocation(order)}</span>
+              {getOrderAddress(order) && (
+                <span className="block text-[10px] text-[#9A6870] font-normal line-clamp-2 max-w-[210px]" title={getOrderAddress(order)}>
+                  {getOrderAddress(order)}
+                </span>
+              )}
+            </span>
           </div>
         ) : (
           <span className="text-[11px] text-[#B07080]">—</span>
@@ -1006,6 +1020,19 @@ function OrderCard({ order, updatingStatus, onSelect, onUpdateStatus }: {
                   <MessageCircle className="w-3.5 h-3.5" />
                 </a>
               )}
+            </div>
+          )}
+          {(getOrderLocation(order) || getOrderAddress(order)) && (
+            <div className="flex items-start gap-1.5 text-[11px] text-[#7A4A50] mt-1.5 min-w-0">
+              <MapPin className="w-3.5 h-3.5 text-[#C41E3A] shrink-0 mt-0.5" />
+              <div className="min-w-0 leading-snug">
+                <span className="block truncate" title={getOrderLocation(order)}>{getOrderLocation(order)}</span>
+                {getOrderAddress(order) && (
+                  <span className="block text-[10px] text-[#9A6870] font-normal line-clamp-2" title={getOrderAddress(order)}>
+                    {getOrderAddress(order)}
+                  </span>
+                )}
+              </div>
             </div>
           )}
         </div>

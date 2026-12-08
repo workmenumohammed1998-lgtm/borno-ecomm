@@ -1358,7 +1358,7 @@ export default function AdminProducts({
                         {savedImageUrls.map((url, idx) => (
                           <div key={`saved-${idx}`} className="relative aspect-square rounded-xl border border-[#F0D4D8] group shadow-xs">
                             <img src={url} alt="" className="w-full h-full object-cover rounded-xl transition-transform group-hover:scale-105" />
-                            <AdminImageInfo src={url} label={`صورة المنتج ${idx + 1}`} />
+                            <AdminImageInfo src={url} label={`صورة المنتج ${idx + 1}`} measureRemote />
                             <div className="absolute inset-0 rounded-xl bg-black/0 group-hover:bg-black/30 transition-colors" />
                             <button
                               type="button"

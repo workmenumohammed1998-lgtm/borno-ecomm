@@ -1,5 +1,6 @@
 import type { Order, SiteSettings } from '../types'
 import { getPickupTimeRange } from './pickupTime'
+import { formatOrderItemName } from './orderItemDisplay'
 
 const STORAGE_KEY = 'alhuda_admin_notifications_enabled'
 let audioContext: AudioContext | null = null
@@ -161,7 +162,7 @@ export async function sendTelegramOrderAlert(order: Order, settings: SiteSetting
   const displayId = order.id.slice(0, 8).toUpperCase()
   const hasReceipt = Boolean(order.paymentReceiptUrl)
   const itemsText = order.items
-    .map(i => `• <b>${escapeHtml(i.productName)}</b> ${i.variantTitle ? `(${escapeHtml(i.variantTitle)})` : ''} × ${i.quantity || 1} [${(i.price * (i.quantity || 1))} ₪]`)
+    .map(i => `• <b>${escapeHtml(formatOrderItemName(i.productName, i.variantTitle))}</b> × ${i.quantity || 1} [${(i.price * (i.quantity || 1))} ₪]`)
     .join('\n')
 
   let message = `🛒 <b>طلب جديد من ${escapeHtml(storeName)}</b>\n`

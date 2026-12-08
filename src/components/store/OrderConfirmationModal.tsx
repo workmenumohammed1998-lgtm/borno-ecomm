@@ -6,6 +6,7 @@ import { BRAND } from '../../utils/brand'
 import type { Order } from '../../types'
 import { PRODUCT_PLACEHOLDER } from '../../utils/placeholder'
 import { getPickupTimeRange } from '../../utils/pickupTime'
+import { formatOrderItemName } from '../../utils/orderItemDisplay'
 
 interface Props {
   orderId: string
@@ -221,8 +222,8 @@ export default function OrderConfirmationModal({
                         className="w-10 h-10 rounded-lg object-cover border border-[#F0D4D8] shrink-0"
                       />
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold text-[#2D1215] truncate m-0">{item.productName}</p>
-                        {item.variantTitle && (
+                        <p className="text-xs font-bold text-[#2D1215] truncate m-0">{formatOrderItemName(item.productName, item.variantTitle)}</p>
+                        {item.variantTitle && !formatOrderItemName(item.productName, item.variantTitle).endsWith(`(${item.variantTitle})`) && (
                           <span className="text-[10px] text-[#7A4A50] bg-[#FFF8F5] px-1.5 py-0.5 rounded border border-[#F0D4D8]/60 inline-block mt-0.5">
                             {item.variantTitle}
                           </span>

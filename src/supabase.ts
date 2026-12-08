@@ -166,6 +166,40 @@ export async function supabaseFetch<T>(table: string, query = ''): Promise<T[]> 
   return response.json() as Promise<T[]>
 }
 
+// Small in-memory read cache shared by all UI subscribers in this tab. It
+// prevents duplicate requests during route changes/focus events and coalesces
+// concurrent reads, without persisting sensitive data or changing the schema.
+const readCache = new Map<string, { value: unknown[]; expiresAt: number }>()
+const readInFlight = new Map<string, Promise<unknown[]>>()
+
+export function invalidateSupabaseReadCache(table?: string) {
+  if (!table) {
+    readCache.clear()
+    return
+  }
+  for (const key of readCache.keys()) {
+    if (key.startsWith(`${table}?`) || key === table) readCache.delete(key)
+  }
+}
+
+export async function supabaseFetchCached<T>(table: string, query = '', ttlMs = 15_000): Promise<T[]> {
+  const key = `${table}${query}`
+  const cached = readCache.get(key)
+  if (cached && cached.expiresAt > Date.now()) return cached.value as T[]
+
+  const pending = readInFlight.get(key)
+  if (pending) return pending as Promise<T[]>
+
+  const request = supabaseFetch<T>(table, query)
+    .then(value => {
+      readCache.set(key, { value, expiresAt: Date.now() + ttlMs })
+      return value
+    })
+    .finally(() => readInFlight.delete(key))
+  readInFlight.set(key, request as Promise<unknown[]>)
+  return request
+}
+
 export async function uploadToSupabaseStorage(file: File, bucket: string, folder: string): Promise<string> {
   const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
   const path = `${folder}/${safeName}`
@@ -298,6 +332,7 @@ export async function supabaseRequest<T>(table: string, options: RequestInit = {
     throw error
   }
   const text = await response.text()
+  invalidateSupabaseReadCache(table)
   return (text ? JSON.parse(text) : undefined) as T
 }
 
@@ -322,7 +357,10 @@ export async function supabaseRpc<T>(functionName: string, args: Record<string, 
     Object.assign(error, { code, details, status: response.status, raw })
     throw error
   }
-  return (await response.json()) as T
+  const result = (await response.json()) as T
+  // RPCs can mutate more than one table, so invalidate all read snapshots.
+  invalidateSupabaseReadCache()
+  return result
 }
 
 export async function supabaseFunction<T>(functionName: string, body: Record<string, unknown>): Promise<T> {

@@ -1,5 +1,6 @@
 import type { Order, SiteSettings } from '../types'
 import { formatPickupAt } from './pickupTime'
+import { formatOrderItemName } from './orderItemDisplay'
 
 export function formatInvoiceIls(value: number) {
   return `${value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₪`
@@ -336,8 +337,8 @@ export async function createCustomerInvoiceImage(order: Order, settings: SiteSet
   const rows = (order.items || []).map(item => ({
     item,
     quantity: item.quantity ?? 1,
-    title: `${item.productName}${item.variantTitle ? ` — ${item.variantTitle}` : ''}`,
-    lines: wrapCanvasText(ctx, `${item.productName}${item.variantTitle ? ` — ${item.variantTitle}` : ''}`, 590),
+    title: formatOrderItemName(item.productName, item.variantTitle),
+    lines: wrapCanvasText(ctx, formatOrderItemName(item.productName, item.variantTitle), 590),
   }))
   const rowsHeight = rows.reduce((sum, row) => sum + Math.max(78, row.lines.length * 27 + 34), 0)
   const notesLines = notes ? wrapCanvasText(ctx, notes, contentWidth - 40) : []
@@ -534,7 +535,7 @@ export function buildThermalOrderHtml(order: Order, settings: SiteSettings) {
   const itemsHtml = order.items.length > 0
     ? order.items.map(item => {
       const qty = item.quantity ?? 1
-      const name = item.variantTitle ? `${item.productName} (${item.variantTitle})` : item.productName
+      const name = formatOrderItemName(item.productName, item.variantTitle)
       return `<tr>
         <td class="item-name">${escapeHtml(name)}</td>
         <td class="item-qty" dir="ltr">${qty}×${escapeHtml(item.price)}</td>

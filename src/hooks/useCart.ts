@@ -53,7 +53,8 @@ export function useCart() {
     const itemToAdd: CartItem = {
       ...product,
       id: itemKey,
-      name: selectedVariant ? `${product.name} (${selectedVariant.title})` : product.name,
+      // Keep the base product name canonical; the selected variant is stored separately.
+      name: product.name,
       price: selectedVariant ? selectedVariant.price : product.price,
       salePrice: selectedVariant ? selectedVariant.salePrice : product.salePrice,
       images: selectedVariant?.imageUrl
@@ -141,7 +142,8 @@ export function useCart() {
       const syncedItem: CartItem = {
         ...product,
         id: key,
-        name: variant ? `${product.name} (${variant.title})` : product.name,
+        // Keep the base product name canonical; the selected variant is stored separately.
+        name: product.name,
         price: itemPrice,
         salePrice: itemSalePrice,
         images: variant?.imageUrl

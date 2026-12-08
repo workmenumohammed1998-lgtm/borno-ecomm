@@ -30,6 +30,7 @@ import { formatPickupAt } from '../utils/pickupTime'
 import { createCustomerInvoiceImage, downloadInvoiceImage } from '../utils/invoice'
 import { DEFAULT_SITE_SETTINGS } from '../types'
 import ReviewModal from '../components/store/ReviewModal'
+import { formatOrderItemName } from '../utils/orderItemDisplay'
 
 interface Props {
   settings?: SiteSettings
@@ -620,8 +621,8 @@ export default function TrackOrderPage({ settings }: Props) {
                         className="w-14 h-14 rounded-2xl object-cover border border-[#F0D4D8] shrink-0"
                       />
                       <div className="flex-1 min-w-0 text-right">
-                        <p className="text-xs sm:text-sm font-bold text-[#2D1215] m-0 truncate">{item.productName}</p>
-                        {item.variantTitle && (
+                        <p className="text-xs sm:text-sm font-bold text-[#2D1215] m-0 truncate">{formatOrderItemName(item.productName, item.variantTitle)}</p>
+                        {item.variantTitle && !formatOrderItemName(item.productName, item.variantTitle).endsWith(`(${item.variantTitle})`) && (
                           <span className="inline-block text-[11px] font-semibold text-[#7A4A50] bg-[#FFF8F5] px-2 py-0.5 rounded-lg border border-[#F0D4D8] mt-1">
                             {item.variantTitle}
                           </span>

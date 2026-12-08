@@ -60,7 +60,7 @@ export function getImageSizeStatus(bytes: number) {
   }
 }
 
-export function useImageSize(src: string, file?: File | null): number | null {
+export function useImageSize(src: string, file?: File | null, measureRemote = false): number | null {
   const [sizeBytes, setSizeBytes] = useState<number | null>(() => {
     if (file && typeof file.size === 'number') return file.size
     if (src && imageSizeCache.has(src)) return imageSizeCache.get(src) ?? null
@@ -72,7 +72,7 @@ export function useImageSize(src: string, file?: File | null): number | null {
       setSizeBytes(file.size)
       return
     }
-    if (!src || src.startsWith('blob:') || src.startsWith('data:')) {
+    if (!measureRemote || !src || src.startsWith('blob:') || src.startsWith('data:')) {
       setSizeBytes(null)
       return
     }
@@ -102,13 +102,13 @@ export function useImageSize(src: string, file?: File | null): number | null {
       cancelled = true
       controller.abort()
     }
-  }, [src, file])
+  }, [src, file, measureRemote])
 
   return sizeBytes
 }
 
-export function ImageSizeBadge({ src, file }: { src: string; file?: File | null }) {
-  const sizeBytes = useImageSize(src, file)
+export function ImageSizeBadge({ src, file, measureRemote = false }: { src: string; file?: File | null; measureRemote?: boolean }) {
+  const sizeBytes = useImageSize(src, file, measureRemote)
   if (sizeBytes === null) return null
   const status = getImageSizeStatus(sizeBytes)
   return (
@@ -123,9 +123,9 @@ export function ImageSizeBadge({ src, file }: { src: string; file?: File | null 
   )
 }
 
-export default function AdminImageInfo({ src, label, file, className = '' }: Props) {
+export default function AdminImageInfo({ src, label, file, className = '', measureRemote = false }: Props & { measureRemote?: boolean }) {
   const [dimensions, setDimensions] = useState('')
-  const sizeBytes = useImageSize(src, file)
+  const sizeBytes = useImageSize(src, file, measureRemote)
 
   useEffect(() => {
     if (!src) return

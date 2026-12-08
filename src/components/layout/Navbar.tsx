@@ -589,6 +589,9 @@ export default function Navbar({
                         <h5 className="text-sm font-bold text-[#2D1215] truncate m-0 mb-1">
                           {item.name}
                         </h5>
+                        {item.selectedVariant?.title && (
+                          <span className="block text-[10px] text-[#7A4A50] truncate -mt-0.5 mb-1">{item.selectedVariant.title}</span>
+                        )}
                         <div className="flex items-center justify-between mt-2 gap-2">
                           {(() => {
                             const onSale = isProductOnSale(item)

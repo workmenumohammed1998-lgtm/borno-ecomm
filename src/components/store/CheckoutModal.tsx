@@ -181,6 +181,7 @@ export default function CheckoutModal({
   const [couponInput, setCouponInput] = useState(couponCode || '')
   const [couponLoading, setCouponLoading] = useState(false)
   const [couponError, setCouponError] = useState('')
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
   const { currency, currentRate, convertPrice, formatPrice } = useCurrency()
 
   const isWhatsApp = settings.orderRouting === 'whatsapp'
@@ -233,12 +234,73 @@ export default function CheckoutModal({
     }
   }
 
+  function buildDetails(paymentReceiptUrl?: string): CheckoutCustomerDetails {
+    return {
+      customer: customer.trim(),
+      phone: phone.trim(),
+      city: fulfillmentMethod === 'delivery' ? city.trim() : '',
+      address: fulfillmentMethod === 'delivery' ? address.trim() : '',
+      deliveryNotes: fulfillmentMethod === 'delivery' ? deliveryNotes.trim() : '',
+      notes: notes.trim(),
+      requestedPaymentMethod: paymentMethodId as PaymentMethodId,
+      paymentReference: paymentRefInput.trim() || undefined,
+      paymentReceiptUrl,
+      couponCode,
+      discountAmount,
+      shippingFee: fulfillmentMethod === 'pickup' ? 0 : deliveryFee,
+      fulfillmentMethod,
+      pickupAt: fulfillmentMethod === 'pickup' && pickupDate && pickupTime ? `${pickupDate}T${pickupTime}` : undefined,
+    }
+  }
+
+  function validateStep(stepToValidate: 1 | 2 | 3 | 4) {
+    if (stepToValidate === 1) return ''
+    if (stepToValidate === 2 || stepToValidate === 4) return validateCustomerDetails(buildDetails())
+    if (!selectedPaymentMethod || !paymentMethodId) return 'يرجى اختيار طريقة الدفع المناسبة قبل المتابعة.'
+    if (requiresReceipt && !receiptFile) return 'يرجى رفع إشعار الدفع قبل الانتقال إلى مراجعة الطلب وتأكيده.'
+    return ''
+  }
+
+  function goNext() {
+    const error = validateStep(step)
+    if (error) {
+      setFormError(error)
+      return
+    }
+    setFormError('')
+    setStep(current => (current < 4 ? (current + 1) as 1 | 2 | 3 | 4 : current))
+  }
+
+  function goBack() {
+    if (saving) return
+    setFormError('')
+    setStep(current => (current > 1 ? (current - 1) as 1 | 2 | 3 | 4 : current))
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!ordersEnabled || saving) return
 
+    if (step < 4) {
+      goNext()
+      return
+    }
+
+    const detailsWithoutReceipt = buildDetails()
+    const validationError = validateCustomerDetails(detailsWithoutReceipt)
     if (!selectedPaymentMethod || !paymentMethodId) {
       setFormError('يرجى اختيار طريقة الدفع المناسبة قبل تأكيد الطلب.')
+      setStep(3)
+      return
+    }
+    if (requiresReceipt && !receiptFile) {
+      setFormError('يرجى رفع إشعار الدفع قبل تأكيد الطلب.')
+      setStep(3)
+      return
+    }
+    if (validationError) {
+      setFormError(validationError)
+      setStep(2)
       return
     }
 
@@ -255,28 +317,7 @@ export default function CheckoutModal({
       }
     }
 
-    const details: CheckoutCustomerDetails = {
-      customer: customer.trim(),
-      phone: phone.trim(),
-      city: fulfillmentMethod === 'delivery' ? city.trim() : '',
-      address: fulfillmentMethod === 'delivery' ? address.trim() : '',
-      deliveryNotes: fulfillmentMethod === 'delivery' ? deliveryNotes.trim() : '',
-      notes: notes.trim(),
-      requestedPaymentMethod: paymentMethodId,
-      paymentReference: paymentRefInput.trim() || undefined,
-      paymentReceiptUrl: uploadedReceiptUrl,
-      couponCode: couponCode,
-      discountAmount: discountAmount,
-      shippingFee: fulfillmentMethod === 'pickup' ? 0 : deliveryFee,
-      fulfillmentMethod,
-      pickupAt: fulfillmentMethod === 'pickup' && pickupDate && pickupTime ? `${pickupDate}T${pickupTime}` : undefined,
-    }
-    const validationError = validateCustomerDetails(details)
-    if (validationError) {
-      setFormError(validationError)
-      setSaving(false)
-      return
-    }
+    const details = buildDetails(uploadedReceiptUrl)
 
     const payableAmount = payableTotal
     try {
@@ -293,7 +334,7 @@ export default function CheckoutModal({
   }
 
   return (
-    <Modal onClose={handleClose} size="lg" className="rounded-3xl overflow-hidden p-0 border border-[#F0D4D8]">
+    <Modal onClose={handleClose} size="xl" className="rounded-3xl overflow-hidden p-0 border border-[#F0D4D8]">
       <div className="bg-white flex flex-col min-h-0">
         {/* Header */}
         <div className="bg-gradient-to-l from-[#FFF0F3] to-[#FFF8F5] px-5 py-4 sm:px-7 sm:py-5 border-b border-[#F0D4D8] flex items-center justify-between shrink-0">
@@ -325,6 +366,24 @@ export default function CheckoutModal({
           </button>
         </div>
 
+        <div className="px-5 sm:px-7 py-3 border-b border-[#F0D4D8] bg-white">
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-2" aria-label="مراحل تأكيد الطلب">
+            {(['السلة', 'البيانات', 'الدفع', 'التأكيد'] as const).map((label, index) => {
+              const itemStep = (index + 1) as 1 | 2 | 3 | 4
+              const active = step === itemStep
+              const completed = step > itemStep
+              return (
+                <div key={label} className="flex items-center gap-1.5 min-w-0" aria-current={active ? 'step' : undefined}>
+                  <span className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[10px] font-black border ${completed ? 'bg-emerald-600 border-emerald-600 text-white' : active ? 'bg-[#C41E3A] border-[#C41E3A] text-white' : 'bg-[#FFF8F5] border-[#F0D4D8] text-[#9A6870]'}`}>
+                    {completed ? <Check className="w-3.5 h-3.5" /> : itemStep}
+                  </span>
+                  <span className={`text-[10px] sm:text-[11px] font-bold truncate ${active ? 'text-[#C41E3A]' : completed ? 'text-emerald-700' : 'text-[#9A6870]'}`}>{label}</span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
         {!ordersEnabled && (
           <div className="mx-5 mt-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-3">
             <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
@@ -341,11 +400,11 @@ export default function CheckoutModal({
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          <div className={`grid grid-cols-1 gap-6 lg:gap-8 items-start ${step === 1 ? 'max-w-3xl mx-auto' : 'lg:grid-cols-12'}`}>
             {/* Right Column: Customer Info & Delivery & Payment */}
-            <div className="lg:col-span-7 space-y-6">
+            <div className={`${step === 1 ? 'hidden' : 'lg:col-span-7'} space-y-6`}>
               {/* Section 1: Personal Info */}
-              <div className="bg-[#FFF8F5]/60 rounded-2xl border border-[#F0D4D8] p-4 sm:p-5 space-y-4">
+              <div className={`bg-[#FFF8F5]/60 rounded-2xl border border-[#F0D4D8] p-4 sm:p-5 space-y-4 ${step === 2 ? '' : 'hidden'}`}>
                 <div className="flex items-center gap-2 pb-2 border-b border-[#F0D4D8]">
                   <User className="w-4 h-4 text-[#C41E3A]" />
                   <h4 className="text-xs sm:text-sm font-bold text-[#2D1215] m-0">البيانات الشخصية للتواصل</h4>
@@ -392,7 +451,7 @@ export default function CheckoutModal({
               </div>
 
               {/* Section 2: Fulfillment Method */}
-              <div className="bg-[#FFF8F5]/60 rounded-2xl border border-[#F0D4D8] p-4 sm:p-5 space-y-4">
+              <div className={`bg-[#FFF8F5]/60 rounded-2xl border border-[#F0D4D8] p-4 sm:p-5 space-y-4 ${step === 2 ? '' : 'hidden'}`}>
                 <div className="flex items-center gap-2 pb-2 border-b border-[#F0D4D8]">
                   <Truck className="w-4 h-4 text-[#C41E3A]" />
                   <h4 className="text-xs sm:text-sm font-bold text-[#2D1215] m-0">طريقة استلام الطلب</h4>
@@ -513,7 +572,7 @@ export default function CheckoutModal({
               </div>
 
               {/* Section 3: Payment Method */}
-              <div className="bg-[#FFF8F5]/60 rounded-2xl border border-[#F0D4D8] p-4 sm:p-5 space-y-3.5">
+              <div className={`bg-[#FFF8F5]/60 rounded-2xl border border-[#F0D4D8] p-4 sm:p-5 space-y-3.5 ${step === 3 ? '' : 'hidden'}`}>
                 <div className="flex items-center justify-between pb-2 border-b border-[#F0D4D8]">
                   <div className="flex items-center gap-2">
                     <CreditCard className="w-4 h-4 text-[#C41E3A]" />
@@ -602,6 +661,16 @@ export default function CheckoutModal({
                       <Info className="w-4 h-4 text-[#C41E3A] shrink-0 mt-0.5" />
                       <span>يتم التحقق من بيانات الدفع ومطابقة الإشعار من قبل إدارة المتجر فور استلام طلبك.</span>
                     </div>
+                    <div role="alert" className="rounded-2xl border-2 border-[#C41E3A]/35 bg-[#FFF0F3] px-4 py-3.5 text-[#6E1725] shadow-xs">
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <AlertCircle className="w-5 h-5 shrink-0 text-[#C41E3A]" />
+                        <strong className="text-sm font-black text-[#A01729]">تنبيه مهم قبل تأكيد الطلب</strong>
+                      </div>
+                      <p className="m-0 pr-7 text-xs sm:text-[13px] font-bold leading-relaxed">
+                        بعد الضغط على «تأكيد الطلب» يصبح الطلب نهائيًا، ولا يمكن تعديل الأصناف أو المتغيرات أو الكميات.
+                      </p>
+                      <p className="m-0 pr-7 mt-1 text-[11px] font-semibold text-[#8B3A48]">يرجى مراجعة السلة والبيانات جيدًا قبل المتابعة.</p>
+                    </div>
                   </>
                 ) : (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
@@ -611,6 +680,7 @@ export default function CheckoutModal({
               </div>
 
               {/* Notes */}
+              <div className={step === 2 ? '' : 'hidden'}>
               <CheckoutField id="checkout-notes" label="ملاحظات إضافية على الطلب أو التغليف" hint="اختياري" icon={<FileText className="w-3.5 h-3.5" />}>
                 <textarea
                   id="checkout-notes"
@@ -624,10 +694,11 @@ export default function CheckoutModal({
                   className={`${inputClass} resize-none`}
                 />
               </CheckoutField>
+              </div>
             </div>
 
             {/* Left Column: Order Summary & Coupon & Submit */}
-            <div className="lg:col-span-5 space-y-5 lg:sticky lg:top-4">
+            <div className={`${step === 1 ? 'w-full' : 'lg:col-span-5 lg:sticky lg:top-4'} space-y-5`}>
               <div className="bg-white rounded-3xl border border-[#F0D4D8] p-5 shadow-sm space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#F0D4D8]">
                   <h4 className="font-bold text-sm text-[#2D1215] m-0 flex items-center gap-2">
@@ -651,6 +722,9 @@ export default function CheckoutModal({
                       </div>
                       <div className="flex-1 min-w-0">
                         <h5 className="text-xs font-bold text-[#2D1215] truncate m-0">{item.name}</h5>
+                        {item.selectedVariant?.title && (
+                          <span className="block text-[10px] text-[#7A4A50] truncate mt-0.5">{item.selectedVariant.title}</span>
+                        )}
                         <p className="text-[11px] text-[#7A4A50] m-0 mt-0.5">
                           {formatPrice(item.price)} × {item.quantity}
                         </p>
@@ -663,7 +737,7 @@ export default function CheckoutModal({
                 </div>
 
                 {/* ── Coupon Code ── */}
-                <div className="pt-3 border-t border-[#F0D4D8]">
+                {step === 4 && <div className="pt-3 border-t border-[#F0D4D8]">
                   {couponCode && discountAmount && discountAmount > 0 ? (
                     <div className="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -744,7 +818,7 @@ export default function CheckoutModal({
                       )}
                     </div>
                   )}
-                </div>
+                </div>}
 
                 {/* Price Calculations */}
                 <div className="pt-3 border-t border-[#F0D4D8] space-y-2 text-xs">
@@ -806,37 +880,40 @@ export default function CheckoutModal({
                   )}
                 </div>
 
-                {/* Submit Action */}
+                {/* Step Navigation / Submit Action */}
                 <div className="pt-2">
-                  <button
-                    type="submit"
-                    disabled={saving || !ordersEnabled}
-                    className={`w-full py-4 rounded-2xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-white cursor-pointer active:scale-[0.99] ${!ordersEnabled
+                  <div className="flex gap-2">
+                    {step > 1 && (
+                      <button type="button" onClick={goBack} disabled={saving} className="px-4 py-3.5 rounded-2xl border border-[#F0D4D8] bg-white text-[#7A4A50] text-xs font-bold hover:bg-[#FFF0F3] disabled:opacity-60">
+                        السابق
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={saving || !ordersEnabled}
+                      className={`flex-1 py-4 rounded-2xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-white cursor-pointer active:scale-[0.99] ${!ordersEnabled
                         ? 'bg-stone-300 text-stone-500 cursor-not-allowed shadow-none'
                         : isWhatsApp
                           ? 'bg-emerald-600 hover:bg-emerald-700'
                           : 'bg-gradient-to-l from-[#C41E3A] to-[#A01729] hover:from-[#E8405A] hover:to-[#C41E3A]'
                       } disabled:opacity-60`}
-                  >
-                    {saving ? (
-                      <span className="flex items-center gap-2">
-                        <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        <span>جارٍ رفع الإشعار وتسجيل طلبك...</span>
-                      </span>
-                    ) : !ordersEnabled ? (
-                      <span>الطلبات متوقفة حالياً</span>
-                    ) : isWhatsApp ? (
-                      <>
-                        <MessageCircle className="w-5 h-5" />
-                        <span>إرسال الطلب عبر واتساب مباشرة</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>تأكيد الطلب وحفظه</span>
-                        <ArrowLeft className="w-4 h-4" />
-                      </>
-                    )}
-                  </button>
+                    >
+                      {saving ? (
+                        <span className="flex items-center gap-2">
+                          <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                          <span>جارٍ رفع الإشعار وتسجيل طلبك...</span>
+                        </span>
+                      ) : !ordersEnabled ? (
+                        <span>الطلبات متوقفة حالياً</span>
+                      ) : step < 4 ? (
+                        <><span>التالي</span><ArrowLeft className="w-4 h-4" /></>
+                      ) : isWhatsApp ? (
+                        <><MessageCircle className="w-5 h-5" /><span>إرسال الطلب عبر واتساب مباشرة</span></>
+                      ) : (
+                        <><span>تأكيد الطلب وحفظه</span><ArrowLeft className="w-4 h-4" /></>
+                      )}
+                    </button>
+                  </div>
 
                   <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#7A4A50] mt-3">
                     <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -844,11 +921,40 @@ export default function CheckoutModal({
                   </div>
                 </div>
               </div>
+
+              {step === 4 && (
+                <div className="bg-[#FFF8F5]/60 rounded-2xl border border-[#F0D4D8] p-4 sm:p-5 space-y-4">
+                  <div className="flex items-center gap-2 pb-2 border-b border-[#F0D4D8]">
+                    <ShieldCheck className="w-4 h-4 text-[#C41E3A]" />
+                    <h4 className="text-xs sm:text-sm font-bold text-[#2D1215] m-0">مراجعة بيانات الطلب</h4>
+                  </div>
+                  <div className="space-y-3 text-xs">
+                    <ReviewRow label="العميل" value={`${customer.trim() || '—'} · ${phone.trim() || '—'}`} />
+                    <ReviewRow label="الاستلام" value={fulfillmentMethod === 'pickup' ? `استلام من المعرض${pickupDate && pickupTime ? ` · ${pickupDate.replaceAll('-', '/')} — ${getPickupTimeRange(pickupTime)}` : ''}` : `${city || '—'}${address ? ` · ${address}` : ''}`} />
+                    <ReviewRow label="الدفع" value={selectedPaymentMethod?.label || '—'} />
+                    {paymentRefInput.trim() && <ReviewRow label="مرجع العملية" value={paymentRefInput.trim()} />}
+                    {receiptFile && <ReviewRow label="الإيصال" value="مرفق وجاهز للرفع مع الطلب" />}
+                  </div>
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] text-emerald-800 flex items-start gap-2">
+                    <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>راجع المعلومات أعلاه، ثم اضغط تأكيد الطلب لإرساله بأمان.</span>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </form>
       </div>
     </Modal>
+  )
+}
+
+function ReviewRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-start justify-between gap-4 rounded-xl bg-white border border-[#F0D4D8] px-3 py-2.5">
+      <span className="text-[#7A4A50] shrink-0">{label}</span>
+      <strong className="text-[#2D1215] text-left leading-relaxed max-w-[72%] break-words">{value}</strong>
+    </div>
   )
 }
 
