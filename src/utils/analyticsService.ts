@@ -133,8 +133,8 @@ export interface AnalyticsSummary {
   totalVisits: number
   uniqueVisitors: number
   activeNow: number
-  bounceRate: number
-  avgSessionDuration: string
+  bounceRate: number | null
+  avgSessionDuration: string | null
   peakHour: string
   bestDay: string
   timeline: { date: string; label: string; visits: number; uniqueVisitors: number }[]
@@ -253,7 +253,8 @@ export function calculateRealAnalytics(
     }
   }
 
-  // Unique visitors calculated from real events (group by device + OS + browser per day)
+  // Without a persisted visitor/session identifier, this is an estimate based
+  // on the available device/browser/city signature per day.
   const uniqueKeys = new Set<string>()
   visits.forEach(v => {
     const dayStr = v.timestamp.split('T')[0]
@@ -262,19 +263,20 @@ export function calculateRealAnalytics(
   const uniqueVisitors = Math.min(uniqueKeys.size, totalVisits)
 
   // Timeline
-  const timelineMap: Record<string, { visits: number; unique: number; label: string }> = {}
+  const timelineMap: Record<string, { visits: number; uniqueKeys: Set<string>; label: string }> = {}
 
   if (timeRange === 'today') {
     for (let h = 0; h <= 23; h++) {
       const label = `${h}:00`
-      timelineMap[label] = { visits: 0, unique: 0, label }
+      timelineMap[label] = { visits: 0, uniqueKeys: new Set<string>(), label }
     }
     visits.forEach(v => {
       const d = new Date(v.timestamp)
       const label = `${d.getHours()}:00`
       if (timelineMap[label]) {
         timelineMap[label].visits++
-        timelineMap[label].unique++
+        const dayStr = v.timestamp.split('T')[0]
+        timelineMap[label].uniqueKeys.add(`${dayStr}_${v.device}_${v.os}_${v.browser}_${v.city || ''}`)
       }
     })
   } else {
@@ -284,13 +286,13 @@ export function calculateRealAnalytics(
       d.setDate(d.getDate() - i)
       const key = d.toISOString().split('T')[0]
       const label = d.toLocaleDateString('ar-EG', { month: 'numeric', day: 'numeric' })
-      timelineMap[key] = { visits: 0, unique: 0, label }
+      timelineMap[key] = { visits: 0, uniqueKeys: new Set<string>(), label }
     }
     visits.forEach(v => {
       const key = v.timestamp.split('T')[0]
       if (timelineMap[key]) {
         timelineMap[key].visits++
-        timelineMap[key].unique++
+        timelineMap[key].uniqueKeys.add(`${key}_${v.device}_${v.os}_${v.browser}_${v.city || ''}`)
       }
     })
   }
@@ -299,7 +301,7 @@ export function calculateRealAnalytics(
     date,
     label: val.label,
     visits: val.visits,
-    uniqueVisitors: val.unique,
+    uniqueVisitors: val.uniqueKeys.size,
   }))
 
   // 24 Hour distribution from real data
@@ -472,8 +474,9 @@ export function calculateRealAnalytics(
     totalVisits,
     uniqueVisitors,
     activeNow: visits.filter(v => (now.getTime() - new Date(v.timestamp).getTime()) < 15 * 60 * 1000).length,
-    bounceRate: totalVisits > 0 ? 28.5 : 0,
-    avgSessionDuration: totalVisits > 0 ? '2:40 دقيقة' : '—',
+    // These metrics require session start/end events, which are not stored.
+    bounceRate: null,
+    avgSessionDuration: null,
     peakHour: peakHourStr,
     bestDay,
     timeline,

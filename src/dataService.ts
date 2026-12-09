@@ -874,7 +874,27 @@ export async function logStoreVisit(payload: {
 }
 
 export async function fetchStoreVisits(): Promise<any[]> {
-  return supabaseFetch<any>('visits', '?order=created_at.desc&limit=5000')
+  // Supabase REST projects commonly cap one response at 1000 rows, even when
+  // a larger `limit` is requested. Read the table in pages so analytics do not
+  // silently stop at exactly 1000 visits. This is client-side pagination only;
+  // it does not require any schema, policy, or database changes.
+  const pageSize = 1000
+  const visits: any[] = []
+  let offset = 0
+
+  while (true) {
+    const page = await supabaseFetch<any>(
+      'visits',
+      `?order=created_at.desc&limit=${pageSize}&offset=${offset}`,
+    )
+
+    visits.push(...page)
+
+    if (page.length < pageSize) break
+    offset += page.length
+  }
+
+  return visits
 }
 
 function normalizeReview(row: any): import('./types').CustomerReview {

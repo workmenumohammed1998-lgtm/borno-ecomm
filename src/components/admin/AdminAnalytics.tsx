@@ -215,7 +215,7 @@ export default function AdminAnalytics({ notify }: Props) {
               إحصائيات الزيارات الفعلية
             </h1>
             <p className="text-xs sm:text-sm text-[#7A4A50] m-0 mt-1 max-w-2xl leading-relaxed">
-              جميع القراءات مبنية 100% على حركة الزوار الحقيقية المتصلة بقاعدة البيانات بدون أي بيانات تجريبية (Mock Data).
+              إجمالي الزيارات والتوزيعات مبنية على السجلات الحقيقية. مؤشرات الزوار الفريدين تقديرية لعدم وجود معرف زائر محفوظ.
             </p>
           </div>
 
@@ -272,8 +272,8 @@ export default function AdminAnalytics({ notify }: Props) {
 
           <div className="flex items-center gap-2 text-xs text-[#7A4A50]">
             <Radio className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-            <span>الزيارات النشطة في آخر 15 دقيقة:</span>
-            <span className="font-mono font-bold text-emerald-400 text-sm">{data.activeNow} زائر</span>
+            <span>الزيارات المسجلة في آخر 15 دقيقة:</span>
+            <span className="font-mono font-bold text-emerald-400 text-sm">{data.activeNow} زيارة</span>
           </div>
         </div>
       </div>
@@ -335,7 +335,7 @@ export default function AdminAnalytics({ notify }: Props) {
         {/* 2. Unique Visitors */}
         <div className="bg-white rounded-2xl border border-[#F0D4D8] p-5 shadow-xs relative overflow-hidden group hover:border-[#C41E3A]/60 transition-all">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs text-[#7A4A50] font-medium">الزوار الفريدين</span>
+            <span className="text-xs text-[#7A4A50] font-medium">الزوار الفريدين (تقديري)</span>
             <div className="w-10 h-10 rounded-xl bg-[#C41E3A]/10 text-[#C41E3A] border border-[#2563EB]/20 flex items-center justify-center">
               <Users className="w-5 h-5" />
             </div>
@@ -351,7 +351,7 @@ export default function AdminAnalytics({ notify }: Props) {
               </span>
             )}
           </div>
-          <p className="text-[11px] text-[#B07080] mt-1.5 m-0">أجهزة ومستخدمين مختلفين فعلياً</p>
+          <p className="text-[11px] text-[#B07080] mt-1.5 m-0">تقدير حسب الجهاز والمتصفح واليوم</p>
           <div className="absolute -bottom-8 -left-8 w-24 h-24 bg-[#C41E3A]/5 rounded-full blur-xl group-hover:bg-[#C41E3A]/10 transition-all" />
         </div>
 
@@ -422,7 +422,7 @@ export default function AdminAnalytics({ notify }: Props) {
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${metricView === 'unique' ? 'bg-[#C41E3A] text-white' : 'text-[#7A4A50] hover:text-[#2D1215]'
                 }`}
             >
-              الزوار الفريدين ({data.uniqueVisitors})
+              الزوار الفريدين تقديرياً ({data.uniqueVisitors})
             </button>
           </div>
         </div>
@@ -505,7 +505,7 @@ export default function AdminAnalytics({ notify }: Props) {
                   <span className="font-mono font-bold text-white">{hoveredPoint.visits}</span>
                 </div>
                 <div>
-                  <span className="text-emerald-400 block text-[10px]">الزوار</span>
+                  <span className="text-emerald-400 block text-[10px]">الزوار تقديرياً</span>
                   <span className="font-mono font-bold text-white">{hoveredPoint.unique}</span>
                 </div>
               </div>
