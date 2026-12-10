@@ -2,7 +2,7 @@ import { memo, useMemo, useState } from 'react'
 import { Eye, Plus, Check, Heart, Layers, Sparkles } from 'lucide-react'
 import type { CartItem, Product } from '../../types'
 import { useCurrency } from '../../context/CurrencyContext'
-import { isProductOnSale, getEffectiveProductPrice } from '../../utils/commerce'
+import { getBestVariantSale, isProductOnSale, getEffectiveProductPrice } from '../../utils/commerce'
 import { getCategoryNameSizeClass } from '../../utils/catalog'
 import { PRODUCT_PLACEHOLDER } from '../../utils/placeholder'
 
@@ -29,9 +29,20 @@ function ProductCard({
   const [justAdded, setJustAdded] = useState(false)
   const { formatPrice } = useCurrency()
 
-  const onSale = isProductOnSale(product)
-  const effectivePrice = getEffectiveProductPrice(product)
   const hasVariants = Boolean(product.hasVariants && product.variants && product.variants.length > 0)
+  const variantSale = hasVariants ? getBestVariantSale(product.variants) : null
+  const baseProductSale = isProductOnSale({
+    salePrice: product.salePrice,
+    saleStartDate: product.saleStartDate,
+    saleEndDate: product.saleEndDate,
+  })
+  const onSale = baseProductSale || Boolean(variantSale)
+  const effectivePrice = baseProductSale
+    ? getEffectiveProductPrice(product)
+    : variantSale?.salePrice ?? getEffectiveProductPrice(product)
+  const originalPrice = baseProductSale
+    ? product.price
+    : variantSale?.price ?? product.price
 
   // Calculate actual total stock taking variants into account
   const totalStock = hasVariants
@@ -54,8 +65,8 @@ function ProductCard({
   }, [product.images])
   const isLogoFallback = !mainImage
 
-  const discountPercent = onSale && product.price > 0
-    ? Math.round(((product.price - effectivePrice) / product.price) * 100)
+  const discountPercent = onSale && originalPrice > 0
+    ? Math.round(((originalPrice - effectivePrice) / originalPrice) * 100)
     : 0
 
   function handleAdd(e: React.MouseEvent) {
@@ -98,7 +109,7 @@ function ProductCard({
         <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1.5 z-10">
           {onSale && discountPercent > 0 && (
             <span className="rounded-full bg-[#C41E3A] text-white text-[10px] font-black px-2.5 py-0.5 shadow-md">
-              خصم {discountPercent}%
+              {hasVariants ? `عرض يصل إلى ${discountPercent}%` : `خصم ${discountPercent}%`}
             </span>
           )}
           {product.badge && (
@@ -170,15 +181,21 @@ function ProductCard({
         <div className="mt-auto pt-2 flex items-center justify-between gap-2 border-t border-[#F8E8EB]">
           <div className="min-w-0">
             <div className="flex items-baseline gap-1.5 flex-wrap" dir="rtl">
+              {hasVariants && variantSale && (
+                <span className="text-[10px] sm:text-[11px] text-[#7A4A50] font-semibold">من</span>
+              )}
               <span className={`text-sm sm:text-base font-black ${onSale ? 'text-[#C41E3A]' : 'text-[#2D1215]'}`}>
                 {formatPrice(effectivePrice)}
               </span>
               {onSale && (
                 <span className="text-[10px] sm:text-[11px] text-[#B07080] line-through font-medium" dir="ltr">
-                  {formatPrice(product.price)}
+                  {formatPrice(originalPrice)}
                 </span>
               )}
             </div>
+            {hasVariants && variantSale && (
+              <span className="block text-[9px] text-[#B07080] mt-0.5">حسب اللون أو الحجم</span>
+            )}
           </div>
 
           <button

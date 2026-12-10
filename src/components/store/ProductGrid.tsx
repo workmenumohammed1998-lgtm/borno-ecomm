@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useRef, useState, useMemo } from 'react'
+import { useDeferredValue, useEffect, useRef, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, X, Sparkles, SlidersHorizontal, ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, PackageSearch, LayoutGrid, RefreshCw, WifiOff, Tag, CheckCircle2, Star, RotateCcw } from 'lucide-react'
 import type { CartItem, Product, Category, ProductVariant } from '../../types'
@@ -95,9 +95,6 @@ export default function ProductGrid({
   const [page, setPage] = useState(1)
   const [quickView, setQuickView] = useState<Product | null>(null)
   const sectionRef = useRef<HTMLElement>(null)
-  const catStripRef = useRef<HTMLDivElement>(null)
-  const catButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
-  const [stripScrollState, setStripScrollState] = useState({ canScrollLeft: false, canScrollRight: false })
 
   useEffect(() => {
     setSelectedCat(initialCategory)
@@ -242,55 +239,8 @@ export default function ProductGrid({
     if (page > totalPages) setPage(totalPages)
   }, [page, totalPages])
 
-  const updateStripScrollState = useCallback(() => {
-    const container = catStripRef.current
-    if (!container) return
-    const firstEl = container.firstElementChild as HTMLElement | null
-    const lastEl = container.lastElementChild as HTMLElement | null
-    if (!firstEl || !lastEl || container.scrollWidth <= container.clientWidth + 2) {
-      setStripScrollState({ canScrollLeft: false, canScrollRight: false })
-      return
-    }
-    const containerRect = container.getBoundingClientRect()
-    const firstRect = firstEl.getBoundingClientRect()
-    const lastRect = lastEl.getBoundingClientRect()
-    const maxRight = Math.max(firstRect.right, lastRect.right)
-    const minLeft = Math.min(firstRect.left, lastRect.left)
-    setStripScrollState({
-      canScrollRight: maxRight > containerRect.right + 6,
-      canScrollLeft: minLeft < containerRect.left - 6,
-    })
-  }, [])
-
   const showLoadingSkeleton = isLoading && products.length === 0
   const showLoadError = !showLoadingSkeleton && loadError && products.length === 0
-
-  useEffect(() => {
-    updateStripScrollState()
-    window.addEventListener('resize', updateStripScrollState, { passive: true })
-    return () => window.removeEventListener('resize', updateStripScrollState)
-  }, [updateStripScrollState, visibleCategories.length, showLoadingSkeleton])
-
-  function scrollCatStrip(direction: 'left' | 'right') {
-    const container = catStripRef.current
-    if (!container) return
-    const step = Math.min(320, Math.max(180, container.clientWidth * 0.65))
-    container.scrollBy({ left: direction === 'right' ? step : -step, behavior: 'smooth' })
-  }
-
-  // Smoothly center the selected category tab inside the horizontal tabs bar
-  useEffect(() => {
-    const container = catStripRef.current
-    const btn = catButtonRefs.current.get(selectedCat)
-    if (!container || !btn) return
-    if (container.scrollWidth <= container.clientWidth) return
-    const containerRect = container.getBoundingClientRect()
-    const btnRect = btn.getBoundingClientRect()
-    const delta = (btnRect.left + btnRect.width / 2) - (containerRect.left + containerRect.width / 2)
-    if (Math.abs(delta) > 2) {
-      container.scrollBy({ left: delta, behavior: 'smooth' })
-    }
-  }, [selectedCat, visibleCategories.length])
 
   function goToPage(nextPage: number) {
     const target = Math.min(Math.max(1, nextPage), totalPages)
@@ -328,69 +278,29 @@ export default function ProductGrid({
           )}
         </div>
 
-        {/* Standalone Circular Categories Strip — full-bleed edge-to-edge on mobile/tablet, edge-fade & arrows on desktop */}
-        <div className="mb-4 md:mb-6 -mx-4 xl:mx-0 relative group/strip">
-          {stripScrollState.canScrollRight && (
-            <>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none hidden md:block absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[#FFF8F5] via-[#FFF8F5]/80 to-transparent z-10"
-              />
-              <button
-                type="button"
-                onClick={() => scrollCatStrip('right')}
-                aria-label="تمرير الأقسام لليمين"
-                className="hidden md:flex items-center justify-center absolute right-1 top-[38%] -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/95 border border-[#F0D4D8] text-[#C41E3A] shadow-md hover:bg-[#C41E3A] hover:text-white hover:border-[#C41E3A] transition-all cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </>
-          )}
-
-          {stripScrollState.canScrollLeft && (
-            <>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none hidden md:block absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-[#FFF8F5] via-[#FFF8F5]/80 to-transparent z-10"
-              />
-              <button
-                type="button"
-                onClick={() => scrollCatStrip('left')}
-                aria-label="تمرير الأقسام لليسار"
-                className="hidden md:flex items-center justify-center absolute left-1 top-[38%] -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/95 border border-[#F0D4D8] text-[#C41E3A] shadow-md hover:bg-[#C41E3A] hover:text-white hover:border-[#C41E3A] transition-all cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-            </>
-          )}
-
+        {/* Responsive Circular Categories Grid — all tabs stay visible without horizontal scrolling */}
+        <div className="mb-4 md:mb-6 -mx-1 sm:mx-0">
           <div
-            ref={catStripRef}
-            onScroll={updateStripScrollState}
             role="tablist"
             aria-label="أقسام الهدايا"
-            className="flex items-start gap-2 sm:gap-3 overflow-x-auto no-scrollbar py-2.5 px-4 xl:px-1 scroll-smooth"
+            className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-x-0.5 gap-y-3 sm:gap-x-1.5 sm:gap-y-4 md:gap-x-2 md:gap-y-5 py-2.5 px-0.5 sm:px-1"
           >
             {/* "All" tab */}
             <button
-              ref={el => {
-                if (el) catButtonRefs.current.set('', el)
-                else catButtonRefs.current.delete('')
-              }}
               type="button"
               role="tab"
               aria-selected={!selectedCat}
               onClick={() => { setSelectedCat(''); setPage(1) }}
-              className="flex flex-col items-center gap-1.5 cursor-pointer group flex-shrink-0 active:scale-95 transition-transform"
+              className="flex min-w-0 flex-col items-center gap-1.5 cursor-pointer group active:scale-95 transition-transform"
             >
-              <div className={`w-16 h-16 sm:w-20 sm:h-20 md:w-22 md:h-22 rounded-full flex items-center justify-center transition-all border-2 ${
+              <div className={`w-[4.5rem] h-[4.5rem] sm:w-22 sm:h-22 md:w-24 md:h-24 rounded-full flex items-center justify-center transition-all border-2 ${
                 !selectedCat
                   ? 'border-[#C41E3A] bg-gradient-to-br from-[#C41E3A] to-[#8E1126] text-white ring-2 ring-[#C41E3A]/25 ring-offset-2 ring-offset-[#FFF8F5] shadow-md'
                   : 'border-[#F0D4D8] bg-gradient-to-br from-white to-[#FFF0F3] text-[#C41E3A] shadow-xs group-hover:border-[#C41E3A]/60 group-hover:from-[#FFF0F3] group-hover:to-[#FCE4EC]'
               }`}>
                 <LayoutGrid className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2]" />
               </div>
-              <span className={`text-xs sm:text-[13px] font-bold transition-colors leading-snug text-center w-[70px] sm:w-[84px] md:w-[92px] ${
+              <span className={`text-xs sm:text-[13px] font-bold transition-colors leading-snug text-center w-[76px] sm:w-[88px] md:w-[96px] ${
                 !selectedCat ? 'text-[#C41E3A]' : 'text-[#7A4A50] group-hover:text-[#2D1215]'
               }`}>
                 الكل
@@ -400,8 +310,8 @@ export default function ProductGrid({
             {/* Category tabs */}
             {showLoadingSkeleton && visibleCategories.length === 0 ? (
               Array.from({ length: 5 }).map((_, idx) => (
-                <div key={`cat-skel-${idx}`} className="flex flex-col items-center gap-1.5 flex-shrink-0">
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-22 md:h-22 rounded-full skeleton border border-[#F0D4D8]" />
+                <div key={`cat-skel-${idx}`} className="flex flex-col items-center gap-1.5 min-w-0">
+                  <div className="w-[4.5rem] h-[4.5rem] sm:w-22 sm:h-22 md:w-24 md:h-24 rounded-full skeleton border border-[#F0D4D8]" />
                   <div className="w-12 h-2.5 rounded-full skeleton" />
                 </div>
               ))
@@ -411,17 +321,13 @@ export default function ProductGrid({
                 return (
                   <button
                     key={cat.id}
-                    ref={el => {
-                      if (el) catButtonRefs.current.set(cat.id, el)
-                      else catButtonRefs.current.delete(cat.id)
-                    }}
                     type="button"
                     role="tab"
                     aria-selected={isSelected}
                     onClick={() => { setSelectedCat(cat.id); setPage(1) }}
-                    className="flex flex-col items-center gap-1.5 cursor-pointer group flex-shrink-0 active:scale-95 transition-transform"
+                    className="flex min-w-0 flex-col items-center gap-1.5 cursor-pointer group active:scale-95 transition-transform"
                   >
-                    <div className={`w-16 h-16 sm:w-20 sm:h-20 md:w-22 md:h-22 rounded-full overflow-hidden transition-all border-2 bg-white ${
+                    <div className={`w-[4.5rem] h-[4.5rem] sm:w-22 sm:h-22 md:w-24 md:h-24 rounded-full overflow-hidden transition-all border-2 bg-white ${
                       isSelected
                         ? 'border-[#C41E3A] ring-2 ring-[#C41E3A]/25 ring-offset-2 ring-offset-[#FFF8F5] shadow-md'
                         : 'border-[#F0D4D8] shadow-xs group-hover:border-[#C41E3A]/60'
@@ -444,7 +350,7 @@ export default function ProductGrid({
                         </div>
                       )}
                     </div>
-                    <span className={`${getCategoryNameSizeClass(cat.name, 'strip')} font-bold transition-colors leading-snug text-center w-[70px] sm:w-[84px] md:w-[92px] break-words ${
+                    <span className={`${getCategoryNameSizeClass(cat.name, 'strip')} font-bold transition-colors leading-snug text-center w-[76px] sm:w-[88px] md:w-[96px] break-words ${
                       isSelected ? 'text-[#C41E3A]' : 'text-[#7A4A50] group-hover:text-[#2D1215]'
                     }`}>
                       {cat.name}

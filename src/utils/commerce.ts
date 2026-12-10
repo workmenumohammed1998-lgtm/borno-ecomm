@@ -30,7 +30,13 @@ export function isProductOnSale(product: {
   salePrice?: number
   saleStartDate?: string
   saleEndDate?: string
+  variants?: Array<{ price: number; salePrice?: number }>
 }): boolean {
+  if (product.variants?.some(variant => {
+    const price = Number(variant.price)
+    const salePrice = Number(variant.salePrice)
+    return Number.isFinite(price) && price > 0 && Number.isFinite(salePrice) && salePrice > 0 && salePrice < price
+  })) return true
   if (!product.salePrice || product.salePrice <= 0) return false
   // A discount without dates is treated as inactive; the admin form enforces
   // the date pair so products cannot silently display different prices.
@@ -49,8 +55,35 @@ export function getEffectiveProductPrice(product: {
   salePrice?: number
   saleStartDate?: string
   saleEndDate?: string
+  variants?: Array<{ price: number; salePrice?: number }>
 }): number {
+  if (product.variants && product.variants.length > 0) {
+    const variantPrices = product.variants
+      .map(variant => {
+        const price = Number(variant.price)
+        const salePrice = Number(variant.salePrice)
+        return Number.isFinite(price) && price > 0
+          ? (Number.isFinite(salePrice) && salePrice > 0 && salePrice < price ? salePrice : price)
+          : null
+      })
+      .filter((price): price is number => price !== null)
+    if (variantPrices.length > 0) return Math.min(...variantPrices)
+  }
   return isProductOnSale(product) ? product.salePrice! : product.price
+}
+
+/** Select the most attractive active variant offer for compact catalog cards. */
+export function getBestVariantSale(variants?: Array<{ price: number; salePrice?: number }>) {
+  if (!variants?.length) return null
+  return variants
+    .map(variant => {
+      const price = Number(variant.price)
+      const salePrice = Number(variant.salePrice)
+      if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(salePrice) || salePrice <= 0 || salePrice >= price) return null
+      return { price, salePrice }
+    })
+    .filter((offer): offer is { price: number; salePrice: number } => offer !== null)
+    .sort((a, b) => a.salePrice - b.salePrice)[0] ?? null
 }
 
 /** Check whether a promotion is currently active (inclusive of endDate until end of day). */
