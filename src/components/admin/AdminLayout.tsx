@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { formatAdminDateTime } from '../../utils/adminDate'
 import {
   LayoutDashboard,
   BarChart3,
@@ -183,7 +184,7 @@ export default function AdminLayout({
   }, [])
 
   const now = currentTime
-  const currentDate = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()} ${now.toLocaleDateString('ar-PS', { weekday: 'long' })} ${now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}`
+  const currentDate = formatAdminDateTime(now)
 
   function isActive(to: string) {
     return to === '/admin' ? currentPath === '/admin' : currentPath.startsWith(to)

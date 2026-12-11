@@ -192,6 +192,7 @@ export default function CheckoutModal({
     remaining: remainingForFreeShipping,
   } = getFreeShippingStatus(total, settings.freeShippingThreshold, settings.freeShippingEnabled !== false)
   const ordersEnabled = settings.ordersEnabled !== false
+  const pickupEnabled = settings.pickupEnabled !== false
   const deliveryCities = settings.deliveryCities.length > 0 ? settings.deliveryCities.map(item => item.name) : ['غزة']
   const enabledPaymentMethods = settings.paymentMethods.filter(method => method.enabled)
   const selectedPaymentMethod = enabledPaymentMethods.find(method => method.id === paymentMethodId)
@@ -207,6 +208,14 @@ export default function CheckoutModal({
     selectedPaymentMethod &&
     selectedPaymentMethod.id !== 'cash_on_delivery'
   )
+
+  useEffect(() => {
+    if (!pickupEnabled && fulfillmentMethod === 'pickup') {
+      setFulfillmentMethod('delivery')
+      setPickupDate('')
+      setPickupTime('')
+    }
+  }, [pickupEnabled, fulfillmentMethod])
 
   useEffect(() => {
     const selectionIsAvailable = enabledPaymentMethods.some(method => method.id === paymentMethodId)
@@ -478,7 +487,7 @@ export default function CheckoutModal({
                     type="button"
                     role="radio"
                     aria-checked={fulfillmentMethod === 'pickup'}
-                    disabled={!ordersEnabled}
+                    disabled={!ordersEnabled || !pickupEnabled}
                     onClick={() => { setFulfillmentMethod('pickup'); setFormError('') }}
                     className={`flex flex-col items-center gap-2 py-3.5 px-3 rounded-2xl border transition-all cursor-pointer ${
                       fulfillmentMethod === 'pickup'
@@ -487,7 +496,7 @@ export default function CheckoutModal({
                     } disabled:opacity-60`}
                   >
                     <ShoppingBag className={`w-5 h-5 ${fulfillmentMethod === 'pickup' ? 'text-[#C41E3A]' : 'text-[#7A4A50]'}`} />
-                    <span className={`text-xs font-bold ${fulfillmentMethod === 'pickup' ? 'text-[#C41E3A]' : 'text-[#2D1215]'}`}>استلام من المعرض</span>
+                    <span className={`text-xs font-bold ${fulfillmentMethod === 'pickup' ? 'text-[#C41E3A]' : pickupEnabled ? 'text-[#2D1215]' : 'text-[#9A6870]'}`}>استلام من المعرض{!pickupEnabled ? ' (متوقف)' : ''}</span>
                   </button>
                 </div>
 

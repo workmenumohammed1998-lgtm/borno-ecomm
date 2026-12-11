@@ -426,6 +426,7 @@ export type SiteSettings = {
   deliveryFeeEnabled?: boolean
   deliveryFeeAddToInvoice?: boolean
   deliveryFeeOnCashOnDelivery?: boolean
+  pickupEnabled?: boolean
   paymentMethods: PaymentMethod[]
   ordersEnabled: boolean
   usdRate: number
@@ -458,6 +459,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   deliveryFeeEnabled: false,
   deliveryFeeAddToInvoice: true,
   deliveryFeeOnCashOnDelivery: true,
+  pickupEnabled: true,
   paymentMethods: [
     { id: 'jawwalpay', label: 'جوال باي (Jawwal Pay)', enabled: true, type: 'wallet', accountName: '', accountNumber: '', iban: '', branch: '', instructions: '', paymentLink: '', details: '' },
     { id: 'palpay', label: 'بال باي (PalPay)', enabled: true, type: 'wallet', accountName: '', accountNumber: '', iban: '', branch: '', instructions: '', paymentLink: '', details: '' },

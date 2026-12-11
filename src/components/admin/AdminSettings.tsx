@@ -1160,6 +1160,31 @@ export default function AdminSettings({
               </div>
             </div>
 
+            {/* Gallery Pickup Service */}
+            <div className={`p-4 sm:p-5 rounded-2xl border-2 transition-all ${draft.pickupEnabled !== false ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-[#FFF8F5]/60 border-[#F0D4D8]'}`}>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start sm:items-center gap-3.5">
+                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-xs ${draft.pickupEnabled !== false ? 'bg-emerald-600 text-white' : 'bg-[#FFF0F3] text-[#7A4A50]'}`}>
+                    <MapPin className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="text-sm font-bold text-[#2D1215] m-0">الاستلام من المعرض</h4>
+                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${draft.pickupEnabled !== false ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-[#FFF0F3] text-[#7A4A50]'}`}>
+                        {draft.pickupEnabled !== false ? 'مفعّل' : 'متوقف'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#7A4A50] m-0 mt-1 leading-relaxed">
+                      {draft.pickupEnabled !== false ? 'يمكن للزبون اختيار الاستلام من المعرض وتحديد الموعد المتوقع.' : 'سيظهر خيار الاستلام من المعرض للزبون كخيار معطّل ولن يمكن اختياره.'}
+                    </p>
+                  </div>
+                </div>
+                <button type="button" onClick={() => field('pickupEnabled', draft.pickupEnabled === false)} className={`relative inline-flex h-8 w-15 shrink-0 rounded-full border-2 border-transparent p-0.5 cursor-pointer self-end sm:self-center ${draft.pickupEnabled !== false ? 'bg-emerald-600' : 'bg-[#334155]'}`} role="switch" aria-checked={draft.pickupEnabled !== false} aria-label="تفعيل أو إيقاف الاستلام من المعرض">
+                  <span className={`inline-block h-6.5 w-6.5 rounded-full bg-white shadow-md ${draft.pickupEnabled !== false ? 'ms-auto' : 'me-auto'}`} />
+                </button>
+              </div>
+            </div>
+
             {/* Delivery Cities Management */}
             <div className="space-y-4 pt-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
