@@ -64,7 +64,7 @@ import { useCart } from './hooks/useCart'
 import { useFavorites } from './hooks/useFavorites'
 import { useToast } from './hooks/useToast'
 import { getPublicCategories } from './utils/catalog'
-import { getFreeShippingStatus, getEffectiveProductPrice } from './utils/commerce'
+import { getFreeShippingStatus, getEffectiveCartItemPrice } from './utils/commerce'
 import { getPickupTimeRange } from './utils/pickupTime'
 
 function createCheckoutOrderId(): string {
@@ -822,7 +822,7 @@ function AppContent() {
         paymentLink: selectedPaymentMethod.paymentLink,
       },
       items: cart.items.map(i => {
-        const itemPrice = getEffectiveProductPrice(i)
+        const itemPrice = getEffectiveCartItemPrice(i)
         const [baseProdId] = i.id.split('::')
         return {
           productId: baseProdId || i.id,
@@ -923,7 +923,7 @@ function AppContent() {
       if (settings.orderRouting === 'whatsapp' && settings.whatsappNumber) {
         const lines = orderItems
           .map(item => {
-            const effPrice = getEffectiveProductPrice(item)
+            const effPrice = getEffectiveCartItemPrice(item)
             return `- ${item.name} × ${item.quantity} (${effPrice * item.quantity} ₪)`
           })
           .join('\n')

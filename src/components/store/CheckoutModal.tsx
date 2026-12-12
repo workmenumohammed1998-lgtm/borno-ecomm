@@ -29,7 +29,7 @@ import SelectMenu from '../ui/SelectMenu'
 import CustomDatePicker from '../ui/CustomDatePicker'
 import { useCurrency } from '../../context/CurrencyContext'
 import { getPickupTimeRange, PICKUP_TIME_RANGES } from '../../utils/pickupTime'
-import { getFreeShippingStatus } from '../../utils/commerce'
+import { getFreeShippingStatus, getEffectiveCartItemPrice } from '../../utils/commerce'
 import { getDeliveryCityFee, isCashOnDelivery } from '../../utils/paymentUtils'
 import { uploadPaymentReceipt } from '../../dataService'
 
@@ -735,11 +735,11 @@ export default function CheckoutModal({
                           <span className="block text-[10px] text-[#7A4A50] truncate mt-0.5">{item.selectedVariant.title}</span>
                         )}
                         <p className="text-[11px] text-[#7A4A50] m-0 mt-0.5">
-                          {formatPrice(item.price)} × {item.quantity}
+                          {formatPrice(getEffectiveCartItemPrice(item))} × {item.quantity}
                         </p>
                       </div>
                       <div className="text-left font-bold text-xs text-[#C41E3A] shrink-0" dir="ltr">
-                        {formatPrice(item.price * item.quantity)}
+                        {formatPrice(getEffectiveCartItemPrice(item) * item.quantity)}
                       </div>
                     </div>
                   ))}

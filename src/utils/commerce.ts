@@ -72,6 +72,29 @@ export function getEffectiveProductPrice(product: {
   return isProductOnSale(product) ? product.salePrice! : product.price
 }
 
+/**
+ * Returns the effective price for an item already added to the cart.
+ * A cart item may contain all product variants, so the selected variant must
+ * take precedence over the catalog's "lowest variant price" calculation.
+ */
+export function getEffectiveCartItemPrice(item: {
+  price: number
+  salePrice?: number
+  selectedVariant?: { price: number; salePrice?: number }
+  variants?: Array<{ price: number; salePrice?: number }>
+  saleStartDate?: string
+  saleEndDate?: string
+}): number {
+  if (item.selectedVariant) {
+    const price = Number(item.selectedVariant.price)
+    const salePrice = Number(item.selectedVariant.salePrice)
+    return Number.isFinite(price) && price > 0
+      ? (Number.isFinite(salePrice) && salePrice > 0 && salePrice < price ? salePrice : price)
+      : Number(item.price) || 0
+  }
+  return getEffectiveProductPrice(item)
+}
+
 /** Select the most attractive active variant offer for compact catalog cards. */
 export function getBestVariantSale(variants?: Array<{ price: number; salePrice?: number }>) {
   if (!variants?.length) return null

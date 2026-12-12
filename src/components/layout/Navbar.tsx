@@ -20,7 +20,7 @@ import {
 import type { CartItem, Product, ProductVariant, SiteSettings } from '../../types'
 import ProductModal from '../store/ProductModal'
 import { useCurrency } from '../../context/CurrencyContext'
-import { getFreeShippingStatus, isProductOnSale, getEffectiveProductPrice } from '../../utils/commerce'
+import { getFreeShippingStatus, isProductOnSale, getEffectiveProductPrice, getEffectiveCartItemPrice } from '../../utils/commerce'
 import { resolveStoreName } from '../../utils/brand'
 import { PRODUCT_PLACEHOLDER } from '../../utils/placeholder'
 
@@ -595,7 +595,7 @@ export default function Navbar({
                         <div className="flex items-center justify-between mt-2 gap-2">
                           {(() => {
                             const onSale = isProductOnSale(item)
-                            const effectivePrice = getEffectiveProductPrice(item)
+                            const effectivePrice = getEffectiveCartItemPrice(item)
                             return (
                               <div className="flex items-baseline gap-1.5" dir="ltr">
                                 <span className={`text-sm font-black ${onSale ? 'text-[#C41E3A]' : 'text-[#2D1215]'}`}>
