@@ -106,10 +106,10 @@ function ProductCard({
         />
 
         {/* Badges */}
-        <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1.5 z-10">
+        <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1 sm:gap-1.5 z-10">
           {onSale && discountPercent > 0 && (
-            <span className="rounded-full bg-[#C41E3A] text-white text-[10px] font-black px-2.5 py-0.5 shadow-md">
-              {hasVariants ? `عرض يصل إلى ${discountPercent}%` : `خصم ${discountPercent}%`}
+            <span className={`rounded-full bg-[#C41E3A] text-white font-black shadow-md whitespace-nowrap ${hasVariants ? 'text-[8px] sm:text-[10px] px-2 sm:px-2.5 py-0.5' : 'text-[10px] px-2.5 py-0.5'}`}>
+              {hasVariants ? `وفر حتى ${discountPercent}%` : `خصم ${discountPercent}%`}
             </span>
           )}
           {product.badge && (

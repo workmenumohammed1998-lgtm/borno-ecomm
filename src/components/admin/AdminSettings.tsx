@@ -207,6 +207,7 @@ export default function AdminSettings({
     { id: 'payment-receipts', bucket: 'payment-receipts', prefix: '', label: 'صور إشعارات الدفع' },
     { id: 'payment-receipts-fallback', bucket: 'product-images', prefix: 'receipts/', label: 'إشعارات الدفع الاحتياطية' },
     { id: 'product-images', bucket: 'product-images', prefix: 'products/', label: 'صور المنتجات' },
+    { id: 'promotion-images', bucket: 'product-images', prefix: 'promotions/', label: 'صور العروض الترويجية' },
     { id: 'category-images', bucket: 'category-images', prefix: 'categories/', label: 'صور الأقسام' },
   ]
 
@@ -797,25 +798,15 @@ export default function AdminSettings({
         download(backup.excelBlob, backup.excelFileName)
       }
 
-      // Storage files must be removed through the Storage API, not SQL.
-      // SQL deletes metadata only and can leave orphaned physical objects.
-      let deletedStorageFiles = 0
-      const bucketsToClear = storageBuckets.length > 0 ? storageBuckets : DEFAULT_STORAGE_BUCKETS
-      for (const bucket of bucketsToClear) {
-        const files = await listStorageFiles(bucket.bucket, bucket.prefix)
-        if (files.length === 0) continue
-        const remaining = await deleteStorageFilesAndVerify(bucket.bucket, bucket.prefix, files)
-        if (remaining.length > 0) throw new Error(`تعذر حذف ${remaining.length} ملفًا من «${bucket.label}». تحقق من صلاحيات Storage.`)
-        deletedStorageFiles += files.length
-      }
-
+      // Storage is intentionally preserved during full store initialization.
+      // Files can only be removed explicitly from the Data & Storage page.
       await initializeStoreData()
       clearStoreCaches()
       setBackupProgress([])
       setRestorePreview(null)
       setInitializeConfirmOpen(false)
       setInitializePhrase('')
-      notify(`تم حفظ نسختي JSON وExcel${savedInitializeBackupToFolder ? ' داخل المجلد المختار' : ''} وحذف ${deletedStorageFiles.toLocaleString('ar-EG')} ملفًا ثم تمت تهيئة المتجر بنجاح.`, 'success')
+      notify(`تم حفظ نسختي JSON وExcel${savedInitializeBackupToFolder ? ' داخل المجلد المختار' : ''} ثم تمت تهيئة بيانات المتجر بنجاح. تم الحفاظ على جميع ملفات Storage والصور.`, 'success')
       window.setTimeout(() => window.location.reload(), 1200)
     } catch (err) {
       console.error('Store initialization error:', err)
@@ -2406,7 +2397,7 @@ export default function AdminSettings({
             </div>
             <div className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-2">
               <div className="flex items-start gap-2 text-xs font-bold text-rose-950"><AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />سيتم حذف الطلبات والفواتير والمنتجات والعملاء والمخزون والعروض والكوبونات والتقييمات وسجل التدقيق.</div>
-              <p className="text-xs text-rose-800 m-0 leading-relaxed">سيتم الحفاظ على المستخدمين/الموظفين وإعدادات المتجر.</p>
+              <p className="text-xs text-rose-800 m-0 leading-relaxed">سيتم الحفاظ على المستخدمين/الموظفين وإعدادات المتجر، كما لن يتم حذف أي صورة أو ملف من Storage. حذف الملفات متاح فقط من «مساحة البيانات والملفات».</p>
             </div>
             <label className="block mt-5 text-xs font-bold text-[#2D1215]">
               اكتب <span className="font-mono text-rose-700">تهيئة</span> للتأكيد النهائي
