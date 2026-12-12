@@ -79,6 +79,7 @@ import { notifyNewOrder, sendTelegramOrderAlert } from './utils/adminNotificatio
 
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
+import WhatsAppFloatingButton from './components/store/WhatsAppFloatingButton'
 import ToastContainer from './components/ui/Toast'
 import PWAInstallPrompt from './components/ui/PWAInstallPrompt'
 
@@ -251,6 +252,7 @@ function StoreLayout({ children, cartData, favoritesData, onAddToCart, onCheckou
         {children}
       </div>
       <Footer settings={settings} />
+      <WhatsAppFloatingButton settings={settings} />
     </div>
   )
 }
