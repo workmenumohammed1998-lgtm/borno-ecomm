@@ -28,7 +28,7 @@ export default function TrustFeatures({ freeShippingThreshold = 350, freeShippin
         ? threshold > 0
           ? `شحن وتوصيل مجاني للطلبات فوق ${formatPrice(threshold)} لكافة المناطق`
           : 'شحن وتوصيل مجاني لكافة الطلبات لجميع المناطق'
-        : 'توصيل سريع بعناية فائقة — يُحسب عند إتمام الطلب',
+        : 'توصيل سريع بعناية فائقة إلى باب بيتك في كافة المناطق',
     },
     {
       icon: Sparkles,

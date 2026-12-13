@@ -93,13 +93,14 @@ import AdminLayout from './components/admin/AdminLayout'
 import { recordPageVisit } from './utils/analyticsService'
 import { recordAuditLog } from './utils/staffService'
 import { hasPermission } from './utils/staffRoles'
-import type { StaffPermission } from './types'
+import type { StaffPermission, SelectedPackaging } from './types'
 
 const AdminOverview = lazy(() => import('./components/admin/AdminOverview'))
 const AdminAnalytics = lazy(() => import('./components/admin/AdminAnalytics'))
 const AdminProducts = lazy(() => import('./components/admin/AdminProducts'))
 const AdminInventory = lazy(() => import('./components/admin/AdminInventory'))
 const AdminCategories = lazy(() => import('./components/admin/AdminCategories'))
+const AdminPackaging = lazy(() => import('./components/admin/AdminPackaging'))
 const AdminOrders = lazy(() => import('./components/admin/AdminOrders'))
 const AdminInvoices = lazy(() => import('./components/admin/AdminInvoices'))
 const AdminWallets = lazy(() => import('./components/admin/AdminWallets'))
@@ -116,6 +117,7 @@ import OrderConfirmationModal from './components/store/OrderConfirmationModal'
 import OfflineBanner from './components/store/OfflineBanner'
 import type { CheckoutCurrencyDetails, CheckoutCustomerDetails } from './components/store/CheckoutModal'
 import { CurrencyProvider } from './context/CurrencyContext'
+import { PackagingProvider } from './context/PackagingContext'
 import {
   enqueueOfflineAction,
   isNetworkError,
@@ -228,7 +230,7 @@ function StoreLayout({ children, cartData, favoritesData, onAddToCart, onCheckou
   children: React.ReactNode
   cartData: ReturnType<typeof useCart>
   favoritesData: ReturnType<typeof useFavorites>
-  onAddToCart: (p: Product, quantity?: number, selectedVariant?: ProductVariant) => void
+  onAddToCart: (p: Product, quantity?: number, selectedVariant?: ProductVariant, selectedPackaging?: SelectedPackaging) => void
   onCheckout: () => void
   settings: SiteSettings
 }) {
@@ -740,9 +742,11 @@ function AppContent() {
 
 
   // ─── Cart & Checkout ──────────────────────────────────────────────────────────
-  function handleAddToCart(p: Product, quantity = 1, selectedVariant?: ProductVariant) {
-    cart.addItem(p, quantity, selectedVariant)
-    const label = selectedVariant ? `«${p.name} (${selectedVariant.title})»` : `«${p.name}»`
+  function handleAddToCart(p: Product, quantity = 1, selectedVariant?: ProductVariant, selectedPackaging?: SelectedPackaging) {
+    cart.addItem(p, quantity, selectedVariant, selectedPackaging)
+    const variantPart = selectedVariant ? ` (${selectedVariant.title})` : ''
+    const pkgPart = selectedPackaging ? ` + ${selectedPackaging.name}` : ''
+    const label = `«${p.name}${variantPart}${pkgPart}»`
     notify(quantity > 1 ? `تمت إضافة ${quantity} قطع من ${label} إلى السلة` : `تمت إضافة ${label} إلى السلة`)
   }
 
@@ -837,6 +841,13 @@ function AppContent() {
           variantTitle: i.selectedVariant?.title,
           variantSku: i.selectedVariant?.sku,
           optionsValues: i.selectedVariant?.optionsValues,
+          ...(i.selectedPackaging ? {
+            packagingId: i.selectedPackaging.id,
+            packagingName: i.selectedPackaging.name,
+            packagingVariant: i.selectedPackaging.variantName,
+            packagingPrice: i.selectedPackaging.price,
+            packagingColorHex: i.selectedPackaging.colorHex,
+          } : {}),
         }
       }),
       total: orderTotal,
@@ -927,7 +938,10 @@ function AppContent() {
         const lines = orderItems
           .map(item => {
             const effPrice = getEffectiveCartItemPrice(item)
-            return `- ${item.name} × ${item.quantity} (${effPrice * item.quantity} ₪)`
+            const pkg = item.selectedPackaging
+              ? ` [تغليف: ${item.selectedPackaging.name}${item.selectedPackaging.variantName ? ` — ${item.selectedPackaging.variantName}` : ''}]`
+              : ''
+            return `- ${item.name}${item.selectedVariant?.title ? ` (${item.selectedVariant.title})` : ''}${pkg} × ${item.quantity} (${effPrice * item.quantity} ₪)`
           })
           .join('\n')
         const message = [
@@ -935,6 +949,7 @@ function AppContent() {
           `رقم الطلب: #${orderId.slice(0, 8)}`,
           `الاسم: ${details.customer}`,
           `الجوال: ${details.phone}`,
+          ...(details.altPhone ? [`رقم بديل: ${details.altPhone}`] : []),
           ...(details.email ? [`البريد الإلكتروني: ${details.email}`] : []),
           ...(details.fulfillmentMethod === 'pickup'
             ? [`طريقة الاستلام: استلام من المعرض`, ...(details.pickupAt ? [`موعد الاستلام: ${details.pickupAt.split('T')[0]} — ${getPickupTimeRange(details.pickupAt.split('T')[1])}`] : [])]
@@ -1476,6 +1491,7 @@ function AppContent() {
 
   return (
     <CurrencyProvider settings={settings}>
+      <PackagingProvider options={settings.packagingOptions}>
         <ScrollManager />
         <ManifestSwitcher />
         <Suspense fallback={<RouteLoadingFallback />}>
@@ -1678,6 +1694,23 @@ function AppContent() {
               }
             />
             <Route
+              path="/admin/packaging"
+              element={
+                <AdminGuard user={adminUser} ready={authReady} permission="manage_products">
+                  <AdminLayout user={adminUser!} onLogout={handleAdminLogout} unseenOrdersCount={unseenOrdersCount}>
+                    <AdminPackaging
+                      settings={settings}
+                      onSaveSettings={async (patch) => {
+                        const updated = await patchSiteSettings(patch, settings)
+                        setSettings(updated)
+                      }}
+                      notify={notify}
+                    />
+                  </AdminLayout>
+                </AdminGuard>
+              }
+            />
+            <Route
               path="/admin/categories"
               element={
                 <AdminGuard user={adminUser} ready={authReady} permission="manage_categories">
@@ -1853,6 +1886,7 @@ function AppContent() {
             onClose={() => setOrderConfirmation(null)}
           />
         )}
+      </PackagingProvider>
     </CurrencyProvider>
   )
 }

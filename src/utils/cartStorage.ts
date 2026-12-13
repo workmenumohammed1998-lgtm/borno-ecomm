@@ -1,4 +1,7 @@
+import type { SelectedPackaging } from '../types'
+
 export type CartQuantityMap = Record<string, number>
+export type CartPackagingMap = Record<string, SelectedPackaging>
 
 const CART_STORAGE_KEY = 'al_huda_cart_v1'
 const CART_STORAGE_VERSION = 1
@@ -9,6 +12,7 @@ type StoredCart = {
   items: Array<{
     productId: string
     quantity: number
+    packaging?: SelectedPackaging
   }>
 }
 
@@ -21,28 +25,39 @@ export function normalizeCartQuantity(value: unknown): number {
   return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 1
 }
 
-export function readPersistedCart(): CartQuantityMap {
-  if (typeof window === 'undefined') return Object.create(null)
+export function readPersistedCartWithMeta(): {
+  quantities: CartQuantityMap
+  packaging: CartPackagingMap
+} {
+  const quantities: CartQuantityMap = Object.create(null)
+  const packaging: CartPackagingMap = Object.create(null)
+  if (typeof window === 'undefined') return { quantities, packaging }
 
   try {
     const rawValue = window.localStorage.getItem(CART_STORAGE_KEY)
-    if (!rawValue) return Object.create(null)
+    if (!rawValue) return { quantities, packaging }
 
     const stored = JSON.parse(rawValue) as Partial<StoredCart>
-    if (stored.version !== CART_STORAGE_VERSION || !Array.isArray(stored.items)) return Object.create(null)
+    if (stored.version !== CART_STORAGE_VERSION || !Array.isArray(stored.items)) return { quantities, packaging }
 
-    const quantities: CartQuantityMap = Object.create(null)
     for (const item of stored.items.slice(0, MAX_STORED_PRODUCTS)) {
       if (!item || !isValidProductId(item.productId)) continue
       quantities[item.productId] = normalizeCartQuantity(item.quantity)
+      if (item.packaging && typeof item.packaging === 'object' && item.packaging.name) {
+        packaging[item.productId] = item.packaging
+      }
     }
-    return quantities
+    return { quantities, packaging }
   } catch {
-    return Object.create(null)
+    return { quantities, packaging }
   }
 }
 
-export function writePersistedCart(quantities: CartQuantityMap): void {
+export function readPersistedCart(): CartQuantityMap {
+  return readPersistedCartWithMeta().quantities
+}
+
+export function writePersistedCart(quantities: CartQuantityMap, packaging: CartPackagingMap = Object.create(null)): void {
   if (typeof window === 'undefined') return
 
   const items = Object.entries(quantities)
@@ -50,6 +65,7 @@ export function writePersistedCart(quantities: CartQuantityMap): void {
     .map(([productId, quantity]) => ({
       productId,
       quantity: normalizeCartQuantity(quantity),
+      ...(packaging[productId] ? { packaging: packaging[productId] } : {}),
     }))
 
   try {

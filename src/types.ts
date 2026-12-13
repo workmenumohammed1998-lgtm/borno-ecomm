@@ -273,6 +273,31 @@ export type PaymentMethod = PaymentMethodDetails & {
   details: string
 }
 
+export type PackagingVariant = {
+  id: string
+  name: string
+  colorHex?: string
+}
+
+export type PackagingOption = {
+  id: string
+  name: string
+  description?: string
+  price: number
+  isEnabled: boolean
+  order: number
+  variants: PackagingVariant[]
+}
+
+export type SelectedPackaging = {
+  id: string
+  name: string
+  price: number
+  variantId?: string
+  variantName?: string
+  colorHex?: string
+}
+
 export type OrderItem = {
   productId: string
   productName: string
@@ -283,6 +308,11 @@ export type OrderItem = {
   variantTitle?: string
   variantSku?: string
   optionsValues?: Record<string, string>
+  packagingId?: string
+  packagingName?: string
+  packagingVariant?: string
+  packagingPrice?: number
+  packagingColorHex?: string
 }
 
 export type Order = {
@@ -393,6 +423,7 @@ export type InvoiceDraft = Omit<Invoice, 'id'>
 export type CartItem = Product & {
   quantity: number
   selectedVariant?: ProductVariant
+  selectedPackaging?: SelectedPackaging
   cartKey?: string
 }
 
@@ -413,6 +444,26 @@ export type SocialLinks = {
   facebook: string
   tiktok: string
 }
+
+export type BusinessDayKey = 'sat' | 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri'
+
+export type BusinessDayHours = {
+  dayKey: BusinessDayKey
+  label: string
+  isOpen: boolean
+  openTime: string
+  closeTime: string
+}
+
+export const DEFAULT_BUSINESS_HOURS: BusinessDayHours[] = [
+  { dayKey: 'sat', label: 'السبت', isOpen: true, openTime: '09:00', closeTime: '21:00' },
+  { dayKey: 'sun', label: 'الأحد', isOpen: true, openTime: '09:00', closeTime: '21:00' },
+  { dayKey: 'mon', label: 'الإثنين', isOpen: true, openTime: '09:00', closeTime: '21:00' },
+  { dayKey: 'tue', label: 'الثلاثاء', isOpen: true, openTime: '09:00', closeTime: '21:00' },
+  { dayKey: 'wed', label: 'الأربعاء', isOpen: true, openTime: '09:00', closeTime: '21:00' },
+  { dayKey: 'thu', label: 'الخميس', isOpen: true, openTime: '09:00', closeTime: '21:00' },
+  { dayKey: 'fri', label: 'الجمعة', isOpen: false, openTime: '14:00', closeTime: '21:00' },
+]
 
 export type SiteSettings = {
   storeName: string
@@ -442,6 +493,10 @@ export type SiteSettings = {
   telegramBotToken?: string
   telegramChatId?: string
   telegramNotificationsEnabled?: boolean
+  /** Dynamic gift packaging options managed from the admin panel (no stock tracking). */
+  packagingOptions?: PackagingOption[]
+  /** Daily store opening/closing schedule shown to customers. */
+  businessHours?: BusinessDayHours[]
   adminAlertPhone?: string
 }
 
@@ -472,6 +527,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   usdRate: 3.65,
   eurRate: 3.95,
   productOrder: [],
+  packagingOptions: [],
+  businessHours: DEFAULT_BUSINESS_HOURS,
   telegramBotToken: '',
   telegramChatId: '',
   telegramNotificationsEnabled: false,

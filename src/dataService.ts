@@ -2,6 +2,7 @@ import { MOCK_CATEGORIES, MOCK_PRODUCTS } from './data'
 import { DEFAULT_SITE_SETTINGS, type SiteSettings } from './types'
 import { resolveStoreName } from './utils/brand'
 import { sanitizePaymentMethods, sanitizeDeliveryCities, isCorruptedEncoding } from './utils/paymentUtils'
+import { sanitizeBusinessHours } from './utils/businessHours'
 import { isNetworkError } from './utils/offlineSync'
 import { clearSupabaseSession, deleteStorageUrls, supabaseFetch, supabaseFetchCached, supabaseRequest, supabaseRpc, supabaseSignIn, uploadToSupabaseStorage } from './supabase'
 import { optimizeImageUpload } from './utils/imageOptimization'
@@ -125,12 +126,38 @@ export async function uploadPaymentReceipt(file: File) {
     return await uploadToSupabaseStorage(file, 'product-images', 'receipts')
   }
 }
+function sanitizePackagingOptions(raw: unknown): SiteSettings['packagingOptions'] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((entry): entry is Record<string, any> => Boolean(entry && typeof entry === 'object' && String(entry.name || '').trim()))
+    .map((entry, idx) => ({
+      id: String(entry.id || `pkg-${idx + 1}`),
+      name: String(entry.name).trim(),
+      description: entry.description ? String(entry.description).trim() : undefined,
+      price: Math.max(0, Number(entry.price) || 0),
+      isEnabled: entry.isEnabled !== false,
+      order: typeof entry.order === 'number' && Number.isFinite(entry.order) ? entry.order : idx + 1,
+      variants: Array.isArray(entry.variants)
+        ? entry.variants
+            .filter((v: any) => v && typeof v === 'object' && String(v.name || '').trim())
+            .map((v: any, vIdx: number) => ({
+              id: String(v.id || `pv-${vIdx + 1}`),
+              name: String(v.name).trim(),
+              colorHex: v.colorHex ? String(v.colorHex).trim() : undefined,
+            }))
+        : [],
+    }))
+    .sort((a, b) => a.order - b.order)
+}
+
 function normalizeSiteSettings(rawData: any, fallback: SiteSettings = settings): SiteSettings {
   const merged = rawData ? { ...fallback, ...rawData } : { ...fallback }
   merged.storeName = resolveStoreName(merged.storeName)
   if (isCorruptedEncoding(merged.address)) merged.address = DEFAULT_SITE_SETTINGS.address
   merged.paymentMethods = sanitizePaymentMethods(merged.paymentMethods)
   merged.deliveryCities = sanitizeDeliveryCities(merged.deliveryCities)
+  merged.packagingOptions = sanitizePackagingOptions(merged.packagingOptions)
+  merged.businessHours = sanitizeBusinessHours(merged.businessHours)
   return merged
 }
 

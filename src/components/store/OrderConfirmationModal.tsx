@@ -7,6 +7,7 @@ import type { Order } from '../../types'
 import { PRODUCT_PLACEHOLDER } from '../../utils/placeholder'
 import { getPickupTimeRange } from '../../utils/pickupTime'
 import { formatOrderItemName } from '../../utils/orderItemDisplay'
+import { formatPackagingWithBreakdown } from '../../context/PackagingContext'
 
 interface Props {
   orderId: string
@@ -226,6 +227,16 @@ export default function OrderConfirmationModal({
                         {item.variantTitle && !formatOrderItemName(item.productName, item.variantTitle).endsWith(`(${item.variantTitle})`) && (
                           <span className="text-[10px] text-[#7A4A50] bg-[#FFF8F5] px-1.5 py-0.5 rounded border border-[#F0D4D8]/60 inline-block mt-0.5">
                             {item.variantTitle}
+                          </span>
+                        )}
+                        {item.packagingName && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#C41E3A] bg-[#FFF0F3] border border-[#F0D4D8] rounded-md px-1.5 py-0.5 mt-1 max-w-full">
+                            {item.packagingColorHex && (
+                              <span className="w-2 h-2 rounded-full border border-black/15 shrink-0" style={{ backgroundColor: item.packagingColorHex }} />
+                            )}
+                            <span className="truncate">
+                              تغليف: {formatPackagingWithBreakdown(item)}
+                            </span>
                           </span>
                         )}
                         <p className="text-[11px] text-[#7A4A50] m-0 mt-0.5">

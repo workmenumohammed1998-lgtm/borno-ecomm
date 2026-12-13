@@ -18,6 +18,7 @@ import PaymentReceiptModal from './PaymentReceiptModal'
 import CustomDateRangeFilter, { type DateRangeValue, isDateWithinFilter } from '../ui/CustomDateRangeFilter'
 import { exportOrdersToExcel } from '../../utils/orderExport'
 import { isOrderPaid } from '../../utils/commerce'
+import { formatPackagingWithBreakdown } from '../../context/PackagingContext'
 import { getPickupTimeRange } from '../../utils/pickupTime'
 import { printThermalOrder } from '../../utils/invoice'
 import { formatOrderItemName } from '../../utils/orderItemDisplay'
@@ -121,7 +122,11 @@ function formatOrderDateTimeParts(value: string) {
 
 function formatOrderItems(order: Order) {
   return order.items
-    .map(i => `${formatOrderItemName(i.productName, i.variantTitle)} × ${i.quantity ?? 1}`)
+    .map(i => {
+      const base = formatOrderItemName(i.productName, i.variantTitle)
+      const pkg = formatPackagingWithBreakdown(i)
+      return `${base}${pkg ? ` [تغليف: ${pkg}]` : ''} × ${i.quantity ?? 1}`
+    })
     .join('، ') || '—'
 }
 
@@ -250,7 +255,14 @@ function OrderCostBreakdown({ order }: { order: Order }) {
         const qty = item.quantity ?? 1
         return (
           <div key={`${item.productId}-${idx}`} className="flex items-start justify-between gap-3 text-[#7A4A50]">
-            <span className="leading-relaxed">{formatOrderItemName(item.productName, item.variantTitle)} × {qty}</span>
+            <span className="leading-relaxed">
+              {formatOrderItemName(item.productName, item.variantTitle)} × {qty}
+              {item.packagingName && (
+                <span className="block text-[10px] font-semibold text-[#C41E3A]">
+                  التغليف: {formatPackagingWithBreakdown(item)}
+                </span>
+              )}
+            </span>
             <span className="font-semibold text-[#2D1215] whitespace-nowrap shrink-0" dir="ltr">{formatIls((Number(item.price) || 0) * qty)}</span>
           </div>
         )
@@ -774,6 +786,14 @@ function OrderDrawer({
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-bold text-[#2D1215] truncate m-0">{item.productName}</p>
                       {item.variantTitle && <p className="text-[10px] text-[#7A4A50] truncate m-0 mt-0.5">{item.variantTitle}</p>}
+                      {item.packagingName && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#C41E3A] bg-[#FFF0F3] border border-[#F0D4D8] rounded-md px-1.5 py-0.5 mt-1 max-w-full">
+                          {item.packagingColorHex && (
+                            <span className="w-2 h-2 rounded-full border border-black/15 shrink-0" style={{ backgroundColor: item.packagingColorHex }} />
+                          )}
+                          <span className="truncate">تغليف: {formatPackagingWithBreakdown(item)}</span>
+                        </span>
+                      )}
                       <p className="text-[11px] text-[#7A4A50] m-0 mt-1">الكمية: {item.quantity ?? 1}</p>
                     </div>
                     <span className="text-xs font-black text-[#C41E3A] whitespace-nowrap">{formatIls((Number(item.price) || 0) * (item.quantity ?? 1))}</span>
@@ -1328,7 +1348,11 @@ function OrderInvoiceModal({ order, existingInvoice, invoices, products, setting
         ...order.items.map((item, idx) => ({
           id: `${order.id}-${idx}`,
           ...(item.productId ? { productId: item.productId } : {}),
-          name: item.productName, price: Number(item.price) || 0, quantity: item.quantity ?? 1, discount: 0,
+          name: [
+            formatOrderItemName(item.productName, item.variantTitle),
+            item.packagingName ? `تغليف: ${formatPackagingWithBreakdown(item)}` : '',
+          ].filter(Boolean).join(' — '),
+          price: Number(item.price) || 0, quantity: item.quantity ?? 1, discount: 0,
         })),
         ...(order.shippingFeeIncluded !== false && (order.shippingFee || 0) > 0
           ? [{ id: `${order.id}-shipping`, name: 'رسوم التوصيل', price: Number(order.shippingFee), quantity: 1, discount: 0 }]

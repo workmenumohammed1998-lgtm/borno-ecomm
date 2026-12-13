@@ -22,6 +22,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import type { Order, OrderStatus, SiteSettings } from '../types'
+import { formatPackagingWithBreakdown } from '../context/PackagingContext'
 import { fetchOrderForTracking } from '../dataService'
 import { getRecentOrders, saveRecentOrder, type RecentOrderRef } from '../utils/recentOrders'
 import { BRAND } from '../utils/brand'
@@ -625,6 +626,16 @@ export default function TrackOrderPage({ settings }: Props) {
                         {item.variantTitle && !formatOrderItemName(item.productName, item.variantTitle).endsWith(`(${item.variantTitle})`) && (
                           <span className="inline-block text-[11px] font-semibold text-[#7A4A50] bg-[#FFF8F5] px-2 py-0.5 rounded-lg border border-[#F0D4D8] mt-1">
                             {item.variantTitle}
+                          </span>
+                        )}
+                        {item.packagingName && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C41E3A] bg-[#FFF0F3] border border-[#F0D4D8] rounded-lg px-2 py-0.5 mt-1 max-w-full">
+                            {item.packagingColorHex && (
+                              <span className="w-2 h-2 rounded-full border border-black/15 shrink-0" style={{ backgroundColor: item.packagingColorHex }} />
+                            )}
+                            <span className="truncate">
+                              تغليف: {formatPackagingWithBreakdown(item)}
+                            </span>
                           </span>
                         )}
                         <p className="text-xs text-[#7A4A50] m-0 mt-1">

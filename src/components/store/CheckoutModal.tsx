@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type ChangeEvent } from 'react'
 import {
   User,
   Phone,
@@ -22,6 +22,7 @@ import {
   Upload,
   Trash2,
   Receipt,
+  Clock,
 } from 'lucide-react'
 import type { CartItem, CurrencyCode, PaymentMethod, PaymentMethodId, SiteSettings } from '../../types'
 import Modal from '../ui/Modal'
@@ -29,7 +30,9 @@ import SelectMenu from '../ui/SelectMenu'
 import CustomDatePicker from '../ui/CustomDatePicker'
 import { useCurrency } from '../../context/CurrencyContext'
 import { getPickupTimeRange, PICKUP_TIME_RANGES } from '../../utils/pickupTime'
+import { formatDayHoursRange, getDayHoursForDate } from '../../utils/businessHours'
 import { getFreeShippingStatus, getEffectiveCartItemPrice } from '../../utils/commerce'
+import { getUnitPriceBreakdown } from '../../context/PackagingContext'
 import { getDeliveryCityFee, isCashOnDelivery } from '../../utils/paymentUtils'
 import { uploadPaymentReceipt } from '../../dataService'
 
@@ -188,7 +191,19 @@ export default function CheckoutModal({
   const [couponLoading, setCouponLoading] = useState(false)
   const [couponError, setCouponError] = useState('')
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
+  const scrollBodyRef = useRef<HTMLFormElement>(null)
   const { currency, currentRate, convertPrice, formatPrice } = useCurrency()
+
+  useEffect(() => {
+    const bodyEl = scrollBodyRef.current
+    if (bodyEl) {
+      bodyEl.scrollTo({ top: 0, behavior: 'auto' })
+      const dialogEl = bodyEl.closest('[role="dialog"]')
+      if (dialogEl instanceof HTMLElement) {
+        dialogEl.scrollTo({ top: 0, behavior: 'auto' })
+      }
+    }
+  }, [step])
 
   const isWhatsApp = settings.orderRouting === 'whatsapp'
   const {
@@ -350,8 +365,8 @@ export default function CheckoutModal({
   }
 
   return (
-    <Modal onClose={handleClose} size="xl" className="rounded-3xl overflow-hidden p-0 border border-[#F0D4D8]">
-      <div className="bg-white flex flex-col min-h-0">
+    <Modal onClose={handleClose} size="xl" structured showDefaultClose={false} className="rounded-3xl p-0 border border-[#F0D4D8]">
+      <div className="bg-white flex flex-col flex-1 min-h-0">
         {/* Header */}
         <div className="bg-gradient-to-l from-[#FFF0F3] to-[#FFF8F5] px-5 py-4 sm:px-7 sm:py-5 border-b border-[#F0D4D8] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
@@ -408,7 +423,7 @@ export default function CheckoutModal({
         )}
 
         {/* Form Body - Grid on Tablet/Desktop, Stack on Mobile */}
-        <form onSubmit={submit} noValidate className="p-4 sm:p-6 lg:p-7">
+        <form ref={scrollBodyRef} onSubmit={submit} noValidate className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-7">
           {formError && (
             <div role="alert" className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs font-bold text-red-700 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
@@ -571,11 +586,22 @@ export default function CheckoutModal({
                 )}
 
                 {/* Pickup fields */}
-                {fulfillmentMethod === 'pickup' && (
+                {fulfillmentMethod === 'pickup' && (() => {
+                  const targetDate = pickupDate ? new Date(`${pickupDate}T12:00:00`) : new Date()
+                  const daySchedule = getDayHoursForDate(settings.businessHours, targetDate)
+                  return (
                   <div className="space-y-3">
-                    <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-800 flex items-start gap-2">
-                      <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                      <span>يرجى تحديد الموعد المتوقع للحضور واستلام طلبك من داخل المعرض. سنتواصل معك للتأكيد.</span>
+                    <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-800 space-y-1">
+                      <div className="flex items-start gap-2">
+                        <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <span>يرجى تحديد الموعد المتوقع للحضور واستلام طلبك من داخل المعرض. سنتواصل معك للتأكيد.</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 pr-6 text-[11px] font-bold text-amber-900">
+                        <Clock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                        <span>
+                          ساعات دوام {daySchedule.label}: {formatDayHoursRange(daySchedule)}
+                        </span>
+                      </div>
                     </div>
                     <CheckoutField id="checkout-pickup-at" label="الموعد المتوقع للحضور" required icon={<MapPin className="w-3.5 h-3.5" />}>
                       <div id="checkout-pickup-at" className="space-y-3" dir="rtl">
@@ -602,7 +628,8 @@ export default function CheckoutModal({
                       </div>
                     </CheckoutField>
                   </div>
-                )}
+                  )
+                })()}
               </div>
 
               {/* Section 3: Payment Method */}
@@ -759,6 +786,22 @@ export default function CheckoutModal({
                         {item.selectedVariant?.title && (
                           <span className="block text-[10px] text-[#7A4A50] truncate mt-0.5">{item.selectedVariant.title}</span>
                         )}
+                        {item.selectedPackaging?.name && (() => {
+                          const eff = getEffectiveCartItemPrice(item)
+                          const { basePrice, packagingPrice, hasPackagingCost } = getUnitPriceBreakdown(eff, item.selectedPackaging.price)
+                          return (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#C41E3A] bg-[#FFF0F3] border border-[#F0D4D8] rounded-md px-1.5 py-0.5 mt-1 max-w-full">
+                              {item.selectedPackaging.colorHex && (
+                                <span className="w-2 h-2 rounded-full border border-black/15 shrink-0" style={{ backgroundColor: item.selectedPackaging.colorHex }} />
+                              )}
+                              <span className="truncate">
+                                تغليف: {item.selectedPackaging.name}
+                                {item.selectedPackaging.variantName ? ` — ${item.selectedPackaging.variantName}` : ''}
+                                {hasPackagingCost ? ` (صنف ${formatPrice(basePrice)} + تغليف ${formatPrice(packagingPrice)})` : ''}
+                              </span>
+                            </span>
+                          )
+                        })()}
                         <p className="text-[11px] text-[#7A4A50] m-0 mt-0.5">
                           {formatPrice(getEffectiveCartItemPrice(item))} × {item.quantity}
                         </p>
@@ -873,17 +916,23 @@ export default function CheckoutModal({
                       <Truck className="w-3.5 h-3.5 text-[#C41E3A]" />
                       <span>رسوم التوصيل</span>
                     </span>
-                    {isFreeShipping ? (
+                    {fulfillmentMethod === 'pickup' ? (
+                      <span className="text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full text-[10px]">
+                        مجاني (استلام من المعرض)
+                      </span>
+                    ) : isFreeShipping ? (
                       <span className="text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full text-[10px]">
                         توصيل مجاني 🎉
                       </span>
                     ) : (
-                      <span className="text-[#7A4A50] font-medium text-[11px]">
+                      <span className="text-[#7A4A50] font-medium text-[11px] text-left">
                         {deliveryFee > 0
-                          ? `+ ${formatPrice(deliveryFee)}`
+                          ? (settings.deliveryFeeAddToInvoice !== false
+                              ? `+ ${formatPrice(deliveryFee)}`
+                              : `${formatPrice(deliveryFee)} (عند الاستلام)`)
                           : freeShippingEnabled && remainingForFreeShipping > 0
-                            ? `عادي (متبقي ${formatPrice(remainingForFreeShipping)} للمجاني)`
-                            : 'يُحسب عند التأكيد'}
+                            ? `غير مشمول (متبقي ${formatPrice(remainingForFreeShipping)} للمجاني)`
+                            : 'غير مشمول في الفاتورة (عند الاستلام)'}
                       </span>
                     )}
                   </div>
@@ -913,6 +962,30 @@ export default function CheckoutModal({
                     </p>
                   )}
                 </div>
+
+                {step === 4 && (
+                  <div className="bg-[#FFF8F5]/60 rounded-2xl border border-[#F0D4D8] p-4 space-y-3">
+                    <div className="flex items-center gap-2 pb-2 border-b border-[#F0D4D8]">
+                      <ShieldCheck className="w-4 h-4 text-[#C41E3A]" />
+                      <h4 className="text-xs sm:text-sm font-bold text-[#2D1215] m-0">مراجعة بيانات الطلب</h4>
+                    </div>
+                    <div className="space-y-2.5 text-xs">
+                      <ReviewRow label="العميل" value={`${customer.trim() || '—'} · ${phone.trim() || '—'}${altPhone.trim() ? ` (بديل: ${altPhone.trim()})` : ''}`} />
+                      <ReviewRow label="الاستلام" value={fulfillmentMethod === 'pickup' ? `استلام من المعرض${pickupDate && pickupTime ? ` · ${pickupDate.replaceAll('-', '/')} — ${getPickupTimeRange(pickupTime)}` : ''}` : `${city || '—'}${address ? ` · ${address}` : ''}`} />
+                      <ReviewRow label="الدفع" value={selectedPaymentMethod?.label || '—'} />
+                      {paymentRefInput.trim() && <ReviewRow label="مرجع العملية" value={paymentRefInput.trim()} />}
+                      {receiptFile && <ReviewRow label="الإيصال" value="مرفق وجاهز للرفع مع الطلب" />}
+                    </div>
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-900 flex items-start gap-2 font-semibold">
+                      <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>سيتم التواصل معك خلال 24 ساعة لتأكيد طلبك وتفاصيل التوصيل أو الاستلام.</span>
+                    </div>
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] text-emerald-800 flex items-start gap-2">
+                      <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>راجع المعلومات أعلاه، ثم اضغط تأكيد الطلب لإرساله بأمان.</span>
+                    </div>
+                  </div>
+                )}
 
                 {/* Step Navigation / Submit Action */}
                 <div className="pt-2">
@@ -955,26 +1028,6 @@ export default function CheckoutModal({
                   </div>
                 </div>
               </div>
-
-              {step === 4 && (
-                <div className="bg-[#FFF8F5]/60 rounded-2xl border border-[#F0D4D8] p-4 sm:p-5 space-y-4">
-                  <div className="flex items-center gap-2 pb-2 border-b border-[#F0D4D8]">
-                    <ShieldCheck className="w-4 h-4 text-[#C41E3A]" />
-                    <h4 className="text-xs sm:text-sm font-bold text-[#2D1215] m-0">مراجعة بيانات الطلب</h4>
-                  </div>
-                  <div className="space-y-3 text-xs">
-                    <ReviewRow label="العميل" value={`${customer.trim() || '—'} · ${phone.trim() || '—'}${altPhone.trim() ? ` (بديل: ${altPhone.trim()})` : ''}`} />
-                    <ReviewRow label="الاستلام" value={fulfillmentMethod === 'pickup' ? `استلام من المعرض${pickupDate && pickupTime ? ` · ${pickupDate.replaceAll('-', '/')} — ${getPickupTimeRange(pickupTime)}` : ''}` : `${city || '—'}${address ? ` · ${address}` : ''}`} />
-                    <ReviewRow label="الدفع" value={selectedPaymentMethod?.label || '—'} />
-                    {paymentRefInput.trim() && <ReviewRow label="مرجع العملية" value={paymentRefInput.trim()} />}
-                    {receiptFile && <ReviewRow label="الإيصال" value="مرفق وجاهز للرفع مع الطلب" />}
-                  </div>
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] text-emerald-800 flex items-start gap-2">
-                    <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>راجع المعلومات أعلاه، ثم اضغط تأكيد الطلب لإرساله بأمان.</span>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </form>

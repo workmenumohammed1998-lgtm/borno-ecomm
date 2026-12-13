@@ -21,6 +21,7 @@ import type { CartItem, Product, ProductVariant, SiteSettings } from '../../type
 import ProductModal from '../store/ProductModal'
 import { useCurrency } from '../../context/CurrencyContext'
 import { getFreeShippingStatus, isProductOnSale, getEffectiveProductPrice, getEffectiveCartItemPrice } from '../../utils/commerce'
+import { getUnitPriceBreakdown } from '../../context/PackagingContext'
 import { resolveStoreName } from '../../utils/brand'
 import { PRODUCT_PLACEHOLDER } from '../../utils/placeholder'
 
@@ -592,6 +593,25 @@ export default function Navbar({
                         {item.selectedVariant?.title && (
                           <span className="block text-[10px] text-[#7A4A50] truncate -mt-0.5 mb-1">{item.selectedVariant.title}</span>
                         )}
+                        {item.selectedPackaging?.name && (() => {
+                          const eff = getEffectiveCartItemPrice(item)
+                          const { basePrice, packagingPrice, hasPackagingCost } = getUnitPriceBreakdown(eff, item.selectedPackaging.price)
+                          return (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#C41E3A] bg-[#FFF0F3] border border-[#F0D4D8] rounded-lg px-2 py-0.5 mb-1 max-w-full">
+                              {item.selectedPackaging.colorHex && (
+                                <span
+                                  className="w-2 h-2 rounded-full border border-black/15 shrink-0"
+                                  style={{ backgroundColor: item.selectedPackaging.colorHex }}
+                                />
+                              )}
+                              <span className="truncate">
+                                تغليف: {item.selectedPackaging.name}
+                                {item.selectedPackaging.variantName ? ` — ${item.selectedPackaging.variantName}` : ''}
+                                {hasPackagingCost ? ` · صنف ${formatPrice(basePrice)} + تغليف ${formatPrice(packagingPrice)}` : ''}
+                              </span>
+                            </span>
+                          )
+                        })()}
                         <div className="flex items-center justify-between mt-2 gap-2">
                           {(() => {
                             const onSale = isProductOnSale(item)
@@ -661,9 +681,13 @@ export default function Navbar({
                     <span dir="ltr" className="font-bold">{formatPrice(cartTotal)}</span>
                   </div>
                   <div className="flex justify-between items-center text-xs text-[#7A4A50]">
-                    <span>التوصيل والتغليف</span>
+                    <span>رسوم التوصيل</span>
                     <span className={isFreeShipping ? 'text-[#2D9E5F] font-bold' : ''}>
-                      {isFreeShipping ? 'مجاني' : 'يُحسب عند إتمام الطلب'}
+                      {isFreeShipping
+                        ? 'مجاني'
+                        : settings?.deliveryFeeEnabled === true
+                          ? 'يُحدد حسب المدينة'
+                          : 'غير مشمول في الفاتورة (عند الاستلام)'}
                     </span>
                   </div>
                   <div className="flex justify-between items-center text-base pt-2 border-t border-[#F0D4D8]">

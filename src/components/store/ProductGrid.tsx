@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useRef, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, X, Sparkles, SlidersHorizontal, ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, PackageSearch, LayoutGrid, RefreshCw, WifiOff, Tag, CheckCircle2, Star, RotateCcw } from 'lucide-react'
-import type { CartItem, Product, Category, ProductVariant } from '../../types'
+import type { CartItem, Product, Category, ProductVariant, SelectedPackaging } from '../../types'
 import ProductCard from './ProductCard'
 import ProductModal from './ProductModal'
 import SelectMenu from '../ui/SelectMenu'
@@ -14,7 +14,7 @@ interface Props {
   categories: Category[]
   initialCategory?: string
   initialQuery?: string
-  onAddToCart: (p: Product, quantity?: number, selectedVariant?: ProductVariant) => void
+  onAddToCart: (p: Product, quantity?: number, selectedVariant?: ProductVariant, selectedPackaging?: SelectedPackaging) => void
   heading?: string
   subheading?: string
   featured?: boolean

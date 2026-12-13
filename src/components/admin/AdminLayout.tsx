@@ -95,6 +95,7 @@ export const ALL_NAV_ITEMS: NavItem[] = [
   // ── 3. الكتالوج والمخزن ───────────────────────
   { id: 'products', label: 'الهدايا والمنتجات', icon: Gift, to: '/admin/products', permission: 'manage_products', _dividerBefore: 'الكتالوج والمخزن' },
   { id: 'categories', label: 'أقسام الهدايا', icon: Layers, to: '/admin/categories', permission: 'manage_categories' },
+  { id: 'packaging', label: 'أنواع التغليف', icon: Package, to: '/admin/packaging', permission: 'manage_products' },
   { id: 'inventory', label: 'المخزن وتتبع الدفعات', icon: Boxes, to: '/admin/inventory', permission: 'manage_inventory' },
 
   // ── 4. العملاء والتقييمات ─────────────────────

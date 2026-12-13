@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Phone,
@@ -13,9 +14,12 @@ import {
   Package,
   Code2,
   ChevronLeft,
+  ChevronDown,
+  Clock,
 } from 'lucide-react'
 import type { SiteSettings } from '../../types'
 import { BRAND, resolveStoreName } from '../../utils/brand'
+import { formatDayHoursRange, getLiveBusinessStatus, sanitizeBusinessHours } from '../../utils/businessHours'
 
 export default function Footer({ settings }: { settings: SiteSettings }) {
   const whatsappNumber = settings.whatsappNumber || settings.phone || ''
@@ -23,6 +27,9 @@ export default function Footer({ settings }: { settings: SiteSettings }) {
   const email = settings.email || BRAND.email
   const address = settings.address || BRAND.address
   const storeName = resolveStoreName(settings.storeName)
+  const [hoursOpen, setHoursOpen] = useState(false)
+  const businessHours = sanitizeBusinessHours(settings.businessHours)
+  const liveStatus = getLiveBusinessStatus(businessHours)
 
   const socialLinks = [
     { name: 'إنستغرام', href: settings.socialLinks?.instagram, icon: Camera, hoverClass: 'hover:text-white hover:border-white/70' },
@@ -178,6 +185,47 @@ export default function Footer({ settings }: { settings: SiteSettings }) {
                   <MapPin className="w-4 h-4 text-[#D4AF37]" />
                 </span>
                 <span className="font-semibold leading-snug">{address}</span>
+              </div>
+
+              {/* Working Hours Compact Widget */}
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setHoursOpen(prev => !prev)}
+                  aria-expanded={hoursOpen}
+                  className="w-full flex items-center justify-between gap-2 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 px-3 py-2 text-right transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Clock className="w-4 h-4 text-[#FFE59A] shrink-0" />
+                    <div className="min-w-0">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-white">
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${liveStatus.isOpenNow ? 'bg-emerald-400 animate-pulse' : 'bg-amber-300'}`} />
+                        <span className="truncate">{liveStatus.statusLabel}</span>
+                      </span>
+                      <span className="block text-[10px] text-white/70">مواعيد العمل الأسبوعية</span>
+                    </div>
+                  </div>
+                  <ChevronDown className={`w-4 h-4 text-white/80 shrink-0 transition-transform duration-200 ${hoursOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {hoursOpen && (
+                  <div className="mt-2 rounded-2xl bg-[#2D1215]/45 border border-white/15 p-3 space-y-1.5 backdrop-blur-xs">
+                    {businessHours.map(day => {
+                      const isToday = day.dayKey === liveStatus.today.dayKey
+                      return (
+                        <div
+                          key={day.dayKey}
+                          className={`flex items-center justify-between gap-2 text-[11px] px-2 py-1 rounded-lg ${
+                            isToday ? 'bg-white/15 text-[#FFE59A] font-black' : 'text-white/85 font-medium'
+                          }`}
+                        >
+                          <span>{day.label}{isToday ? ' (اليوم)' : ''}</span>
+                          <span className={!day.isOpen ? 'text-rose-200' : ''}>{formatDayHoursRange(day)}</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           </div>

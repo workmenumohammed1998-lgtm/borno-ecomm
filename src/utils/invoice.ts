@@ -1,6 +1,7 @@
 import type { Order, SiteSettings } from '../types'
 import { formatPickupAt } from './pickupTime'
 import { formatOrderItemName } from './orderItemDisplay'
+import { formatPackagingWithBreakdown } from '../context/PackagingContext'
 
 export function formatInvoiceIls(value: number) {
   return `${value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ₪`
@@ -46,7 +47,9 @@ export function buildInvoiceText(order: Order, settings: SiteSettings) {
   const invoiceNumber = `INV-${order.id.slice(0, 8).toUpperCase()}`
   const itemLines = order.items.map(item => {
     const quantity = item.quantity ?? 1
-    return `- ${item.productName} × ${quantity} — ${formatInvoiceIls(item.price * quantity)}`
+    const pkgLine = formatPackagingWithBreakdown(item)
+    const pkg = pkgLine ? ` [تغليف: ${pkgLine}]` : ''
+    return `- ${item.productName}${pkg} × ${quantity} — ${formatInvoiceIls(item.price * quantity)}`
   }).join('\n')
   const shippingStatus = getInvoiceShippingStatus(order)
   const location = [order.governorate, order.city, order.address].filter(Boolean).join('، ')
@@ -93,7 +96,11 @@ export function buildInvoiceHtml(order: Order, settings: SiteSettings) {
   const rows = order.items.length > 0
     ? order.items.map(item => {
       const quantity = item.quantity ?? 1
-      return `<tr><td>${escapeHtml(item.productName)}</td><td>× ${quantity}</td><td>${escapeHtml(formatInvoiceIls(item.price))}</td><td>${escapeHtml(formatInvoiceIls(item.price * quantity))}</td></tr>`
+      const pkgLine = formatPackagingWithBreakdown(item)
+      const pkgHtml = pkgLine
+        ? `<div style="font-size:10px;color:#C41E3A;margin-top:2px;">تغليف: ${escapeHtml(pkgLine)}</div>`
+        : ''
+      return `<tr><td>${escapeHtml(item.productName)}${pkgHtml}</td><td>× ${quantity}</td><td>${escapeHtml(formatInvoiceIls(item.price))}</td><td>${escapeHtml(formatInvoiceIls(item.price * quantity))}</td></tr>`
     }).join('')
     : '<tr><td colspan="4" class="empty">لا توجد منتجات</td></tr>'
   const displayCurrency = formatInvoiceDisplayCurrency(order)
@@ -335,12 +342,18 @@ export async function createCustomerInvoiceImage(order: Order, settings: SiteSet
   const notes = [order.deliveryNotes, order.notes].filter(Boolean).join(' — ')
 
   setCanvasFont(ctx, 18, 'bold')
-  const rows = (order.items || []).map(item => ({
-    item,
-    quantity: item.quantity ?? 1,
-    title: formatOrderItemName(item.productName, item.variantTitle),
-    lines: wrapCanvasText(ctx, formatOrderItemName(item.productName, item.variantTitle), 590),
-  }))
+  const rows = (order.items || []).map(item => {
+    const qty = item.quantity ?? 1
+    const baseName = formatOrderItemName(item.productName, item.variantTitle)
+    const pkgLine = formatPackagingWithBreakdown(item)
+    const title = pkgLine ? `${baseName}\nتغليف: ${pkgLine}` : baseName
+    return {
+      item,
+      quantity: qty,
+      title,
+      lines: wrapCanvasText(ctx, title, 590),
+    }
+  })
   const rowsHeight = rows.reduce((sum, row) => sum + Math.max(78, row.lines.length * 27 + 34), 0)
   const notesLines = notes ? wrapCanvasText(ctx, notes, contentWidth - 40) : []
   const infoHeight = 220
@@ -545,8 +558,12 @@ export function buildThermalOrderHtml(order: Order, settings: SiteSettings, prin
     ? order.items.map(item => {
       const qty = item.quantity ?? 1
       const name = formatOrderItemName(item.productName, item.variantTitle)
+      const pkgLine = formatPackagingWithBreakdown(item)
+      const pkgHtml = pkgLine
+        ? `<div style="font-size:9px;color:#333;margin-top:2px;">تغليف: ${escapeHtml(pkgLine)}</div>`
+        : ''
       return `<tr>
-        <td class="item-name">${escapeHtml(name)}</td>
+        <td class="item-name">${escapeHtml(name)}${pkgHtml}</td>
         <td class="item-qty" dir="ltr">${qty}</td>
         <td class="item-price" dir="ltr">${escapeHtml(formatInvoiceIls(item.price))}</td>
         <td class="item-total" dir="ltr">${escapeHtml(formatInvoiceIls(item.price * qty))}</td>

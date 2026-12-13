@@ -77,7 +77,8 @@ import {
   loadSavedSignature,
 } from '../../utils/signatureStorage'
 import type { InvoiceSignature, DeliveryCity } from '../../types'
-import { DEFAULT_SITE_SETTINGS, type SiteSettings, type PaymentMethod, type PaymentMethodDetails } from '../../types'
+import { DEFAULT_SITE_SETTINGS, type SiteSettings, type PaymentMethod, type PaymentMethodDetails, type BusinessDayKey } from '../../types'
+import { sanitizeBusinessHours } from '../../utils/businessHours'
 import {
   PAYMENT_PRESETS,
   createNewPaymentMethod,
@@ -1034,6 +1035,93 @@ export default function AdminSettings({
                   placeholder="فلسطين — توصيل لجميع المحافظات"
                   className="w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-3.5 py-2.5 text-xs text-[#2D1215] outline-none focus:border-[#C41E3A] focus:bg-white transition-all"
                 />
+              </div>
+            </div>
+
+            {/* Daily Working Hours */}
+            <div className="rounded-2xl border border-[#F0D4D8] bg-[#FFF8F5]/70 p-4 sm:p-5 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#F0D4D8]">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-[#FFF0F3] border border-[#F0D4D8] text-[#C41E3A] flex items-center justify-center shrink-0">
+                    <Clock className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs sm:text-sm font-black text-[#2D1215] m-0">مواعيد العمل اليومية</h4>
+                    <p className="text-[11px] text-[#7A4A50] m-0 mt-0.5">حدد ساعات الدوام أو العطلة لكل يوم لتظهر للزبائن في المتجر.</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const current = sanitizeBusinessHours(draft.businessHours)
+                    const source = current.find(d => d.isOpen) ?? current[0]
+                    field(
+                      'businessHours',
+                      current.map(d => (d.isOpen ? { ...d, openTime: source.openTime, closeTime: source.closeTime } : d))
+                    )
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-white border border-[#F0D4D8] hover:border-[#C41E3A] text-[11px] font-bold text-[#C41E3A] transition-colors cursor-pointer"
+                >
+                  نسخ أوقات الدوام للأيام المفتوحة
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {sanitizeBusinessHours(draft.businessHours).map((day) => {
+                  const updateDay = (patch: Partial<{ isOpen: boolean; openTime: string; closeTime: string }>) => {
+                    const current = sanitizeBusinessHours(draft.businessHours)
+                    field(
+                      'businessHours',
+                      current.map(item => (item.dayKey === (day.dayKey as BusinessDayKey) ? { ...item, ...patch } : item))
+                    )
+                  }
+                  return (
+                    <div
+                      key={day.dayKey}
+                      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 transition-colors ${
+                        day.isOpen ? 'bg-white border-[#F0D4D8]' : 'bg-[#FFF8F5] border-dashed border-[#E8C5CC] opacity-75'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between sm:justify-start gap-3 min-w-[140px]">
+                        <span className="text-xs font-black text-[#2D1215] w-16">{day.label}</span>
+                        <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] font-bold">
+                          <input
+                            type="checkbox"
+                            checked={day.isOpen}
+                            onChange={e => updateDay({ isOpen: e.target.checked })}
+                            className="w-4 h-4 accent-[#C41E3A]"
+                          />
+                          <span className={day.isOpen ? 'text-emerald-700' : 'text-[#9A6870]'}>
+                            {day.isOpen ? 'مفتوح' : 'عطلة / مغلق'}
+                          </span>
+                        </label>
+                      </div>
+
+                      {day.isOpen ? (
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="text-[11px] font-bold text-[#7A4A50]">من</span>
+                          <input
+                            type="time"
+                            value={day.openTime}
+                            onChange={e => updateDay({ openTime: e.target.value })}
+                            className="bg-[#FFF8F5] border border-[#F0D4D8] rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#2D1215] outline-none focus:border-[#C41E3A]"
+                            aria-label={`بداية دوام ${day.label}`}
+                          />
+                          <span className="text-[11px] font-bold text-[#7A4A50]">إلى</span>
+                          <input
+                            type="time"
+                            value={day.closeTime}
+                            onChange={e => updateDay({ closeTime: e.target.value })}
+                            className="bg-[#FFF8F5] border border-[#F0D4D8] rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#2D1215] outline-none focus:border-[#C41E3A]"
+                            aria-label={`نهاية دوام ${day.label}`}
+                          />
+                        </div>
+                      ) : (
+                        <span className="text-[11px] font-semibold text-[#9A6870]">مغلق طوال اليوم</span>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
             </div>
 

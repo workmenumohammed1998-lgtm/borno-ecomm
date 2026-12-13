@@ -18,16 +18,17 @@ import {
   Palette,
   AlertTriangle,
 } from 'lucide-react'
-import type { CartItem, Product, ProductVariant } from '../../types'
+import type { CartItem, Product, ProductVariant, SelectedPackaging } from '../../types'
 import Modal from '../ui/Modal'
 import { useCurrency } from '../../context/CurrencyContext'
+import { useEnabledPackagingOptions } from '../../context/PackagingContext'
 import { isProductOnSale, getEffectiveProductPrice, getOfferRemainingLabel, formatShortDate } from '../../utils/commerce'
 import { PRODUCT_PLACEHOLDER } from '../../utils/placeholder'
 import { BRAND } from '../../utils/brand'
 
 interface Props {
   product: Product
-  onAddToCart: (p: Product, quantity?: number, selectedVariant?: ProductVariant) => void
+  onAddToCart: (p: Product, quantity?: number, selectedVariant?: ProductVariant, selectedPackaging?: SelectedPackaging) => void
   onClose: () => void
   cartItems?: CartItem[]
   isFavorite?: boolean
@@ -94,13 +95,49 @@ export default function ProductModal({
   const onSale = typeof baseSalePrice === 'number' && baseSalePrice > 0 && baseSalePrice < basePrice
   const effectivePrice = onSale ? baseSalePrice! : basePrice
 
+  const packagingOptions = useEnabledPackagingOptions()
+  const [selectedPkgId, setSelectedPkgId] = useState<string>('')
+  const [selectedPkgVariantId, setSelectedPkgVariantId] = useState<string>('')
+
+  const activePackagingOption = useMemo(
+    () => packagingOptions.find(opt => opt.id === selectedPkgId),
+    [packagingOptions, selectedPkgId]
+  )
+  const activePackagingVariant = useMemo(() => {
+    if (!activePackagingOption || activePackagingOption.variants.length === 0) return undefined
+    return (
+      activePackagingOption.variants.find(v => v.id === selectedPkgVariantId) ||
+      activePackagingOption.variants[0]
+    )
+  }, [activePackagingOption, selectedPkgVariantId])
+
+  const selectedPackaging = useMemo<SelectedPackaging | undefined>(() => {
+    if (!activePackagingOption) return undefined
+    return {
+      id: activePackagingOption.id,
+      name: activePackagingOption.name,
+      price: Math.max(0, Number(activePackagingOption.price) || 0),
+      ...(activePackagingVariant
+        ? {
+            variantId: activePackagingVariant.id,
+            variantName: activePackagingVariant.name,
+            colorHex: activePackagingVariant.colorHex,
+          }
+        : {}),
+    }
+  }, [activePackagingOption, activePackagingVariant])
+
+  const packagingUnitPrice = selectedPackaging?.price ?? 0
+
   // Determine stock based on variant or base product
   const currentStock = activeVariant
     ? (typeof activeVariant.stockQuantity === 'number' ? activeVariant.stockQuantity : 0)
     : (typeof product.stockQuantity === 'number' ? product.stockQuantity : (product.isAvailable ? 10 : 0))
 
-  const cartKey = activeVariant ? `${product.id}::${activeVariant.id}` : product.id
-  const currentCartQuantity = cartItems.find(item => item.id === cartKey)?.quantity || 0
+  const baseCartKeyPrefix = activeVariant ? `${product.id}::${activeVariant.id}` : `${product.id}::`
+  const currentCartQuantity = cartItems
+    .filter(item => item.id === product.id || item.id === baseCartKeyPrefix.replace(/::$/, '') || item.id.startsWith(baseCartKeyPrefix))
+    .reduce((sum, item) => sum + item.quantity, 0)
   const hasStock = currentStock > 0 && Boolean(product.isAvailable) && (!activeVariant || activeVariant.isAvailable !== false)
   const remainingStock = Math.max(0, currentStock - currentCartQuantity)
 
@@ -117,7 +154,7 @@ export default function ProductModal({
 
   function handleAdd() {
     if (!isAvailable || qty > remainingStock) return
-    onAddToCart(product, qty, activeVariant)
+    onAddToCart(product, qty, activeVariant, selectedPackaging)
     setAdded(true)
     setTimeout(() => {
       setAdded(false)
@@ -431,16 +468,83 @@ export default function ProductModal({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
-              <div className="flex items-center gap-2 text-[11px] text-[#7A4A50] bg-[#FFF8F5] p-2.5 rounded-xl border border-[#F0D4D8] font-semibold">
-                <Heart className="w-3.5 h-3.5 text-[#C41E3A] shrink-0" />
-                <span>تغليف فندقي وأشرطة فاخرة</span>
+            {packagingOptions.length > 0 && (
+              <div className="mb-4 pt-3 border-t border-[#F0D4D8] space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#2D1215]">التغليف</span>
+                  {packagingUnitPrice > 0 && (
+                    <span className="text-[11px] font-bold text-[#C41E3A]" dir="ltr">
+                      +{formatPrice(packagingUnitPrice)}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => { setSelectedPkgId(''); setSelectedPkgVariantId('') }}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      !selectedPkgId
+                        ? 'border-[#C41E3A] bg-[#FFF0F3] text-[#C41E3A]'
+                        : 'border-[#F0D4D8] bg-white text-[#7A4A50] hover:border-[#C41E3A]/50'
+                    }`}
+                  >
+                    بدون تغليف
+                  </button>
+                  {packagingOptions.map(opt => {
+                    const active = selectedPkgId === opt.id
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedPkgId(opt.id)
+                          setSelectedPkgVariantId(opt.variants[0]?.id ?? '')
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                          active
+                            ? 'border-[#C41E3A] bg-[#FFF0F3] text-[#C41E3A]'
+                            : 'border-[#F0D4D8] bg-white text-[#7A4A50] hover:border-[#C41E3A]/50'
+                        }`}
+                      >
+                        <span>{opt.name}</span>
+                        {opt.price > 0 && (
+                          <span className="text-[10px] opacity-80" dir="ltr">+{opt.price} ₪</span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {activePackagingOption && activePackagingOption.variants.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    {activePackagingOption.variants.map(v => {
+                      const active = activePackagingVariant?.id === v.id
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => setSelectedPkgVariantId(v.id)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                            active
+                              ? 'border-[#C41E3A] bg-[#FFF0F3] text-[#C41E3A]'
+                              : 'border-[#F0D4D8] bg-[#FFF8F5] text-[#2D1215] hover:border-[#C41E3A]/50'
+                          }`}
+                        >
+                          {v.colorHex && (
+                            <span
+                              className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                              style={{ backgroundColor: v.colorHex }}
+                            />
+                          )}
+                          <span>{v.name}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
-              <div className="flex items-center gap-2 text-[11px] text-[#7A4A50] bg-[#FFF8F5] p-2.5 rounded-xl border border-[#F0D4D8] font-semibold">
-                <Truck className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-                <span>توصيل مباشر للمُهدى إليه</span>
-              </div>
-            </div>
+            )}
           </div>
 
           <div className="mt-auto pt-3 border-t border-[#F0D4D8] flex items-center gap-2.5">
@@ -477,7 +581,13 @@ export default function ProductModal({
               ) : (
                 <>
                   <ShoppingBag className="w-4 h-4" />
-                  <span>{!isAvailable ? 'غير متوفر حالياً' : hasStock && currentCartQuantity >= currentStock ? 'الكمية مكتملة في السلة' : 'أضف إلى السلة'}</span>
+                  <span>
+                    {!isAvailable
+                      ? 'غير متوفر حالياً'
+                      : hasStock && currentCartQuantity >= currentStock
+                        ? 'الكمية مكتملة في السلة'
+                        : `أضف إلى السلة — ${formatPrice((effectivePrice + packagingUnitPrice) * qty)}`}
+                  </span>
                 </>
               )}
             </button>

@@ -81,18 +81,21 @@ export function getEffectiveCartItemPrice(item: {
   price: number
   salePrice?: number
   selectedVariant?: { price: number; salePrice?: number }
+  selectedPackaging?: { price?: number }
   variants?: Array<{ price: number; salePrice?: number }>
   saleStartDate?: string
   saleEndDate?: string
 }): number {
+  const pkgPrice = Math.max(0, Number(item.selectedPackaging?.price) || 0)
   if (item.selectedVariant) {
     const price = Number(item.selectedVariant.price)
     const salePrice = Number(item.selectedVariant.salePrice)
-    return Number.isFinite(price) && price > 0
+    const base = Number.isFinite(price) && price > 0
       ? (Number.isFinite(salePrice) && salePrice > 0 && salePrice < price ? salePrice : price)
       : Number(item.price) || 0
+    return base + pkgPrice
   }
-  return getEffectiveProductPrice(item)
+  return getEffectiveProductPrice(item) + pkgPrice
 }
 
 /** Select the most attractive active variant offer for compact catalog cards. */

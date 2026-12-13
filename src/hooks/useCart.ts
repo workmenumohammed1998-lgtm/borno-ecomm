@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from 'react'
-import type { Product, CartItem, Coupon, ProductVariant } from '../types'
+import type { Product, CartItem, Coupon, ProductVariant, SelectedPackaging } from '../types'
 import {
   normalizeCartQuantity,
-  readPersistedCart,
+  readPersistedCartWithMeta,
   writePersistedCart,
+  type CartPackagingMap,
   type CartQuantityMap,
 } from '../utils/cartStorage'
 
@@ -21,15 +22,36 @@ function cartItemsToQuantities(items: CartItem[]): CartQuantityMap {
   return quantities
 }
 
+function cartItemsToPackaging(items: CartItem[]): CartPackagingMap {
+  const packaging: CartPackagingMap = Object.create(null)
+  for (const item of items) {
+    if (item.selectedPackaging) {
+      packaging[item.id] = item.selectedPackaging
+    }
+  }
+  return packaging
+}
+
+function buildCartKey(productId: string, variantId?: string, packaging?: SelectedPackaging): string {
+  const parts = [productId, variantId || '']
+  if (packaging?.id) {
+    parts.push(`pkg:${packaging.id}:${packaging.variantId || ''}`)
+  }
+  return parts[1] || parts[2] ? parts.join('::') : productId
+}
+
 import { getEffectiveCartItemPrice } from '../utils/commerce'
 
 export function useCart() {
   const initializedRef = useRef(false)
   const entriesRef = useRef<CartQuantityMap>(Object.create(null))
+  const packagingRef = useRef<CartPackagingMap>(Object.create(null))
   const itemsRef = useRef<CartItem[]>([])
 
   if (!initializedRef.current) {
-    entriesRef.current = readPersistedCart()
+    const persisted = readPersistedCartWithMeta()
+    entriesRef.current = persisted.quantities
+    packagingRef.current = persisted.packaging
     initializedRef.current = true
   }
 
@@ -38,22 +60,29 @@ export function useCart() {
 
   const commitCart = useCallback((nextItems: CartItem[]) => {
     const nextEntries = cartItemsToQuantities(nextItems)
+    const nextPackaging = cartItemsToPackaging(nextItems)
     itemsRef.current = nextItems
     entriesRef.current = nextEntries
+    packagingRef.current = nextPackaging
     setItems(nextItems)
-    writePersistedCart(nextEntries)
+    writePersistedCart(nextEntries, nextPackaging)
   }, [])
 
-  const addItem = useCallback((product: Product, quantity = 1, selectedVariant?: ProductVariant) => {
+  const addItem = useCallback((
+    product: Product,
+    quantity = 1,
+    selectedVariant?: ProductVariant,
+    selectedPackaging?: SelectedPackaging
+  ) => {
     const safeQuantity = normalizeCartQuantity(quantity)
     const currentItems = itemsRef.current
-    const itemKey = selectedVariant ? `${product.id}::${selectedVariant.id}` : product.id
+    const itemKey = buildCartKey(product.id, selectedVariant?.id, selectedPackaging)
 
     const existing = currentItems.find(item => item.id === itemKey)
     const itemToAdd: CartItem = {
       ...product,
       id: itemKey,
-      // Keep the base product name canonical; the selected variant is stored separately.
+      // Keep the base product name canonical; the selected variant and packaging are stored separately.
       name: product.name,
       price: selectedVariant ? selectedVariant.price : product.price,
       salePrice: selectedVariant ? selectedVariant.salePrice : product.salePrice,
@@ -61,6 +90,7 @@ export function useCart() {
         ? [{ url: selectedVariant.imageUrl, alt: selectedVariant.title, order: 0 }, ...product.images]
         : product.images,
       selectedVariant,
+      selectedPackaging,
       cartKey: itemKey,
       quantity: existing ? existing.quantity + safeQuantity : safeQuantity,
     }
@@ -98,9 +128,11 @@ export function useCart() {
     const nextItems: CartItem[] = []
 
     for (const [key, quantity] of Object.entries(entriesRef.current)) {
-      const [productId, variantId] = key.split('::')
+      const [productId, rawVariantId] = key.split('::')
+      const variantId = rawVariantId || undefined
       const product = catalog.get(productId)
       const currentItem = currentById.get(key)
+      const persistedPackaging = currentItem?.selectedPackaging ?? packagingRef.current[key]
       if (!product || !product.isPublished || !product.isAvailable) {
         removed.push({
           id: key,
@@ -150,6 +182,7 @@ export function useCart() {
           ? [{ url: variant.imageUrl, alt: variant.title, order: 0 }, ...product.images]
           : product.images,
         selectedVariant: variant,
+        selectedPackaging: persistedPackaging,
         cartKey: key,
         quantity: safeQuantity,
       }
