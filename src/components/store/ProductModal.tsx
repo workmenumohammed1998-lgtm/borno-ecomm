@@ -471,7 +471,7 @@ export default function ProductModal({
             {packagingOptions.length > 0 && (
               <div className="mb-4 pt-3 border-t border-[#F0D4D8] space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#2D1215]">التغليف</span>
+                  <span className="text-xs font-bold text-[#2D1215]">تغليف هدايا</span>
                   {packagingUnitPrice > 0 && (
                     <span className="text-[11px] font-bold text-[#C41E3A]" dir="ltr">
                       +{formatPrice(packagingUnitPrice)}
