@@ -43,10 +43,9 @@ const PRICE_PRESETS: Array<{ id: string; label: string; min: string; max: string
 ]
 
 const PAGE_SIZE_OPTIONS = [
-  { value: '8', label: '8 أصناف' },
   { value: '16', label: '16 صنفًا' },
-  { value: '24', label: '24 صنفًا' },
   { value: '32', label: '32 صنفًا' },
+  { value: '64', label: '64 صنفًا' },
 ]
 
 function pageItems(total: number, current: number): Array<number | '…'> {
@@ -258,10 +257,12 @@ export default function ProductGrid({
         {/* Section heading */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 mb-4 md:mb-8">
           <div>
-            <div className="eyebrow hidden md:inline-flex">
-              <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span>{subheading}</span>
-            </div>
+            {subheading && (
+              <div className="eyebrow hidden md:inline-flex">
+                <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <span>{subheading}</span>
+              </div>
+            )}
             <h2 className="text-lg sm:text-3xl lg:text-4xl font-black text-[#2D1215] m-0 tracking-tight">
               {heading}
             </h2>
@@ -442,6 +443,26 @@ export default function ProductGrid({
 
             <span className="h-4 w-px bg-[#F0D4D8] shrink-0" aria-hidden="true" />
 
+            {filterCounts.saleCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setOnSaleOnly(prev => !prev)}
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                  onSaleOnly
+                    ? 'bg-gradient-to-l from-[#C41E3A] to-[#A01729] text-white border-[#C41E3A] shadow-[0_6px_14px_-6px_rgba(196,30,58,0.55)] ring-1 ring-[#D4AF37]/35'
+                    : 'bg-gradient-to-l from-[#FFF0F3] to-[#FFE3E8] text-[#C41E3A] border-[#C41E3A]/40 shadow-2xs hover:border-[#C41E3A] hover:from-[#FFE4E9] hover:to-[#FFD6DE]'
+                }`}
+              >
+                <Tag className="w-3.5 h-3.5 shrink-0" />
+                <span>عروض وتخفيضات</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                  onSaleOnly ? 'bg-white text-[#C41E3A]' : 'bg-[#C41E3A] text-white'
+                }`}>
+                  {filterCounts.saleCount}
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setAvailabilityFilter(prev => (prev === 'in_stock' ? 'all' : 'in_stock'))}
@@ -459,26 +480,6 @@ export default function ProductGrid({
                 {filterCounts.inStockCount}
               </span>
             </button>
-
-            {filterCounts.saleCount > 0 && (
-              <button
-                type="button"
-                onClick={() => setOnSaleOnly(prev => !prev)}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                  onSaleOnly
-                    ? 'bg-[#C41E3A] text-white border-[#C41E3A] shadow-xs'
-                    : 'bg-white text-[#7A4A50] border-[#F0D4D8] hover:border-[#C41E3A]/60 hover:text-[#C41E3A]'
-                }`}
-              >
-                <Tag className="w-3.5 h-3.5" />
-                <span>عروض وتخفيضات</span>
-                <span className={`text-[10px] px-1.5 rounded-full ${
-                  onSaleOnly ? 'bg-white/20 text-white' : 'bg-[#FFF0F3] text-[#C41E3A]'
-                }`}>
-                  {filterCounts.saleCount}
-                </span>
-              </button>
-            )}
 
             {filterCounts.featuredCount > 0 && (
               <button

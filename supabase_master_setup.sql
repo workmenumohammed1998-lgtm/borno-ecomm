@@ -81,6 +81,7 @@ create table if not exists public.orders (
   id text primary key default ('ORD-' || to_char(now(), 'YYYYMMDD') || '-' || substr(md5(random()::text), 1, 6)),
   customer text not null,
   phone text not null,
+  alt_phone text,
   email text,
   governorate text,
   city text,
@@ -145,6 +146,7 @@ alter table public.invoices add column if not exists type text not null default 
 alter table public.invoices add column if not exists delivery_address text;
 alter table public.invoices add column if not exists extra_discount numeric(12, 2) not null default 0;
 alter table public.invoices add column if not exists signature jsonb;
+alter table public.invoices add column if not exists customer_alt_phone text;
 
 -- 4.5 جدول العملاء (Customers)
 create table if not exists public.customers (
@@ -647,7 +649,7 @@ begin
 
   begin
     insert into public.orders (
-      id, customer, phone, email, governorate, city, address, delivery_notes, fulfillment_method, pickup_at,
+      id, customer, phone, alt_phone, email, governorate, city, address, delivery_notes, fulfillment_method, pickup_at,
       notes, items, total, items_count, display_currency, display_rate,
       display_total, shipping_status, shipping_threshold, shipping_fee, shipping_fee_included, payment_status,
       requested_payment_method, payment_method, payment_method_label,
@@ -657,6 +659,7 @@ begin
       v_order_id,
       coalesce(p_order->>'customer', ''),
       coalesce(p_order->>'phone', ''),
+      nullif(coalesce(p_order->>'alt_phone', p_order->>'altPhone', ''), ''),
       p_order->>'email',
       p_order->>'governorate',
       p_order->>'city',

@@ -70,7 +70,7 @@ export default function StorePage({
         loadError={loadError}
         onRetry={onRetry}
         heading="اختيارات البورنو وهدايا مختارة"
-        subheading="أجمل التنسيقات والبوكسات لإسعاد من تحب"
+        subheading=""
         featured={true}
       />
 

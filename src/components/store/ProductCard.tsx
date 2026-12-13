@@ -88,8 +88,10 @@ function ProductCard({
       role="button"
       tabIndex={0}
       aria-label={`عرض تفاصيل ${product.name}`}
-      className={`group cursor-pointer bg-white rounded-2xl sm:rounded-3xl overflow-hidden border border-[#F0D4D8] hover:border-[#C41E3A]/40 card-hover flex flex-col shadow-xs hover:shadow-lg transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C41E3A] ${
-        !isCurrentlyInStock ? 'opacity-80 saturate-[0.8] bg-[#FAFAF8]' : ''
+      className={`group cursor-pointer rounded-2xl sm:rounded-3xl overflow-hidden border card-hover flex flex-col shadow-xs transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C41E3A] ${
+        !isCurrentlyInStock
+          ? 'bg-[#F5F2F2] border-[#E5D5D8] opacity-75 saturate-[0.55] hover:opacity-90'
+          : 'bg-white border-[#F0D4D8] hover:border-[#C41E3A]/40 hover:shadow-lg'
       }`}
     >
       {/* Image Container */}
@@ -102,8 +104,13 @@ function ProductCard({
           decoding="async"
           onLoad={() => setImageLoaded(true)}
           onError={(e) => { e.currentTarget.src = PRODUCT_PLACEHOLDER; setImageLoaded(true) }}
-          className={`w-full h-full transition-[transform,opacity] duration-500 group-hover:scale-105 ${isLogoFallback ? 'object-contain p-4' : 'object-cover'} ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
+          className={`w-full h-full transition-[transform,opacity,filter] duration-500 ${
+            isCurrentlyInStock ? 'group-hover:scale-105' : 'grayscale-[45%] brightness-[0.88]'
+          } ${isLogoFallback ? 'object-contain p-4' : 'object-cover'} ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
         />
+        {!isCurrentlyInStock && (
+          <div className="absolute inset-0 bg-[#2D1215]/20 pointer-events-none z-[5]" aria-hidden="true" />
+        )}
 
         {/* Badges */}
         <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1 sm:gap-1.5 z-10">

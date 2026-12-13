@@ -15,6 +15,7 @@ export async function exportOrdersToExcel(orders: Order[]) {
     'تاريخ الطلب': exportDate(order.createdAt),
     'العميل': order.customer,
     'رقم الهاتف': order.phone ?? '',
+    'رقم بديل': order.altPhone ?? '—',
     'البريد الإلكتروني': order.email ?? '—',
     'المحافظة': order.governorate ?? '—',
     'المدينة': order.city ?? '—',

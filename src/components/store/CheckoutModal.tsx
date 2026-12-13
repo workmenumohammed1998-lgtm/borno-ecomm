@@ -43,6 +43,7 @@ export type CheckoutCurrencyDetails = {
 export type CheckoutCustomerDetails = {
   customer: string
   phone: string
+  altPhone?: string
   city: string
   address: string
   deliveryNotes: string
@@ -81,6 +82,10 @@ function validateCustomerDetails(details: CheckoutCustomerDetails) {
   if (details.customer.length < 2) return 'يرجى كتابة الاسم الكريم بشكل صحيح (حرفين على الأقل).'
   const phoneDigits = details.phone.replace(/\D/g, '')
   if (phoneDigits.length < 9 || phoneDigits.length > 15) return 'يرجى إدخال رقم جوال صحيح، مثل 0591234567.'
+  if (details.altPhone) {
+    const altDigits = details.altPhone.replace(/\D/g, '')
+    if (altDigits.length < 9 || altDigits.length > 15) return 'يرجى إدخال رقم جوال بديل صحيح (9 إلى 15 رقماً) أو تركه فارغاً.'
+  }
   if (details.fulfillmentMethod === 'pickup') {
     if (!details.pickupAt || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(details.pickupAt)) return 'يرجى تحديد التاريخ والوقت المتوقعين للحضور واستلام طلبك من المعرض.'
   } else {
@@ -165,6 +170,7 @@ export default function CheckoutModal({
 }: Props) {
   const [customer, setCustomer] = useState('')
   const [phone, setPhone] = useState('')
+  const [altPhone, setAltPhone] = useState('')
   const [fulfillmentMethod, setFulfillmentMethod] = useState<'delivery' | 'pickup'>('delivery')
   const [pickupDate, setPickupDate] = useState('')
   const [pickupTime, setPickupTime] = useState('')
@@ -247,6 +253,7 @@ export default function CheckoutModal({
     return {
       customer: customer.trim(),
       phone: phone.trim(),
+      altPhone: altPhone.trim() || undefined,
       city: fulfillmentMethod === 'delivery' ? city.trim() : '',
       address: fulfillmentMethod === 'delivery' ? address.trim() : '',
       deliveryNotes: fulfillmentMethod === 'delivery' ? deliveryNotes.trim() : '',
@@ -451,6 +458,24 @@ export default function CheckoutModal({
                       value={phone}
                       onChange={e => { setPhone(normalizePhoneInput(e.target.value)); setFormError('') }}
                       placeholder="0591234567"
+                      dir="ltr"
+                      className={`${inputClass} text-left font-mono`}
+                    />
+                  </CheckoutField>
+
+                  <CheckoutField id="checkout-alt-phone" label="رقم جوال بديل (اختياري)" hint="في حال تعذر الوصول" icon={<Phone className="w-3.5 h-3.5" />}>
+                    <input
+                      id="checkout-alt-phone"
+                      name="altPhone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      enterKeyHint="next"
+                      maxLength={25}
+                      disabled={!ordersEnabled}
+                      value={altPhone}
+                      onChange={e => { setAltPhone(normalizePhoneInput(e.target.value)); setFormError('') }}
+                      placeholder="0599876543"
                       dir="ltr"
                       className={`${inputClass} text-left font-mono`}
                     />
@@ -938,7 +963,7 @@ export default function CheckoutModal({
                     <h4 className="text-xs sm:text-sm font-bold text-[#2D1215] m-0">مراجعة بيانات الطلب</h4>
                   </div>
                   <div className="space-y-3 text-xs">
-                    <ReviewRow label="العميل" value={`${customer.trim() || '—'} · ${phone.trim() || '—'}`} />
+                    <ReviewRow label="العميل" value={`${customer.trim() || '—'} · ${phone.trim() || '—'}${altPhone.trim() ? ` (بديل: ${altPhone.trim()})` : ''}`} />
                     <ReviewRow label="الاستلام" value={fulfillmentMethod === 'pickup' ? `استلام من المعرض${pickupDate && pickupTime ? ` · ${pickupDate.replaceAll('-', '/')} — ${getPickupTimeRange(pickupTime)}` : ''}` : `${city || '—'}${address ? ` · ${address}` : ''}`} />
                     <ReviewRow label="الدفع" value={selectedPaymentMethod?.label || '—'} />
                     {paymentRefInput.trim() && <ReviewRow label="مرجع العملية" value={paymentRefInput.trim()} />}

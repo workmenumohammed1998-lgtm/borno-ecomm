@@ -289,6 +289,7 @@ export type Order = {
   id: string
   customer: string
   phone?: string
+  altPhone?: string
   email?: string
   governorate?: string
   city?: string
@@ -374,6 +375,7 @@ export type Invoice = {
   orderId?: string
   customerName: string
   customerPhone: string
+  customerAltPhone?: string
   deliveryAddress: string
   items: InvoiceItem[]
   /** Extra discount amount in ILS applied to the whole invoice. */

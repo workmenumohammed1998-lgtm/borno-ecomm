@@ -803,6 +803,7 @@ function AppContent() {
       id: checkoutOrderId,
       customer: details.customer,
       phone: details.phone,
+      altPhone: details.altPhone,
       email: details.email,
       city: details.city,
       address: details.address,

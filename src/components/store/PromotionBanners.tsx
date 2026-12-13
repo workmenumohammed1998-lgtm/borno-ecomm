@@ -8,7 +8,7 @@ interface Props {
   promotions: Promotion[]
 }
 
-const AUTO_SLIDE_INTERVAL_MS = 6000
+const AUTO_SLIDE_INTERVAL_MS = 8500
 
 export default function PromotionBanners({ promotions }: Props) {
   // Filter only active promotions within date range

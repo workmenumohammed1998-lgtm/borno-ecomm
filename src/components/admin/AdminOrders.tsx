@@ -310,7 +310,7 @@ export default function AdminOrders({
     return orders.filter(o => {
       const dateOk   = isDateWithinFilter(o.createdAt, dateRange)
       const statusOk = statusFilter === 'الكل' || o.status === statusFilter
-      const searchOk = !q || [o.customer, o.phone, o.id, o.items.map(i => i.productName).join(' ')].join(' ').toLowerCase().includes(q)
+      const searchOk = !q || [o.customer, o.phone, o.altPhone, o.id, o.items.map(i => i.productName).join(' ')].join(' ').toLowerCase().includes(q)
       return dateOk && statusOk && searchOk
     })
   }, [orders, statusFilter, dateRange, search])
@@ -844,7 +844,7 @@ function OrderDrawer({
         </section>
 
         {/* ── Contact ── */}
-        {(order.phone || order.email) && (
+        {(order.phone || order.altPhone || order.email) && (
           <section>
             <div className="flex items-center gap-2 mb-3">
               <Phone className="w-4 h-4 text-[#C41E3A]" />
@@ -854,6 +854,12 @@ function OrderDrawer({
               {order.phone && (
                 <div className="flex items-center justify-between gap-3">
                   <ContactActions phone={order.phone} />
+                </div>
+              )}
+              {order.altPhone && (
+                <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#F0D4D8]/80">
+                  <span className="text-[11px] font-bold text-[#7A4A50] shrink-0">رقم بديل:</span>
+                  <ContactActions phone={order.altPhone} />
                 </div>
               )}
               {order.email && (
@@ -950,6 +956,12 @@ function OrderRow({ order, updatingStatus, onSelect, onUpdateStatus }: {
         {order.phone && (
           <div className="flex items-center gap-1.5 text-[11px] text-[#7A4A50] mt-1">
             <ContactActions phone={order.phone} compact />
+          </div>
+        )}
+        {order.altPhone && (
+          <div className="flex items-center gap-1.5 text-[11px] text-[#7A4A50] mt-1">
+            <span className="text-[10px] font-bold text-[#9A6870] shrink-0">بديل:</span>
+            <ContactActions phone={order.altPhone} compact />
           </div>
         )}
       </td>
@@ -1063,6 +1075,12 @@ function OrderCard({ order, updatingStatus, onSelect, onUpdateStatus }: {
           {order.phone && (
             <div className="flex items-center gap-1.5 text-[11px] text-[#7A4A50] mt-0.5" dir="ltr" onClick={e => e.stopPropagation()}>
               <ContactActions phone={order.phone} compact />
+            </div>
+          )}
+          {order.altPhone && (
+            <div className="flex items-center gap-1.5 text-[11px] text-[#7A4A50] mt-0.5" onClick={e => e.stopPropagation()}>
+              <span className="text-[10px] font-bold text-[#9A6870] shrink-0">بديل:</span>
+              <ContactActions phone={order.altPhone} compact />
             </div>
           )}
           {(getOrderLocation(order) || getOrderAddress(order)) && (
@@ -1304,7 +1322,7 @@ function OrderInvoiceModal({ order, existingInvoice, invoices, products, setting
     return {
       invoiceNumber: nextInvoiceNumber(invoices, 'sale'),
       type: 'sale', orderId: order.id,
-      customerName: order.customer || '', customerPhone: order.phone || '',
+      customerName: order.customer || '', customerPhone: order.phone || '', customerAltPhone: order.altPhone || '',
       deliveryAddress: address,
       items: [
         ...order.items.map((item, idx) => ({
@@ -1416,7 +1434,7 @@ function OrderEditor({ order, onClose, onSave }: { order: Order; onClose: () => 
     try {
       await onSave({
         ...draft,
-        customer: draft.customer.trim(), phone: draft.phone?.trim(), email: draft.email?.trim(),
+        customer: draft.customer.trim(), phone: draft.phone?.trim(), altPhone: draft.altPhone?.trim() || undefined, email: draft.email?.trim(),
         governorate: draft.governorate?.trim(), city: draft.city?.trim(), address: draft.address?.trim(),
         deliveryNotes: draft.deliveryNotes?.trim(), notes: draft.notes?.trim(),
         total: Number(draft.total) || 0,
@@ -1439,6 +1457,7 @@ function OrderEditor({ order, onClose, onSave }: { order: Order; onClose: () => 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
           <Field label="اسم العميل"><input required value={draft.customer} onChange={e => setDraft(c => ({ ...c, customer: e.target.value }))} className={ic} /></Field>
           <Field label="رقم الهاتف"><input value={draft.phone ?? ''} dir="ltr" onChange={e => setDraft(c => ({ ...c, phone: e.target.value }))} className={`${ic} text-left`} /></Field>
+          <Field label="رقم هاتف بديل"><input value={draft.altPhone ?? ''} dir="ltr" onChange={e => setDraft(c => ({ ...c, altPhone: e.target.value }))} className={`${ic} text-left`} placeholder="اختياري" /></Field>
           <Field label="إجمالي الطلب (شيكل)"><input required min="0" type="number" value={draft.total} onChange={e => setDraft(c => ({ ...c, total: Number(e.target.value) }))} className={ic} /></Field>
           <Field label="حالة الطلب">
             <SelectMenu value={draft.status} options={STATUS_OPTIONS} onChange={v => setDraft(c => ({ ...c, status: v as OrderStatus }))} variant="admin" className="w-full" ariaLabel="حالة الطلب" />

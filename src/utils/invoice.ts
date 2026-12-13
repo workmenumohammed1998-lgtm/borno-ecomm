@@ -60,6 +60,7 @@ export function buildInvoiceText(order: Order, settings: SiteSettings) {
     'بيانات العميل:',
     `الاسم: ${order.customer}`,
     `الجوال: ${order.phone ?? ''}`,
+    ...(order.altPhone ? [`رقم بديل: ${order.altPhone}`] : []),
     ...(order.email ? [`البريد الإلكتروني: ${order.email}`] : []),
     ...(order.fulfillmentMethod === 'pickup' ? [`طريقة الاستلام: استلام من المعرض`, ...(order.pickupAt ? [`موعد الاستلام: ${formatPickupAt(order.pickupAt)}`] : [])] : []),
     ...(location ? [`العنوان: ${location}`] : []),
@@ -124,7 +125,7 @@ td { border-bottom: 1px solid #F0D4D8; padding: 10px; text-align: right; color: 
 @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .invoice { border: none; box-shadow: none; } }
 </style></head><body><main class="invoice">
 <header class="header"><div><div class="store">فاتورة مبيعات — ${escapeHtml(settings.storeName)}</div><div class="muted">${escapeHtml(settings.address)}</div><div class="muted" dir="ltr">${escapeHtml(settings.phone)}</div></div><div class="muted"><div>رقم الفاتورة</div><strong>${escapeHtml(invoiceNumber)}</strong><div style="margin-top:8px">التاريخ</div><strong>${escapeHtml(formatInvoiceDate(order.createdAt))}</strong></div></header>
-<section class="info-grid"><div class="box"><strong>بيانات العميل</strong><div>الاسم: ${escapeHtml(order.customer)}</div><div>الجوال: ${escapeHtml(order.phone || '—')}</div>${order.email ? `<div dir="ltr">${escapeHtml(order.email)}</div>` : ''}${location ? `<div>العنوان: ${escapeHtml(location)}</div>` : ''}</div><div class="box"><strong>بيانات الطلب</strong><div>الحالة: ${escapeHtml(order.status)}</div><div>عدد القطع: ${order.itemsCount}</div><div>الشحن: ${shippingStatus === 'free' ? 'مجاني' : 'عادي — يتم التنسيق'}</div>${order.shippingThreshold !== undefined ? `<div>حد الشحن المجاني: ${escapeHtml(formatInvoiceIls(order.shippingThreshold))}</div>` : ''}</div></section>
+<section class="info-grid"><div class="box"><strong>بيانات العميل</strong><div>الاسم: ${escapeHtml(order.customer)}</div><div>الجوال: ${escapeHtml(order.phone || '—')}</div>${order.altPhone ? `<div>رقم بديل: <span dir="ltr">${escapeHtml(order.altPhone)}</span></div>` : ''}${order.email ? `<div dir="ltr">${escapeHtml(order.email)}</div>` : ''}${location ? `<div>العنوان: ${escapeHtml(location)}</div>` : ''}</div><div class="box"><strong>بيانات الطلب</strong><div>الحالة: ${escapeHtml(order.status)}</div><div>عدد القطع: ${order.itemsCount}</div><div>الشحن: ${shippingStatus === 'free' ? 'مجاني' : 'عادي — يتم التنسيق'}</div>${order.shippingThreshold !== undefined ? `<div>حد الشحن المجاني: ${escapeHtml(formatInvoiceIls(order.shippingThreshold))}</div>` : ''}</div></section>
 <table><thead><tr><th>المنتج</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>${rows}</tbody></table>
 <section class="totals"><div>المجموع الأساسي: <strong>${escapeHtml(formatInvoiceIls(order.total))}</strong></div>${displayCurrency ? `<div>${escapeHtml(displayCurrency)}</div>` : ''}<div>الشحن: <strong>${shippingStatus === 'free' ? 'مجاني' : 'يُنسق مع العميل'}</strong></div><div class="total">الإجمالي: ${escapeHtml(formatInvoiceIls(order.total))}</div></section>
 ${(order.deliveryNotes || order.notes) ? `<section class="notes"><strong>ملاحظات</strong>${order.deliveryNotes ? `<div>التوصيل: ${escapeHtml(order.deliveryNotes)}</div>` : ''}${order.notes ? `<div>ملاحظات الطلب: ${escapeHtml(order.notes)}</div>` : ''}</section>` : ''}
@@ -221,7 +222,7 @@ export async function createInvoiceImage(order: Order, settings: SiteSettings): 
   setCanvasFont(ctx, 15)
   const location = [order.governorate, order.city, order.address].filter(Boolean).join('، ')
   ctx.fillStyle = '#2D1215'
-  drawCanvasLines(ctx, `الاسم: ${order.customer}\nالجوال: ${order.phone || '—'}${order.email ? `\nالبريد: ${order.email}` : ''}${location ? `\nالعنوان: ${location}` : ''}`, width - padding - 20, y + 64, 520, 25, 4)
+  drawCanvasLines(ctx, `الاسم: ${order.customer}\nالجوال: ${order.phone || '—'}${order.altPhone ? `\nرقم بديل: ${order.altPhone}` : ''}${order.email ? `\nالبريد: ${order.email}` : ''}${location ? `\nالعنوان: ${location}` : ''}`, width - padding - 20, y + 64, 520, 25, 5)
   const shippingStatus = getInvoiceShippingStatus(order)
   drawCanvasLines(ctx, `الحالة: ${order.status}\nعدد القطع: ${order.itemsCount}\nالشحن: ${shippingStatus === 'free' ? 'مجاني' : 'عادي — يتم التنسيق'}${order.shippingThreshold !== undefined ? `\nحد الشحن المجاني: ${formatInvoiceIls(order.shippingThreshold)}` : ''}`, width / 2 + 30, y + 64, 520, 25, 4)
 
@@ -397,8 +398,16 @@ export async function createCustomerInvoiceImage(order: Order, settings: SiteSet
   ctx.fillStyle = '#2D1215'
   drawCanvasLines(ctx, `الاسم: ${order.customer}`, width - padding - 20, y + 70, 520, 28, 1)
   drawCanvasLines(ctx, `الجوال: ${order.phone || '—'}`, width - padding - 20, y + 100, 520, 28, 1)
-  if (order.email) drawCanvasLines(ctx, `البريد: ${order.email}`, width - padding - 20, y + 130, 520, 28, 1)
-  if (location) drawCanvasLines(ctx, `العنوان: ${location}`, width - padding - 20, y + (order.email ? 160 : 130), 520, 28, 2)
+  let nextClientY = y + 130
+  if (order.altPhone) {
+    drawCanvasLines(ctx, `رقم بديل: ${order.altPhone}`, width - padding - 20, nextClientY, 520, 28, 1)
+    nextClientY += 28
+  }
+  if (order.email) {
+    drawCanvasLines(ctx, `البريد: ${order.email}`, width - padding - 20, nextClientY, 520, 28, 1)
+    nextClientY += 28
+  }
+  if (location) drawCanvasLines(ctx, `العنوان: ${location}`, width - padding - 20, nextClientY, 520, 28, 2)
   drawCanvasLines(ctx, `حالة الطلب: ${order.status}`, width / 2 + 30, y + 70, 520, 28, 1)
   drawCanvasLines(ctx, `طريقة الاستلام: ${fulfillment}`, width / 2 + 30, y + 100, 520, 28, 1)
   drawCanvasLines(ctx, `حالة الدفع: ${payment}`, width / 2 + 30, y + 130, 520, 28, 1)
@@ -609,6 +618,7 @@ td.item-name { font-weight: 700; word-break: break-word; }
     <div class="box-title">بيانات المستلم والتوصيل</div>
     <div><strong>الاسم:</strong> ${escapeHtml(order.customer)}</div>
     ${order.phone ? `<div><strong>الجوال:</strong> <span dir="ltr">${escapeHtml(order.phone)}</span></div>` : ''}
+    ${order.altPhone ? `<div><strong>رقم بديل:</strong> <span dir="ltr">${escapeHtml(order.altPhone)}</span></div>` : ''}
     ${order.fulfillmentMethod === 'pickup' ? `<div><strong>طريقة الاستلام:</strong> استلام من المعرض${order.pickupAt ? ` — ${escapeHtml(formatPickupAt(order.pickupAt))}` : ''}</div>` : ''}
     ${location ? `<div><strong>العنوان:</strong> ${escapeHtml(location)}</div>` : ''}
   </div>

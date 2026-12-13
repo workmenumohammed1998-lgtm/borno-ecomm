@@ -8,7 +8,7 @@ interface Props {
   promotions?: Promotion[]
 }
 
-const AUTO_SLIDE_INTERVAL_MS = 5500
+const AUTO_SLIDE_INTERVAL_MS = 8500
 
 export default function MobileStoreHero({ promotions = [] }: Props) {
   const activePromotions = promotions.filter(isPromotionActive)
@@ -53,7 +53,7 @@ export default function MobileStoreHero({ promotions = [] }: Props) {
         <div
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
-          className="relative h-[186px] rounded-3xl overflow-hidden border border-[#F0D4D8] shadow-[0_14px_34px_-16px_rgba(196,30,58,0.38)] bg-[#2D1215]"
+          className="relative h-[220px] rounded-3xl overflow-hidden border border-[#F0D4D8] shadow-[0_14px_34px_-16px_rgba(196,30,58,0.38)] bg-[#2D1215]"
         >
           {/* Slide 0: Editorial Crimson Hero Card with Gift Pattern */}
           <div

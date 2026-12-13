@@ -187,6 +187,7 @@ export function buildManualInvoiceHtml(invoice: Invoice, settings: SiteSettings,
         <strong>بيانات الزبون</strong>
         <div><span class="label">الاسم:</span> <span class="value">${escapeHtml(invoice.customerName || '—')}</span></div>
         <div><span class="label">واتساب:</span> <span class="value" dir="ltr">${escapeHtml(invoice.customerPhone ? `+${normalizeWhatsAppNumber(invoice.customerPhone)}` : '—')}</span></div>
+        ${invoice.customerAltPhone ? `<div><span class="label">رقم بديل:</span> <span class="value" dir="ltr">${escapeHtml(invoice.customerAltPhone)}</span></div>` : ''}
         ${invoice.deliveryAddress ? `<span class="address">مكان التوصيل: ${escapeHtml(invoice.deliveryAddress)}</span>` : ''}
       </div>
       <div class="panel">
@@ -485,9 +486,22 @@ export async function createManualInvoiceImage(invoice: Invoice, settings: SiteS
   ctx.fillText(invoice.customerPhone ? `+${normalizeWhatsAppNumber(invoice.customerPhone)}` : '—', customerRight - phoneLabelWidth - 8, boxY + 100)
   ctx.direction = 'rtl'
   ctx.textAlign = 'right'
+  let nextAddressY = boxY + 130
+  if (invoice.customerAltPhone) {
+    setImageFont(ctx, 14)
+    ctx.fillStyle = '#7A4A50'
+    ctx.fillText('رقم بديل:', customerRight, boxY + 124)
+    const altLabelWidth = ctx.measureText('رقم بديل:').width
+    ctx.direction = 'ltr'
+    ctx.textAlign = 'right'
+    ctx.fillText(invoice.customerAltPhone, customerRight - altLabelWidth - 8, boxY + 124)
+    ctx.direction = 'rtl'
+    ctx.textAlign = 'right'
+    nextAddressY = boxY + 150
+  }
   setImageFont(ctx, 14)
   const addressLines = wrapImageText(ctx, `مكان التوصيل: ${invoice.deliveryAddress || '—'}`, boxWidth - 40)
-  drawCanvasLines(ctx, addressLines, customerRight, boxY + 130, 22, 2)
+  drawCanvasLines(ctx, addressLines, customerRight, nextAddressY, 22, 2)
 
   const summaryRight = summaryBoxX + boxWidth - 20
   setImageFont(ctx, 14, 'bold')

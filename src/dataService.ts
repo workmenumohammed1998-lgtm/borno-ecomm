@@ -287,7 +287,7 @@ export const subscribeToOrders = (onSuccess: (x: any[]) => void, onError?: (e: E
     const now = Date.now()
     if (now - lastLoadAt < 5000) return
     lastLoadAt = now
-    void supabaseFetchCached<any>('orders', '?is_archived=eq.false&order=created_at.desc&select=id,customer,phone,email,governorate,city,address,delivery_notes,fulfillment_method,pickup_at,notes,items,total,items_count,display_currency,display_rate,display_total,shipping_status,shipping_threshold,shipping_fee,shipping_fee_included,payment_status,requested_payment_method,payment_method,payment_method_label,payment_details,payment_reference,payment_receipt_url,payment_confirmed_at,coupon_code,discount_amount,status,is_archived,created_at,updated_at', 15_000)
+    void supabaseFetchCached<any>('orders', '?is_archived=eq.false&order=created_at.desc&select=id,customer,phone,alt_phone,email,governorate,city,address,delivery_notes,fulfillment_method,pickup_at,notes,items,total,items_count,display_currency,display_rate,display_total,shipping_status,shipping_threshold,shipping_fee,shipping_fee_included,payment_status,requested_payment_method,payment_method,payment_method_label,payment_details,payment_reference,payment_receipt_url,payment_confirmed_at,coupon_code,discount_amount,status,is_archived,created_at,updated_at', 15_000)
       .then(data => {
         if (stopped) return
         const snapshot = JSON.stringify(data)
@@ -674,6 +674,7 @@ const orderPayload = (o: any) => {
     ...(o.id ? { id: o.id } : {}),
     customer: o.customer ?? '',
     phone: o.phone ?? null,
+    alt_phone: (o.alt_phone ?? o.altPhone) ? String(o.alt_phone ?? o.altPhone).trim() : null,
     email: o.email ?? null,
     governorate: o.governorate ?? null,
     city: o.city ?? null,
@@ -801,6 +802,7 @@ const invoicePayload = (i: any) => {
     order_id: i.order_id ?? i.orderId ?? null,
     customer_name: i.customer_name ?? i.customerName ?? '',
     customer_phone: i.customer_phone ?? i.customerPhone ?? '',
+    customer_alt_phone: (i.customer_alt_phone ?? i.customerAltPhone) ? String(i.customer_alt_phone ?? i.customerAltPhone).trim() : null,
     delivery_address: i.delivery_address ?? i.deliveryAddress ?? '',
     items: i.items ?? [],
     extra_discount: i.extra_discount ?? i.extraDiscount ?? 0,
