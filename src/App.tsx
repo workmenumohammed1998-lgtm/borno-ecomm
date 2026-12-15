@@ -89,10 +89,10 @@ import CategoriesPage from './pages/CategoriesPage'
 import TrackOrderPage from './pages/TrackOrderPage'
 import { saveRecentOrder } from './utils/recentOrders'
 
-import AdminLayout from './components/admin/AdminLayout'
+import AdminLayout, { SETTINGS_ACCESS_PERMISSIONS, SETTINGS_EDIT_PERMISSIONS } from './components/admin/AdminLayout'
 import { recordPageVisit } from './utils/analyticsService'
 import { recordAuditLog } from './utils/staffService'
-import { hasPermission } from './utils/staffRoles'
+import { hasAnyPermission, hasPermission } from './utils/staffRoles'
 import type { StaffPermission, SelectedPackaging } from './types'
 
 const AdminOverview = lazy(() => import('./components/admin/AdminOverview'))
@@ -249,6 +249,9 @@ function StoreLayout({ children, cartData, favoritesData, onAddToCart, onCheckou
         onRemoveFavorite={favoritesData.removeFavorite}
         onClearFavorites={favoritesData.clearFavorites}
         onAddToCart={onAddToCart}
+        orderPackaging={cartData.orderPackaging}
+        orderPackagingOptions={settings.orderPackagingOptions}
+        onSetOrderPackaging={cartData.setOrderPackaging}
       />
       <div className="flex-1">
         {children}
@@ -336,6 +339,7 @@ function AppContent() {
 
   const [products, setProducts] = useState<Product[]>(() => loadOfflineCache<Product[]>('products', []))
   const [categories, setCategories] = useState<Category[]>(() => loadOfflineCache<Category[]>('categories', []))
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false)
   const [orders, setOrders] = useState<Order[]>(() => loadOfflineCache<Order[]>('orders', []))
   const [ordersLoaded, setOrdersLoaded] = useState(false)
   const knownOrderIdsRef = useRef<Set<string> | null>(null)
@@ -343,12 +347,16 @@ function AppContent() {
   const sessionExpiredNotifiedRef = useRef(false)
   const [unseenOrdersCount, setUnseenOrdersCount] = useState(0)
   const [invoices, setInvoices] = useState<Invoice[]>([])
+  const [invoicesLoaded, setInvoicesLoaded] = useState(false)
   const [coupons, setCoupons] = useState<Coupon[]>([])
   const [promotions, setPromotions] = useState<Promotion[]>([])
   const [publicReviews, setPublicReviews] = useState<CustomerReview[]>([])
   const [adminReviews, setAdminReviews] = useState<CustomerReview[]>([])
+  const [adminReviewsLoaded, setAdminReviewsLoaded] = useState(false)
   const [batches, setBatches] = useState<InventoryBatch[]>(() => loadOfflineCache<InventoryBatch[]>('batches', []))
+  const [batchesLoaded, setBatchesLoaded] = useState(false)
   const [transactions, setTransactions] = useState<InventoryTransaction[]>(() => loadOfflineCache<InventoryTransaction[]>('transactions', []))
+  const [transactionsLoaded, setTransactionsLoaded] = useState(false)
   const [dbConnected, setDbConnected] = useState(false)
   const [isLoadingInitialData, setIsLoadingInitialData] = useState(() => loadOfflineCache<Product[]>('products', []).length === 0)
   const [initialLoadError, setInitialLoadError] = useState(false)
@@ -534,8 +542,10 @@ function AppContent() {
     const unsubCategories = subscribeToCategories(
       (items) => {
         setCategories(items)
+        setCategoriesLoaded(true)
       },
       (err) => {
+        setCategoriesLoaded(true)
         console.error('Categories listener error:', err)
       }
     )
@@ -587,6 +597,10 @@ function AppContent() {
     if (!authReady || !adminUser) {
       setOrders([])
       setOrdersLoaded(false)
+      setInvoicesLoaded(false)
+      setBatchesLoaded(false)
+      setTransactionsLoaded(false)
+      setAdminReviewsLoaded(false)
       knownOrderIdsRef.current = null
       setInvoices([])
       setAdminReviews([])
@@ -618,12 +632,20 @@ function AppContent() {
       setOrdersLoaded(false)
       knownOrderIdsRef.current = null
     }
-    if (!needsInvoices) setInvoices([])
+    if (!needsInvoices) {
+      setInvoices([])
+      setInvoicesLoaded(false)
+    }
     if (!needsInventory) {
       setBatches([])
       setTransactions([])
+      setBatchesLoaded(false)
+      setTransactionsLoaded(false)
     }
-    if (!needsAdminReviews) setAdminReviews([])
+    if (!needsAdminReviews) {
+      setAdminReviews([])
+      setAdminReviewsLoaded(false)
+    }
 
     const unsubOrders = needsOrders ? subscribeToOrders(
       items => {
@@ -634,21 +656,25 @@ function AppContent() {
         reportNetworkOnline(true)
       },
       (err) => {
-        setOrdersLoaded(false)
+        setOrdersLoaded(true)
         handleAdminListenerError('orders', 'تعذر تحميل الطلبات. تحقق من الاتصال وحاول مجدداً.', err)
       }
     ) : undefined
     const unsubInvoices = needsInvoices ? subscribeToInvoices(
       items => {
         setInvoices(items)
+        setInvoicesLoaded(true)
         lastLoadErrorAtRef.current.invoices = 0
         sessionExpiredNotifiedRef.current = false
       },
-      (err) => handleAdminListenerError('invoices', 'تعذر تحميل الفواتير. تحقق من الاتصال وحاول مجدداً.', err)
+      (err) => {
+        setInvoicesLoaded(true)
+        handleAdminListenerError('invoices', 'تعذر تحميل الفواتير. تحقق من الاتصال وحاول مجدداً.', err)
+      }
     ) : undefined
-    const unsubBatches = needsInventory ? subscribeToInventoryBatches(setBatches) : undefined
-    const unsubTransactions = needsInventory ? subscribeToInventoryTransactions(setTransactions) : undefined
-    const unsubAdminReviews = needsAdminReviews ? subscribeToAllReviews(setAdminReviews) : undefined
+    const unsubBatches = needsInventory ? subscribeToInventoryBatches(items => { setBatches(items); setBatchesLoaded(true) }) : undefined
+    const unsubTransactions = needsInventory ? subscribeToInventoryTransactions(items => { setTransactions(items); setTransactionsLoaded(true) }) : undefined
+    const unsubAdminReviews = needsAdminReviews ? subscribeToAllReviews(items => { setAdminReviews(items); setAdminReviewsLoaded(true) }) : undefined
     return () => {
       unsubOrders?.()
       unsubInvoices?.()
@@ -850,6 +876,7 @@ function AppContent() {
           } : {}),
         }
       }),
+      orderPackaging: cart.orderPackaging,
       total: orderTotal,
       itemsCount: cart.count,
       displayCurrency: currencyDetails.currency,
@@ -1442,6 +1469,11 @@ function AppContent() {
   }
 
   async function handleSaveSettings(next: SiteSettings): Promise<void> {
+    if (!hasAnyPermission(adminUser, SETTINGS_EDIT_PERMISSIONS)) {
+      const guardError = new Error('لا تملك صلاحية تعديل إعدادات المتجر.')
+      notify(guardError.message, 'error')
+      throw guardError
+    }
     if (!settingsSyncedFromDbRef.current && !hasCachedSettingsRef.current) {
       const guardError = new Error('لم يتم تحميل إعدادات المتجر الحالية من قاعدة البيانات بعد. حدّث الصفحة ثم أعد المحاولة لحماية بيانات الدفع.')
       notify(guardError.message, 'error')
@@ -1639,6 +1671,7 @@ function AppContent() {
                   <AdminLayout user={adminUser!} onLogout={handleAdminLogout} unseenOrdersCount={unseenOrdersCount}>
                     <AdminProducts
                       products={products}
+                      loading={isLoadingInitialData && products.length === 0}
                       categories={categories}
                       user={adminUser!}
                       onAdd={handleAddProduct}
@@ -1658,6 +1691,7 @@ function AppContent() {
                   <AdminLayout user={adminUser!} onLogout={handleAdminLogout} unseenOrdersCount={unseenOrdersCount}>
                     <AdminInventory
                       products={products}
+                      loading={isLoadingInitialData && products.length === 0 && !batchesLoaded && !transactionsLoaded}
                       categories={categories}
                       batches={batches}
                       transactions={transactions}
@@ -1666,23 +1700,15 @@ function AppContent() {
                       onUpdateProduct={handleUpdateProduct}
                       onReceiveStock={async input => {
                         await receiveInventoryStock(input)
-                        void refreshProducts().then(items => setProducts(applySavedProductOrder(items, productOrderRef.current)))
-                        void refreshInventoryBatches().then(setBatches)
-                        void refreshInventoryTransactions().then(setTransactions)
                       }}
                       onAdjustStock={async input => {
                         await adjustInventoryStock(input)
-                        void refreshProducts().then(items => setProducts(applySavedProductOrder(items, productOrderRef.current)))
-                        void refreshInventoryTransactions().then(setTransactions)
                       }}
                       onDeleteBatch={async batchId => {
                         await deleteInventoryBatch(batchId)
-                        void refreshInventoryBatches().then(setBatches)
-                        void refreshInventoryTransactions().then(setTransactions)
                       }}
                       onDeleteTransaction={async transactionId => {
                         await deleteInventoryTransaction(transactionId)
-                        void refreshInventoryTransactions().then(setTransactions)
                       }}
                       onRefreshProducts={() => { void refreshProducts().then(items => setProducts(applySavedProductOrder(items, productOrderRef.current))) }}
                       onRefreshBatches={() => { void refreshInventoryBatches().then(setBatches) }}
@@ -1717,6 +1743,7 @@ function AppContent() {
                   <AdminLayout user={adminUser!} onLogout={handleAdminLogout} unseenOrdersCount={unseenOrdersCount}>
                     <AdminCategories
                       categories={categories}
+                      loading={!categoriesLoaded && categories.length === 0}
                       products={products}
                       user={adminUser!}
                       onAdd={handleAddCategory}
@@ -1736,6 +1763,7 @@ function AppContent() {
                   <AdminLayout user={adminUser!} onLogout={handleAdminLogout} unseenOrdersCount={unseenOrdersCount} onClearUnseenOrders={() => setUnseenOrdersCount(0)}>
                     <AdminOrders
                       orders={orders}
+                      loading={!ordersLoaded && orders.length === 0}
                       invoices={invoices}
                       products={products}
                       settings={settings}
@@ -1757,7 +1785,7 @@ function AppContent() {
               element={
                 <AdminGuard user={adminUser} ready={authReady} permission="manage_orders">
                   <AdminLayout user={adminUser!} onLogout={handleAdminLogout} unseenOrdersCount={unseenOrdersCount}>
-                    <AdminInvoices invoices={invoices} settings={settings} user={adminUser!} onDelete={handleDeleteInvoice} notify={(msg, type) => notify(msg, type ?? 'success')} />
+                    <AdminInvoices invoices={invoices} loading={!invoicesLoaded && invoices.length === 0} settings={settings} user={adminUser!} onDelete={handleDeleteInvoice} notify={(msg, type) => notify(msg, type ?? 'success')} />
                   </AdminLayout>
                 </AdminGuard>
               }
@@ -1784,7 +1812,7 @@ function AppContent() {
               element={
                 <AdminGuard user={adminUser} ready={authReady} permission="manage_customers">
                   <AdminLayout user={adminUser!} onLogout={handleAdminLogout} unseenOrdersCount={unseenOrdersCount}>
-                    <AdminCustomers orders={orders} invoices={invoices} />
+                    <AdminCustomers orders={orders} invoices={invoices} loading={(!ordersLoaded || !invoicesLoaded) && orders.length === 0 && invoices.length === 0} />
                   </AdminLayout>
                 </AdminGuard>
               }
@@ -1796,6 +1824,7 @@ function AppContent() {
                   <AdminLayout user={adminUser!} onLogout={handleAdminLogout} unseenOrdersCount={unseenOrdersCount}>
                     <AdminReviews
                       reviews={adminReviews}
+                      loading={!adminReviewsLoaded && adminReviews.length === 0}
                       onToggleVisibility={handleToggleReviewVisibility}
                       onDelete={handleDeleteReview}
                       notify={(msg, type) => notify(msg, type ?? 'success')}
@@ -1864,8 +1893,8 @@ function AppContent() {
             />
             <Route path="/admin/settings/coupons" element={<Navigate to="/admin/coupons" replace />} />
             <Route path="/admin/settings/promotions" element={<Navigate to="/admin/promotions" replace />} />
-            <Route path="/admin/settings" element={<AdminGuard user={adminUser} ready={authReady} permission={['manage_settings', 'manage_backup']}><AdminLayout user={adminUser!} onLogout={handleAdminLogout} unseenOrdersCount={unseenOrdersCount}><AdminSettings settings={settings} user={adminUser} onSave={handleSaveSettings} notify={(msg, type) => notify(msg, type ?? 'success')} /></AdminLayout></AdminGuard>} />
-            <Route path="/admin/settings/:tab" element={<AdminGuard user={adminUser} ready={authReady} permission={['manage_settings', 'manage_backup']}><AdminLayout user={adminUser!} onLogout={handleAdminLogout} unseenOrdersCount={unseenOrdersCount}><AdminSettings settings={settings} user={adminUser} onSave={handleSaveSettings} notify={(msg, type) => notify(msg, type ?? 'success')} /></AdminLayout></AdminGuard>} />
+            <Route path="/admin/settings" element={<AdminGuard user={adminUser} ready={authReady} permission={SETTINGS_ACCESS_PERMISSIONS}><AdminLayout user={adminUser!} onLogout={handleAdminLogout} unseenOrdersCount={unseenOrdersCount}><AdminSettings settings={settings} user={adminUser} onSave={handleSaveSettings} notify={(msg, type) => notify(msg, type ?? 'success')} /></AdminLayout></AdminGuard>} />
+            <Route path="/admin/settings/:tab" element={<AdminGuard user={adminUser} ready={authReady} permission={SETTINGS_ACCESS_PERMISSIONS}><AdminLayout user={adminUser!} onLogout={handleAdminLogout} unseenOrdersCount={unseenOrdersCount}><AdminSettings settings={settings} user={adminUser} onSave={handleSaveSettings} notify={(msg, type) => notify(msg, type ?? 'success')} /></AdminLayout></AdminGuard>} />
 
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />
@@ -1875,7 +1904,7 @@ function AppContent() {
         <ToastContainer toasts={toasts} dismiss={dismiss} />
         <PWAInstallPrompt />
         <OfflineBanner onReconnect={() => { window.dispatchEvent(new Event('focus')) }} />
-        {checkoutOpen && <CheckoutModal items={cart.items} total={cart.total} discountAmount={cart.discountAmount} finalTotal={cart.finalTotal} couponCode={cart.coupon?.code} onApplyCoupon={handleApplyCoupon} onRemoveCoupon={() => cart.setCoupon(null)} settings={settings} onSubmit={handleCheckout} onClose={() => setCheckoutOpen(false)} />}
+        {checkoutOpen && <CheckoutModal items={cart.items} total={cart.total} discountAmount={cart.discountAmount} finalTotal={cart.finalTotal} orderPackaging={cart.orderPackaging} orderPackagingOptions={settings.orderPackagingOptions} onSetOrderPackaging={cart.setOrderPackaging} couponCode={cart.coupon?.code} onApplyCoupon={handleApplyCoupon} onRemoveCoupon={() => cart.setCoupon(null)} settings={settings} onSubmit={handleCheckout} onClose={() => setCheckoutOpen(false)} />}
         {orderConfirmation && (
           <OrderConfirmationModal
             orderId={orderConfirmation.orderId}

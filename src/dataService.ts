@@ -150,6 +150,8 @@ function sanitizePackagingOptions(raw: unknown): SiteSettings['packagingOptions'
     .sort((a, b) => a.order - b.order)
 }
 
+const sanitizeOrderPackagingOptions = sanitizePackagingOptions
+
 function normalizeSiteSettings(rawData: any, fallback: SiteSettings = settings): SiteSettings {
   const merged = rawData ? { ...fallback, ...rawData } : { ...fallback }
   merged.storeName = resolveStoreName(merged.storeName)
@@ -157,6 +159,7 @@ function normalizeSiteSettings(rawData: any, fallback: SiteSettings = settings):
   merged.paymentMethods = sanitizePaymentMethods(merged.paymentMethods)
   merged.deliveryCities = sanitizeDeliveryCities(merged.deliveryCities)
   merged.packagingOptions = sanitizePackagingOptions(merged.packagingOptions)
+  merged.orderPackagingOptions = sanitizeOrderPackagingOptions(merged.orderPackagingOptions)
   merged.businessHours = sanitizeBusinessHours(merged.businessHours)
   return merged
 }
@@ -314,7 +317,7 @@ export const subscribeToOrders = (onSuccess: (x: any[]) => void, onError?: (e: E
     const now = Date.now()
     if (now - lastLoadAt < 5000) return
     lastLoadAt = now
-    void supabaseFetchCached<any>('orders', '?is_archived=eq.false&order=created_at.desc&select=id,customer,phone,alt_phone,email,governorate,city,address,delivery_notes,fulfillment_method,pickup_at,notes,items,total,items_count,display_currency,display_rate,display_total,shipping_status,shipping_threshold,shipping_fee,shipping_fee_included,payment_status,requested_payment_method,payment_method,payment_method_label,payment_details,payment_reference,payment_receipt_url,payment_confirmed_at,coupon_code,discount_amount,status,is_archived,created_at,updated_at', 15_000)
+    void supabaseFetchCached<any>('orders', '?is_archived=eq.false&order=created_at.desc&select=id,customer,phone,alt_phone,email,governorate,city,address,delivery_notes,fulfillment_method,pickup_at,notes,items,order_packaging,total,items_count,display_currency,display_rate,display_total,shipping_status,shipping_threshold,shipping_fee,shipping_fee_included,payment_status,requested_payment_method,payment_method,payment_method_label,payment_details,payment_reference,payment_receipt_url,payment_confirmed_at,coupon_code,discount_amount,status,is_archived,created_at,updated_at', 15_000)
       .then(data => {
         if (stopped) return
         const snapshot = JSON.stringify(data)
@@ -702,6 +705,7 @@ const orderPayload = (o: any) => {
     customer: o.customer ?? '',
     phone: o.phone ?? null,
     alt_phone: (o.alt_phone ?? o.altPhone) ? String(o.alt_phone ?? o.altPhone).trim() : null,
+    order_packaging: o.order_packaging ?? o.orderPackaging ?? null,
     email: o.email ?? null,
     governorate: o.governorate ?? null,
     city: o.city ?? null,

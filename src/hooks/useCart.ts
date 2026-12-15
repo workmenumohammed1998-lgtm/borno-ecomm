@@ -46,17 +46,20 @@ export function useCart() {
   const initializedRef = useRef(false)
   const entriesRef = useRef<CartQuantityMap>(Object.create(null))
   const packagingRef = useRef<CartPackagingMap>(Object.create(null))
+  const orderPackagingRef = useRef<SelectedPackaging | undefined>(undefined)
   const itemsRef = useRef<CartItem[]>([])
 
   if (!initializedRef.current) {
     const persisted = readPersistedCartWithMeta()
     entriesRef.current = persisted.quantities
     packagingRef.current = persisted.packaging
+    orderPackagingRef.current = persisted.orderPackaging
     initializedRef.current = true
   }
 
   const [items, setItems] = useState<CartItem[]>(itemsRef.current)
   const [coupon, setCoupon] = useState<Coupon | null>(null)
+  const [orderPackaging, setOrderPackagingState] = useState<SelectedPackaging | undefined>(orderPackagingRef.current)
 
   const commitCart = useCallback((nextItems: CartItem[]) => {
     const nextEntries = cartItemsToQuantities(nextItems)
@@ -65,7 +68,13 @@ export function useCart() {
     entriesRef.current = nextEntries
     packagingRef.current = nextPackaging
     setItems(nextItems)
-    writePersistedCart(nextEntries, nextPackaging)
+    writePersistedCart(nextEntries, nextPackaging, orderPackagingRef.current)
+  }, [])
+
+  const setOrderPackaging = useCallback((selection?: SelectedPackaging) => {
+    orderPackagingRef.current = selection
+    setOrderPackagingState(selection)
+    writePersistedCart(entriesRef.current, packagingRef.current, selection)
   }, [])
 
   const addItem = useCallback((
@@ -116,6 +125,9 @@ export function useCart() {
 
   const clear = useCallback(() => {
     commitCart([])
+    orderPackagingRef.current = undefined
+    setOrderPackagingState(undefined)
+    writePersistedCart(Object.create(null), Object.create(null))
     setCoupon(null)
   }, [commitCart])
 
@@ -199,7 +211,7 @@ export function useCart() {
   }, 0)
 
   const discountAmount = coupon ? (coupon.type === 'percentage' ? (total * coupon.value) / 100 : coupon.value) : 0
-  const finalTotal = Math.max(0, total - discountAmount)
+  const finalTotal = Math.max(0, total - discountAmount) + (orderPackaging?.price || 0)
   const count = items.reduce((sum, item) => sum + item.quantity, 0)
 
   return {
@@ -212,6 +224,8 @@ export function useCart() {
     total,
     discountAmount,
     finalTotal,
+    orderPackaging,
+    setOrderPackaging,
     coupon,
     setCoupon,
     count,

@@ -13,9 +13,10 @@ interface Props {
 const makeId = (prefix: string) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
 
 export default function AdminPackaging({ settings, onSaveSettings, notify }: Props) {
+  const [scope, setScope] = useState<'item' | 'order'>('item')
   const options = useMemo(
-    () => [...(settings.packagingOptions ?? [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
-    [settings.packagingOptions]
+    () => [...(scope === 'item' ? settings.packagingOptions ?? [] : settings.orderPackagingOptions ?? [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+    [settings.packagingOptions, settings.orderPackagingOptions, scope]
   )
 
   const [showModal, setShowModal] = useState(false)
@@ -83,7 +84,7 @@ export default function AdminPackaging({ settings, onSaveSettings, notify }: Pro
     setSaving(true)
     try {
       const normalized = nextOptions.map((opt, idx) => ({ ...opt, order: idx + 1 }))
-      await onSaveSettings({ packagingOptions: normalized })
+      await onSaveSettings(scope === 'item' ? { packagingOptions: normalized } : { orderPackagingOptions: normalized })
       notify(successMsg, 'success')
     } catch {
       notify('تعذر حفظ التغييرات، يرجى المحاولة مرة أخرى.', 'error')
@@ -151,9 +152,9 @@ export default function AdminPackaging({ settings, onSaveSettings, notify }: Pro
             <Package className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg sm:text-xl font-black text-[#2D1215] m-0">أنواع التغليف</h2>
+            <h2 className="text-lg sm:text-xl font-black text-[#2D1215] m-0">إدارة أنواع التغليف</h2>
             <p className="text-xs text-[#7A4A50] m-0 mt-1">
-              تحكم بأنواع التغليف وأسعارها ومتغيراتها (مثل الألوان) بدون مخزون أو كميات. تظهر للزبون داخل نافذة تفاصيل الصنف.
+              افصل بين تغليف الصنف وتغليف الطلبية الكاملة، مع الأسعار والمتغيرات دون مخزون أو كميات.
             </p>
           </div>
         </div>
@@ -165,6 +166,11 @@ export default function AdminPackaging({ settings, onSaveSettings, notify }: Pro
           <Plus className="w-4 h-4" />
           <span>إضافة نوع تغليف</span>
         </button>
+      </div>
+
+      <div className="flex gap-2 rounded-2xl border border-[#F0D4D8] bg-white p-2">
+        <button type="button" onClick={() => setScope('item')} className={`flex-1 rounded-xl px-3 py-2.5 text-xs font-black transition-colors ${scope === 'item' ? 'bg-[#C41E3A] text-white' : 'text-[#7A4A50] hover:bg-[#FFF0F3]'}`}>تغليف الأصناف</button>
+        <button type="button" onClick={() => setScope('order')} className={`flex-1 rounded-xl px-3 py-2.5 text-xs font-black transition-colors ${scope === 'order' ? 'bg-[#C41E3A] text-white' : 'text-[#7A4A50] hover:bg-[#FFF0F3]'}`}>تغليف الطلبية كاملة</button>
       </div>
 
       {/* Empty state */}

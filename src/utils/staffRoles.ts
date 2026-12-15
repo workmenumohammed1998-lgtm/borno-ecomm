@@ -88,7 +88,20 @@ export function hasPermission(user: AdminUser | null | undefined, permission: St
   ) {
     return true
   }
-  return Boolean(user.permissions?.includes(permission))
+  if (user.permissions?.includes(permission)) return true
+
+  // Existing users with the broad settings permission keep full access.
+  // New users can be restricted to individual settings tabs.
+  const granularSettingsPermissions: StaffPermission[] = [
+    'settings_general',
+    'settings_shipping',
+    'settings_payment',
+    'settings_communication',
+    'settings_currencies',
+    'settings_signature',
+    'settings_storage',
+  ]
+  return granularSettingsPermissions.includes(permission) && Boolean(user.permissions?.includes('manage_settings'))
 }
 
 /** Check if user has at least one of the listed permissions */

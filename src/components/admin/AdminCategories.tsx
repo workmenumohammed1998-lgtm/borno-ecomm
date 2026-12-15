@@ -5,9 +5,11 @@ import { uploadCategoryImage } from '../../dataService'
 import Modal from '../ui/Modal'
 import SelectMenu from '../ui/SelectMenu'
 import AdminImageInfo, { ImageSizeBadge } from './AdminImageInfo'
+import AdminLoadingState from './AdminLoadingState'
 
 interface Props {
   categories: Category[]
+  loading?: boolean
   products: Product[]
   user?: AdminUser
   onAdd: (c: Category) => Promise<void>
@@ -26,7 +28,7 @@ const EMPTY_CAT: Omit<Category, 'id'> = {
   order: 1,
 }
 
-export default function AdminCategories({ categories, products, user, onAdd, onUpdate, onDelete, onMoveAndDelete, notify }: Props) {
+export default function AdminCategories({ categories, loading = false, products, user, onAdd, onUpdate, onDelete, onMoveAndDelete, notify }: Props) {
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Category | null>(null)
   const [draft, setDraft] = useState(EMPTY_CAT)
@@ -211,6 +213,8 @@ export default function AdminCategories({ categories, products, user, onAdd, onU
   const categoryToDelete = categories.find(category => category.id === deleteId)
   const linkedProducts = deleteId ? products.filter(product => product.categoryId === deleteId) : []
   const targetCategories = deleteId ? categories.filter(category => category.id !== deleteId) : []
+
+  if (loading) return <AdminLoadingState label="الأقسام" />
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto animate-fade-in">

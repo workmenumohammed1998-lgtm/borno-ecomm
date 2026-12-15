@@ -20,11 +20,13 @@ import type { Invoice, Order } from '../../types'
 import Modal from '../ui/Modal'
 import CustomDateRangeFilter, { isDateWithinFilter, type DateRangeValue } from '../ui/CustomDateRangeFilter'
 import { calculateInvoiceTotals, formatMoney, invoiceTypeLabel } from '../../utils/manualInvoice'
+import AdminLoadingState from './AdminLoadingState'
 import { formatWhatsAppNumber, normalizeWhatsAppNumber, whatsappLink } from '../../utils/whatsapp'
 
 interface Props {
   orders: Order[]
   invoices: Invoice[]
+  loading?: boolean
 }
 
 type CustomerRecord = {
@@ -61,7 +63,7 @@ function orderAddress(order: Order) {
   return [order.governorate, order.city, order.address].filter(Boolean).join('، ')
 }
 
-export default function AdminCustomers({ orders, invoices }: Props) {
+export default function AdminCustomers({ orders, invoices, loading = false }: Props) {
   const [search, setSearch] = useState('')
   const [customerFilter, setCustomerFilter] = useState<CustomerFilter>('all')
   const [dateRange, setDateRange] = useState<DateRangeValue>({ preset: 'all' })
@@ -153,6 +155,8 @@ export default function AdminCustomers({ orders, invoices }: Props) {
     withOrders: customers.filter(customer => customer.orders.length > 0).length,
     totalValue: customers.reduce((sum, customer) => sum + customer.totalSpent, 0),
   }), [customers])
+
+  if (loading) return <AdminLoadingState label="بيانات الزبائن" />
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto animate-fade-in">

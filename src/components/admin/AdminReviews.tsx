@@ -3,9 +3,11 @@ import { Eye, EyeOff, MessageSquareQuote, Search, Star, Trash2 } from 'lucide-re
 import type { CustomerReview } from '../../types'
 import { StarRatingDisplay } from '../store/ReviewModal'
 import ConfirmDialog from '../ui/ConfirmDialog'
+import AdminLoadingState from './AdminLoadingState'
 
 interface Props {
   reviews: CustomerReview[]
+  loading?: boolean
   onToggleVisibility: (id: string, isVisible: boolean) => Promise<void>
   onDelete: (id: string) => Promise<void>
   notify: (msg: string, type?: 'success' | 'error') => void
@@ -19,7 +21,7 @@ function formatReviewDate(value: string) {
   return date.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
-export default function AdminReviews({ reviews, onToggleVisibility, onDelete, notify }: Props) {
+export default function AdminReviews({ reviews, loading = false, onToggleVisibility, onDelete, notify }: Props) {
   const [filter, setFilter] = useState<FilterMode>('all')
   const [search, setSearch] = useState('')
   const [togglingId, setTogglingId] = useState<string | null>(null)
@@ -70,6 +72,8 @@ export default function AdminReviews({ reviews, onToggleVisibility, onDelete, no
       notify('تعذر حذف التقييم.', 'error')
     }
   }
+
+  if (loading) return <AdminLoadingState label="التقييمات" />
 
   return (
     <div className="space-y-6">

@@ -108,7 +108,9 @@ export async function recordAuditLog(params: {
 /** Fetch audit logs from Supabase with local fallback */
 export async function fetchAuditLogs(): Promise<{ logs: AuditLog[]; isFromDatabase: boolean }> {
   try {
-    const rows = await supabaseFetch<any>('audit_logs', '?order=created_at.desc&limit=500')
+    // Keep the UI from stopping at the old 500-record ceiling. The screen
+    // still paginates locally, while the query remains bounded for safety.
+    const rows = await supabaseFetch<any>('audit_logs', '?order=created_at.desc&limit=1000')
     if (Array.isArray(rows) && rows.length >= 0) {
       const logs: AuditLog[] = rows.map(r => ({
         id: String(r.id),

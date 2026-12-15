@@ -32,9 +32,11 @@ import { uploadProductImage } from '../../dataService'
 import Modal from '../ui/Modal'
 import SelectMenu from '../ui/SelectMenu'
 import AdminImageInfo from './AdminImageInfo'
+import AdminLoadingState from './AdminLoadingState'
 
 interface Props {
   products: Product[]
+  loading?: boolean
   categories: Category[]
   user: AdminUser
   onAdd: (p: Product) => Promise<void>
@@ -59,7 +61,7 @@ const EMPTY_FORM = {
 }
 
 export default function AdminProducts({
-  products,
+  products, loading = false,
   categories,
   user,
   onAdd,
@@ -583,6 +585,8 @@ export default function AdminProducts({
       ? savedImageUrls[imageDeleteTarget.index]
       : pendingImages[imageDeleteTarget.index]?.preview
     : null
+
+  if (loading) return <AdminLoadingState label="المنتجات" />
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto animate-fade-in">

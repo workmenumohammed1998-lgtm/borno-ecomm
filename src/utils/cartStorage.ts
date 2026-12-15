@@ -14,6 +14,7 @@ type StoredCart = {
     quantity: number
     packaging?: SelectedPackaging
   }>
+  orderPackaging?: SelectedPackaging
 }
 
 function isValidProductId(value: unknown): value is string {
@@ -28,6 +29,7 @@ export function normalizeCartQuantity(value: unknown): number {
 export function readPersistedCartWithMeta(): {
   quantities: CartQuantityMap
   packaging: CartPackagingMap
+  orderPackaging?: SelectedPackaging
 } {
   const quantities: CartQuantityMap = Object.create(null)
   const packaging: CartPackagingMap = Object.create(null)
@@ -47,7 +49,10 @@ export function readPersistedCartWithMeta(): {
         packaging[item.productId] = item.packaging
       }
     }
-    return { quantities, packaging }
+    const orderPackaging = stored.orderPackaging && typeof stored.orderPackaging === 'object' && stored.orderPackaging.name
+      ? stored.orderPackaging
+      : undefined
+    return { quantities, packaging, orderPackaging }
   } catch {
     return { quantities, packaging }
   }
@@ -57,7 +62,7 @@ export function readPersistedCart(): CartQuantityMap {
   return readPersistedCartWithMeta().quantities
 }
 
-export function writePersistedCart(quantities: CartQuantityMap, packaging: CartPackagingMap = Object.create(null)): void {
+export function writePersistedCart(quantities: CartQuantityMap, packaging: CartPackagingMap = Object.create(null), orderPackaging?: SelectedPackaging): void {
   if (typeof window === 'undefined') return
 
   const items = Object.entries(quantities)
@@ -72,6 +77,7 @@ export function writePersistedCart(quantities: CartQuantityMap, packaging: CartP
     window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({
       version: CART_STORAGE_VERSION,
       items,
+      ...(orderPackaging ? { orderPackaging } : {}),
     } satisfies StoredCart))
   } catch {
     // Storage may be unavailable in private browsing or when its quota is full.

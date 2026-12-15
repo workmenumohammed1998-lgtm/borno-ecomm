@@ -29,11 +29,13 @@ import {
   downloadManualInvoiceImage, invoiceDateLabel, invoiceWhatsAppLink,
   nextInvoiceNumber, printManualInvoice,
 } from '../../utils/manualInvoice'
+import AdminLoadingState from './AdminLoadingState'
 
 // ── Props ────────────────────────────────────────────────────────────────
 
 interface Props {
   orders: Order[]
+  loading?: boolean
   invoices: Invoice[]
   products: Product[]
   settings: SiteSettings
@@ -267,6 +269,12 @@ function OrderCostBreakdown({ order }: { order: Order }) {
           </div>
         )
       })}
+      {order.orderPackaging && (
+        <div className="flex items-start justify-between gap-3 text-[#C41E3A] font-semibold">
+          <span>تغليف الطلبية كاملة{order.orderPackaging.variantName ? ` — ${order.orderPackaging.variantName}` : ''}</span>
+          <span dir="ltr">{formatIls(order.orderPackaging.price)}</span>
+        </div>
+      )}
       {hasShipping && (
         <div className="flex items-center justify-between gap-3 pt-1.5 mt-1 border-t border-[#F0D4D8] text-[#C41E3A] font-bold">
           <span>التوصيل{order.city ? ` إلى ${order.city}` : ''}{order.shippingFeeIncluded === false ? ' (عند الاستلام)' : ''}</span>
@@ -274,7 +282,7 @@ function OrderCostBreakdown({ order }: { order: Order }) {
         </div>
       )}
       <div className="flex items-center justify-between gap-3 pt-1.5 border-t border-[#F0D4D8] font-bold text-[#2D1215]">
-        <span>مجموع المنتجات</span><span dir="ltr">{formatIls(itemsTotal)}</span>
+        <span>مجموع المنتجات والتغليف</span><span dir="ltr">{formatIls(itemsTotal + (order.orderPackaging?.price || 0))}</span>
       </div>
       <div className="flex items-center justify-between gap-3 font-black text-[#C41E3A]">
         <span>الإجمالي المحفوظ</span><span dir="ltr">{formatIls(order.total)}</span>
@@ -286,7 +294,7 @@ function OrderCostBreakdown({ order }: { order: Order }) {
 // ── Main Component ───────────────────────────────────────────────────────
 
 export default function AdminOrders({
-  orders, invoices, products, settings,
+  orders, loading = false, invoices, products, settings,
   currentUser,
   onUpdateStatus, onUpdate, onDelete,
   onAddInvoice, onUpdateInvoice, onPersistSignature, notify,
@@ -432,6 +440,8 @@ export default function AdminOrders({
   }
 
   // ── Render ──────────────────────────────────────────────────────────────
+
+  if (loading) return <AdminLoadingState label="الطلبات" />
 
   return (
     <div className="w-full min-w-0 space-y-4 max-w-7xl mx-auto animate-fade-in">
@@ -1354,6 +1364,7 @@ function OrderInvoiceModal({ order, existingInvoice, invoices, products, setting
           ].filter(Boolean).join(' — '),
           price: Number(item.price) || 0, quantity: item.quantity ?? 1, discount: 0,
         })),
+        ...(order.orderPackaging ? [{ id: `${order.id}-order-packaging`, name: `تغليف الطلبية كاملة${order.orderPackaging.variantName ? ` — ${order.orderPackaging.variantName}` : ''}`, price: Number(order.orderPackaging.price) || 0, quantity: 1, discount: 0 }] : []),
         ...(order.shippingFeeIncluded !== false && (order.shippingFee || 0) > 0
           ? [{ id: `${order.id}-shipping`, name: 'رسوم التوصيل', price: Number(order.shippingFee), quantity: 1, discount: 0 }]
           : []),

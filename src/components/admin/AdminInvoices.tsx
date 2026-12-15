@@ -6,10 +6,11 @@ import Modal from '../ui/Modal'
 import ConfirmDialog from '../ui/ConfirmDialog'
 import CustomDateRangeFilter, { isDateWithinFilter, type DateRangeValue } from '../ui/CustomDateRangeFilter'
 import { buildManualInvoiceHtml, calculateInvoiceTotals, formatMoney, invoiceDateLabel, printManualInvoice } from '../../utils/manualInvoice'
+import AdminLoadingState from './AdminLoadingState'
 
-interface Props { invoices: Invoice[]; settings: SiteSettings; user: AdminUser; onDelete: (invoice: Invoice) => Promise<void>; notify: (message: string, type?: 'success' | 'error') => void }
+interface Props { invoices: Invoice[]; loading?: boolean; settings: SiteSettings; user: AdminUser; onDelete: (invoice: Invoice) => Promise<void>; notify: (message: string, type?: 'success' | 'error') => void }
 
-export default function AdminInvoices({ invoices, settings, user, onDelete, notify }: Props) {
+export default function AdminInvoices({ invoices, loading = false, settings, user, onDelete, notify }: Props) {
   const [search, setSearch] = useState('')
   const [dateRange, setDateRange] = useState<DateRangeValue>({ preset: 'all' })
   const [selected, setSelected] = useState<Invoice | null>(null)
@@ -45,6 +46,8 @@ export default function AdminInvoices({ invoices, settings, user, onDelete, noti
       setIsDeleting(false)
     }
   }
+
+  if (loading) return <AdminLoadingState label="الفواتير" />
 
   return <div className="space-y-6 max-w-7xl mx-auto animate-fade-in">
     <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#F0D4D8] p-5 sm:p-8 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">

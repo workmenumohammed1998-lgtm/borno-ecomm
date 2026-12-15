@@ -24,7 +24,7 @@ import {
   Receipt,
   Clock,
 } from 'lucide-react'
-import type { CartItem, CurrencyCode, PaymentMethod, PaymentMethodId, SiteSettings } from '../../types'
+import type { CartItem, CurrencyCode, PaymentMethod, PaymentMethodId, SelectedPackaging, SiteSettings } from '../../types'
 import Modal from '../ui/Modal'
 import SelectMenu from '../ui/SelectMenu'
 import CustomDatePicker from '../ui/CustomDatePicker'
@@ -35,6 +35,7 @@ import { getFreeShippingStatus, getEffectiveCartItemPrice } from '../../utils/co
 import { getUnitPriceBreakdown } from '../../context/PackagingContext'
 import { getDeliveryCityFee, isCashOnDelivery } from '../../utils/paymentUtils'
 import { uploadPaymentReceipt } from '../../dataService'
+import OrderPackagingPicker from './OrderPackagingPicker'
 
 export type CheckoutCurrencyDetails = {
   currency: CurrencyCode
@@ -75,6 +76,9 @@ interface Props {
   settings: SiteSettings
   onSubmit: (details: CheckoutCustomerDetails, currencyDetails: CheckoutCurrencyDetails) => Promise<boolean>
   onClose: () => void
+  orderPackaging?: SelectedPackaging
+  orderPackagingOptions?: SiteSettings['orderPackagingOptions']
+  onSetOrderPackaging?: (value?: SelectedPackaging) => void
 }
 
 function normalizePhoneInput(value: string) {
@@ -170,6 +174,9 @@ export default function CheckoutModal({
   settings,
   onSubmit,
   onClose,
+  orderPackaging,
+  orderPackagingOptions,
+  onSetOrderPackaging,
 }: Props) {
   const [customer, setCustomer] = useState('')
   const [phone, setPhone] = useState('')
@@ -813,6 +820,10 @@ export default function CheckoutModal({
                   ))}
                 </div>
 
+                {onSetOrderPackaging && (
+                  <OrderPackagingPicker options={orderPackagingOptions} value={orderPackaging} onChange={onSetOrderPackaging} />
+                )}
+
                 {/* ── Coupon Code ── */}
                 {step === 4 && <div className="pt-3 border-t border-[#F0D4D8]">
                   {couponCode && discountAmount && discountAmount > 0 ? (
@@ -903,6 +914,13 @@ export default function CheckoutModal({
                     <span>مجموع المنتجات</span>
                     <span className="font-semibold text-[#2D1215]" dir="ltr">{formatPrice(total)}</span>
                   </div>
+
+                  {orderPackaging && (
+                    <div className="flex items-center justify-between text-[#C41E3A] font-bold">
+                      <span>تغليف الطلبية{orderPackaging.variantName ? ` — ${orderPackaging.variantName}` : ''}</span>
+                      <span dir="ltr">+ {formatPrice(orderPackaging.price)}</span>
+                    </div>
+                  )}
 
                   {discountAmount && discountAmount > 0 && couponCode && (
                     <div className="flex items-center justify-between text-emerald-700 font-bold">

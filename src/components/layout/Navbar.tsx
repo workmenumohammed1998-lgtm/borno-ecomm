@@ -17,7 +17,8 @@ import {
   UserRound,
   Package,
 } from 'lucide-react'
-import type { CartItem, Product, ProductVariant, SiteSettings } from '../../types'
+import type { CartItem, Product, ProductVariant, SelectedPackaging, SiteSettings } from '../../types'
+import OrderPackagingPicker from '../store/OrderPackagingPicker'
 import ProductModal from '../store/ProductModal'
 import { useCurrency } from '../../context/CurrencyContext'
 import { getFreeShippingStatus, isProductOnSale, getEffectiveProductPrice, getEffectiveCartItemPrice } from '../../utils/commerce'
@@ -38,6 +39,9 @@ interface Props {
   onRemoveFavorite?: (id: string) => void
   onClearFavorites?: () => void
   onAddToCart?: (product: Product, quantity?: number, selectedVariant?: ProductVariant) => void
+  orderPackaging?: SelectedPackaging
+  orderPackagingOptions?: SiteSettings['orderPackagingOptions']
+  onSetOrderPackaging?: (value?: SelectedPackaging) => void
 }
 
 const NAV_LINKS = [
@@ -61,6 +65,9 @@ export default function Navbar({
   onRemoveFavorite,
   onClearFavorites,
   onAddToCart,
+  orderPackaging,
+  orderPackagingOptions,
+  onSetOrderPackaging,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
@@ -464,6 +471,12 @@ export default function Navbar({
               )}
             </div>
 
+            {cartItems.length > 0 && onSetOrderPackaging && (
+              <div className="px-5 sm:px-6 pb-3">
+                <OrderPackagingPicker options={orderPackagingOptions} value={orderPackaging} onChange={onSetOrderPackaging} compact />
+              </div>
+            )}
+
             {/* Footer */}
             {favoriteItems.length > 0 && (
               <div className="px-5 sm:px-6 py-4 border-t border-[#F0D4D8] bg-[#FFF8F5] flex items-center justify-between gap-3">
@@ -677,7 +690,7 @@ export default function Navbar({
 
                 <div className="space-y-2 mb-4">
                   <div className="flex justify-between items-center text-xs text-[#7A4A50]">
-                    <span>المجموع الجزئي</span>
+                    <span>مجموع الأصناف</span>
                     <span dir="ltr" className="font-bold">{formatPrice(cartTotal)}</span>
                   </div>
                   <div className="flex justify-between items-center text-xs text-[#7A4A50]">
@@ -692,7 +705,7 @@ export default function Navbar({
                   </div>
                   <div className="flex justify-between items-center text-base pt-2 border-t border-[#F0D4D8]">
                     <span className="font-bold text-[#2D1215]">الإجمالي النهائي</span>
-                    <strong className="font-black text-xl text-[#C41E3A]" dir="ltr">{formatPrice(cartTotal)}</strong>
+                    <strong className="font-black text-xl text-[#C41E3A]" dir="ltr">{formatPrice(cartTotal + (orderPackaging?.price || 0))}</strong>
                   </div>
                 </div>
 

@@ -50,7 +50,7 @@ export function buildInvoiceText(order: Order, settings: SiteSettings) {
     const pkgLine = formatPackagingWithBreakdown(item)
     const pkg = pkgLine ? ` [تغليف: ${pkgLine}]` : ''
     return `- ${item.productName}${pkg} × ${quantity} — ${formatInvoiceIls(item.price * quantity)}`
-  }).join('\n')
+  }).concat(order.orderPackaging ? [`- تغليف الطلبية كاملة${order.orderPackaging.variantName ? ` — ${order.orderPackaging.variantName}` : ''} × 1 — ${formatInvoiceIls(order.orderPackaging.price)}`] : []).join('\n')
   const shippingStatus = getInvoiceShippingStatus(order)
   const location = [order.governorate, order.city, order.address].filter(Boolean).join('، ')
 
@@ -101,7 +101,7 @@ export function buildInvoiceHtml(order: Order, settings: SiteSettings) {
         ? `<div style="font-size:10px;color:#C41E3A;margin-top:2px;">تغليف: ${escapeHtml(pkgLine)}</div>`
         : ''
       return `<tr><td>${escapeHtml(item.productName)}${pkgHtml}</td><td>× ${quantity}</td><td>${escapeHtml(formatInvoiceIls(item.price))}</td><td>${escapeHtml(formatInvoiceIls(item.price * quantity))}</td></tr>`
-    }).join('')
+    }).concat(order.orderPackaging ? [`<tr><td>تغليف الطلبية كاملة${order.orderPackaging.variantName ? ` — ${escapeHtml(order.orderPackaging.variantName)}` : ''}</td><td>× 1</td><td>${escapeHtml(formatInvoiceIls(order.orderPackaging.price))}</td><td>${escapeHtml(formatInvoiceIls(order.orderPackaging.price))}</td></tr>`] : []).join('')
     : '<tr><td colspan="4" class="empty">لا توجد منتجات</td></tr>'
   const displayCurrency = formatInvoiceDisplayCurrency(order)
 
@@ -568,7 +568,7 @@ export function buildThermalOrderHtml(order: Order, settings: SiteSettings, prin
         <td class="item-price" dir="ltr">${escapeHtml(formatInvoiceIls(item.price))}</td>
         <td class="item-total" dir="ltr">${escapeHtml(formatInvoiceIls(item.price * qty))}</td>
       </tr>`
-    }).join('')
+    }).concat(order.orderPackaging ? [`<tr><td class="item-name">تغليف الطلبية كاملة${order.orderPackaging.variantName ? ` — ${escapeHtml(order.orderPackaging.variantName)}` : ''}</td><td class="item-qty" dir="ltr">1</td><td class="item-price" dir="ltr">${escapeHtml(formatInvoiceIls(order.orderPackaging.price))}</td><td class="item-total" dir="ltr">${escapeHtml(formatInvoiceIls(order.orderPackaging.price))}</td></tr>`] : []).join('')
     : '<tr><td colspan="4" style="text-align:center;padding:8px 0;">لا توجد منتجات</td></tr>'
 
   return `<!doctype html>

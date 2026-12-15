@@ -90,7 +90,8 @@ import Modal from '../ui/Modal'
 import ConfirmDialog from '../ui/ConfirmDialog'
 import { deleteStorageFiles, deleteStorageObject, listStorageBuckets, listStorageFiles, supabaseFetch, supabaseRequest, type StorageBucketEntry, type StorageFileEntry } from '../../supabase'
 
-import type { AdminUser } from '../../types'
+import type { AdminUser, StaffPermission } from '../../types'
+import { hasPermission } from '../../utils/staffRoles'
 
 interface Props {
   settings: SiteSettings
@@ -107,6 +108,17 @@ export interface SettingsTabInfo {
   shortLabel: string
   icon: React.ComponentType<{ className?: string }>
   description: string
+}
+
+const SETTINGS_TAB_PERMISSIONS: Record<SettingsTabId, StaffPermission> = {
+  general: 'settings_general',
+  shipping: 'settings_shipping',
+  payment: 'settings_payment',
+  communication: 'settings_communication',
+  currencies: 'settings_currencies',
+  signature: 'settings_signature',
+  storage: 'settings_storage',
+  backup: 'manage_backup',
 }
 
 export const SETTINGS_TABS: SettingsTabInfo[] = [
@@ -219,11 +231,19 @@ export default function AdminSettings({
     else if (tab === 'promotions') navigate('/admin/promotions', { replace: true })
   }, [tab, navigate])
 
-  // Determine active tab from URL param or default to 'general'
-  const isValidTab = (t?: string): t is SettingsTabId =>
-    Boolean(t && SETTINGS_TABS.some(item => item.id === t))
+  // Resolve only tabs allowed for the current user. This also protects
+  // direct URLs such as /admin/settings/payment.
+  const accessibleTabs = SETTINGS_TABS.filter(item => hasPermission(user, SETTINGS_TAB_PERMISSIONS[item.id]))
 
-  const activeTab: SettingsTabId = isValidTab(tab) ? tab : 'general'
+  // Determine active tab from URL param or the first allowed tab.
+  const isValidTab = (t?: string): t is SettingsTabId =>
+    Boolean(t && accessibleTabs.some(item => item.id === t))
+
+  const activeTab: SettingsTabId = isValidTab(tab) ? tab : (accessibleTabs[0]?.id || 'general')
+
+  useEffect(() => {
+    if (tab !== activeTab) navigate(`/admin/settings/${activeTab}`, { replace: true })
+  }, [activeTab, navigate, tab])
 
   const refreshStorageFiles = useCallback(async () => {
     setLoadingStorageFiles(true)
@@ -276,9 +296,9 @@ export default function AdminSettings({
     navigate(`/admin/settings/${nextTab}`)
   }
 
-  const currentTabIndex = SETTINGS_TABS.findIndex(t => t.id === activeTab)
-  const nextTabInfo = currentTabIndex < SETTINGS_TABS.length - 1 ? SETTINGS_TABS[currentTabIndex + 1] : null
-  const prevTabInfo = currentTabIndex > 0 ? SETTINGS_TABS[currentTabIndex - 1] : null
+  const currentTabIndex = accessibleTabs.findIndex(t => t.id === activeTab)
+  const nextTabInfo = currentTabIndex < accessibleTabs.length - 1 ? accessibleTabs[currentTabIndex + 1] : null
+  const prevTabInfo = currentTabIndex > 0 ? accessibleTabs[currentTabIndex - 1] : null
 
   // Check if draft has unsaved changes compared to saved settings
   const hasUnsavedChanges = JSON.stringify(draft) !== JSON.stringify(settings)
@@ -900,7 +920,7 @@ export default function AdminSettings({
           HORIZONTAL CATEGORY TABS (INTERACTIVE CAROUSEL)
          ════════════════════════════════════════════ */}
       <InteractiveSettingsTabs
-        tabs={SETTINGS_TABS}
+        tabs={accessibleTabs}
         activeTab={activeTab}
         onSelectTab={switchTab}
       />

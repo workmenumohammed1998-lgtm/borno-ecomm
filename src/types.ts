@@ -13,6 +13,13 @@ export type StaffPermission =
   | 'manage_staff'
   | 'view_logs'
   | 'manage_settings'
+  | 'settings_general'
+  | 'settings_shipping'
+  | 'settings_payment'
+  | 'settings_communication'
+  | 'settings_currencies'
+  | 'settings_signature'
+  | 'settings_storage'
   | 'manage_backup'
 
 export type StaffPermissionCategory =
@@ -69,6 +76,13 @@ export const STAFF_PERMISSIONS_LIST: StaffPermissionMeta[] = [
 
   // 7. الإعدادات والأمان
   { id: 'manage_settings', label: 'إعدادات المتجر', description: 'تعديل بيانات المتجر والتواصل وطرق الدفع والشحن والعملات والتوقيع', category: 'settings' },
+  { id: 'settings_general', label: 'الإعدادات العامة', description: 'تعديل اسم المتجر وبياناته وحالة استقبال الطلبات', category: 'settings' },
+  { id: 'settings_shipping', label: 'الشحن ومناطق التوصيل', description: 'إدارة الشحن ومناطق التوصيل والاستلام من المعرض', category: 'settings' },
+  { id: 'settings_payment', label: 'طرق الدفع والتحصيل', description: 'إدارة طرق الدفع وحسابات التحصيل وتعليماتها', category: 'settings' },
+  { id: 'settings_communication', label: 'التواصل والطلبات', description: 'إدارة أرقام التواصل ومسار استقبال الطلبات وروابط التواصل', category: 'settings' },
+  { id: 'settings_currencies', label: 'العملات والأسعار', description: 'إدارة العملات وأسعار الصرف المعروضة للزبائن', category: 'settings' },
+  { id: 'settings_signature', label: 'التوقيع والاعتماد', description: 'إدارة توقيع الفواتير والاعتماد', category: 'settings' },
+  { id: 'settings_storage', label: 'مساحة البيانات والملفات', description: 'قراءة وإدارة ملفات الصور والإيصالات ومساحة التخزين', category: 'settings' },
   { id: 'manage_backup', label: 'النسخ الاحتياطي والاستعادة', description: 'تصدير نسخ احتياطية شاملة للبيانات واستعادتها ومتابعة سجلها', category: 'settings' },
 ]
 
@@ -298,6 +312,9 @@ export type SelectedPackaging = {
   colorHex?: string
 }
 
+/** Snapshot of packaging selected once for the whole order. */
+export type OrderPackagingSelection = SelectedPackaging
+
 export type OrderItem = {
   productId: string
   productName: string
@@ -329,6 +346,7 @@ export type Order = {
   pickupAt?: string
   notes?: string
   items: OrderItem[]
+  orderPackaging?: OrderPackagingSelection
   total: number
   itemsCount: number
   displayCurrency?: CurrencyCode
@@ -495,6 +513,8 @@ export type SiteSettings = {
   telegramNotificationsEnabled?: boolean
   /** Dynamic gift packaging options managed from the admin panel (no stock tracking). */
   packagingOptions?: PackagingOption[]
+  /** Separate packaging catalog applied once to the complete order. */
+  orderPackagingOptions?: PackagingOption[]
   /** Daily store opening/closing schedule shown to customers. */
   businessHours?: BusinessDayHours[]
   adminAlertPhone?: string
@@ -528,6 +548,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   eurRate: 3.95,
   productOrder: [],
   packagingOptions: [],
+  orderPackagingOptions: [],
   businessHours: DEFAULT_BUSINESS_HOURS,
   telegramBotToken: '',
   telegramChatId: '',

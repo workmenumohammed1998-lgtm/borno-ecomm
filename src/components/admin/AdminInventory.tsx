@@ -39,9 +39,11 @@ import type { Product, Category, ProductVariant, InventoryBatch, InventoryTransa
 import Modal from '../ui/Modal'
 import SelectMenu from '../ui/SelectMenu'
 import ConfirmDialog from '../ui/ConfirmDialog'
+import AdminLoadingState from './AdminLoadingState'
 
 interface Props {
   products: Product[]
+  loading?: boolean
   categories: Category[]
   batches: InventoryBatch[]
   transactions: InventoryTransaction[]
@@ -69,6 +71,7 @@ type AnalyticsStockStatusFilter = 'all' | 'healthy' | 'low_stock' | 'out_of_stoc
 
 export default function AdminInventory({
   products,
+  loading = false,
   categories,
   batches,
   transactions,
@@ -797,6 +800,8 @@ export default function AdminInventory({
     document.body.removeChild(link)
     notify('تم تصدير تقرير المبيعات والمخزون الشامل بنجاح.', 'success')
   }
+
+  if (loading) return <AdminLoadingState label="بيانات المخزون" />
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto animate-fade-in">
