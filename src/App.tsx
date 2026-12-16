@@ -166,7 +166,7 @@ function ManifestSwitcher() {
   const { pathname } = useLocation()
 
   useEffect(() => {
-    const isAdmin = pathname.startsWith('/admin')
+    const isAdmin = pathname.startsWith('/admin') || window.location.hostname === 'admin.alborno.shopping'
     const manifestHref = isAdmin ? '/manifest-admin.webmanifest' : '/manifest.webmanifest'
     let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
     if (!link) {
@@ -334,6 +334,7 @@ export default function App() {
 
 function AppContent() {
   const { pathname } = useLocation()
+  const isAdminHost = typeof window !== 'undefined' && window.location.hostname === 'admin.alborno.shopping'
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null)
   const [authReady, setAuthReady] = useState(false)
 
@@ -369,10 +370,10 @@ function AppContent() {
 
   // Keep private datasets scoped to the admin screen that actually needs them.
   // This changes only when data is requested, not the database schema or RLS.
-  const needsOrders = ['/admin', '/admin/orders', '/admin/inventory', '/admin/wallets', '/admin/customers'].includes(pathname)
-  const needsInvoices = ['/admin', '/admin/orders', '/admin/invoices', '/admin/wallets', '/admin/customers'].includes(pathname)
+  const needsOrders = isAdminHost || ['/admin', '/admin/orders', '/admin/inventory', '/admin/wallets', '/admin/customers'].includes(pathname)
+  const needsInvoices = isAdminHost || ['/admin', '/admin/orders', '/admin/invoices', '/admin/wallets', '/admin/customers'].includes(pathname)
   const needsInventory = pathname === '/admin/inventory'
-  const needsAdminReviews = pathname === '/admin' || pathname === '/admin/reviews'
+  const needsAdminReviews = isAdminHost || pathname === '/admin' || pathname === '/admin/reviews'
 
   const cart = useCart()
   const favorites = useFavorites(products)
@@ -1529,6 +1530,21 @@ function AppContent() {
     }
   }
 
+  const adminHome = (
+    <AdminGuard user={adminUser} ready={authReady}>
+      <AdminLayout user={adminUser!} onLogout={handleAdminLogout} unseenOrdersCount={unseenOrdersCount}>
+        <AdminOverview
+          products={products}
+          orders={orders}
+          invoices={invoices}
+          categoriesCount={categories.length}
+          reviews={adminReviews}
+          onNavigate={(_tab) => {}}
+        />
+      </AdminLayout>
+    </AdminGuard>
+  )
+
   return (
     <CurrencyProvider settings={settings}>
       <PackagingProvider options={settings.packagingOptions}>
@@ -1540,7 +1556,7 @@ function AppContent() {
             <Route
               path="/"
               element={
-                <StoreLayout
+                isAdminHost ? adminHome : <StoreLayout
                   cartData={cart}
                   favoritesData={favorites}
                   onAddToCart={handleAddToCart}

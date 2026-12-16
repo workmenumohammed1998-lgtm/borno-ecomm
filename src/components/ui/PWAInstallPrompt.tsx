@@ -238,7 +238,7 @@ function PromptCard({
 // ─── Main Component ────────────────────────────────────────────────────────────
 export default function PWAInstallPrompt() {
   const { pathname } = useLocation()
-  const isAdmin = pathname.startsWith('/admin')
+  const isAdmin = pathname.startsWith('/admin') || window.location.hostname === 'admin.alborno.shopping'
 
   const dismissKey = isAdmin ? ADMIN_DISMISS_KEY : STORE_DISMISS_KEY
 
@@ -259,6 +259,25 @@ export default function PWAInstallPrompt() {
     window.addEventListener('pwa-update-available', handleUpdate)
     return () => window.removeEventListener('pwa-update-available', handleUpdate)
   }, [])
+
+  // The footer provides a permanent entry point to this same install flow.
+  useEffect(() => {
+    const handleOpenInstall = () => {
+      const isStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.matchMedia('(display-mode: minimal-ui)').matches ||
+        (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
+        document.referrer.includes('android-app://')
+      if (isStandalone) return
+
+      if (isIos) setShowIosSteps(true)
+      setIsVisible(true)
+    }
+
+    window.addEventListener('pwa-install-open', handleOpenInstall)
+    return () => window.removeEventListener('pwa-install-open', handleOpenInstall)
+  }, [isIos])
 
   useEffect(() => {
     // Already installed as PWA — don't show prompt

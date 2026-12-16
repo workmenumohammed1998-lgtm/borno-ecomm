@@ -37,6 +37,7 @@ import {
   RefreshCw,
   CloudUpload,
   Database,
+  Download,
 } from 'lucide-react'
 import type { AdminUser, StaffPermission } from '../../types'
 import { hasPermission, hasAnyPermission } from '../../utils/staffRoles'
@@ -440,6 +441,16 @@ export default function AdminLayout({
           )}
 
           <div className={`flex items-center gap-2 ${sidebarCollapsed ? 'lg:flex-col' : ''}`}>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event('pwa-install-open'))}
+              className={`rounded-xl border border-[#EED2D7] bg-white hover:border-[#D4AF37] hover:bg-[#FFFDF9] text-[#9E1B32] text-xs font-bold p-2.5 ${sidebarCollapsed ? 'lg:w-11 lg:h-10 lg:flex lg:items-center lg:justify-center' : 'flex-1'} transition-all shadow-2xs cursor-pointer flex items-center justify-center gap-1.5`}
+              title="تثبيت لوحة الإدارة كتطبيق"
+              aria-label="تثبيت لوحة الإدارة كتطبيق"
+            >
+              <span className={sidebarCollapsed ? 'lg:hidden' : ''}>تثبيت لوحة الإدارة</span>
+              <Download className="w-4 h-4 shrink-0" />
+            </button>
             <Link
               to="/"
               target="_blank"

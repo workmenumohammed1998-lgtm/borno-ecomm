@@ -19,7 +19,8 @@ import CustomDateRangeFilter, { type DateRangeValue, isDateWithinFilter } from '
 import { exportOrdersToExcel } from '../../utils/orderExport'
 import { isOrderPaid } from '../../utils/commerce'
 import { formatPackagingWithBreakdown } from '../../context/PackagingContext'
-import { getPickupTimeRange } from '../../utils/pickupTime'
+import { getPickupTimeRange, PICKUP_TIME_RANGES } from '../../utils/pickupTime'
+import { getDeliveryCityFee, isCashOnDelivery } from '../../utils/paymentUtils'
 import { printThermalOrder } from '../../utils/invoice'
 import { formatOrderItemName } from '../../utils/orderItemDisplay'
 import { formatAdminDateTime } from '../../utils/adminDate'
@@ -578,6 +579,7 @@ export default function AdminOrders({
       {/* Modals */}
       {editingOrder && (
         <OrderEditor order={editingOrder} onClose={() => setEditingOrder(null)}
+          settings={settings}
           onSave={async o => { await onUpdate(o); setEditingOrder(null) }} />
       )}
       {deletingOrder && (
@@ -874,7 +876,7 @@ function OrderDrawer({
         </section>
 
         {/* ── Contact ── */}
-        {(order.phone || order.altPhone || order.email) && (
+        {(order.phone || order.altPhone) && (
           <section>
             <div className="flex items-center gap-2 mb-3">
               <Phone className="w-4 h-4 text-[#C41E3A]" />
@@ -891,9 +893,6 @@ function OrderDrawer({
                   <span className="text-[11px] font-bold text-[#7A4A50] shrink-0">رقم بديل:</span>
                   <ContactActions phone={order.altPhone} />
                 </div>
-              )}
-              {order.email && (
-                <div className="text-sm text-[#7A4A50]" dir="ltr">{order.email}</div>
               )}
             </div>
           </section>
@@ -1458,13 +1457,48 @@ function InvoicePreviewModal({ invoice, settings, notify, onClose }: {
 
 // ── OrderEditor ───────────────────────────────────────────────────────────
 
-function OrderEditor({ order, onClose, onSave }: { order: Order; onClose: () => void; onSave: (order: Order) => Promise<void> }) {
+function OrderEditor({ order, settings, onClose, onSave }: { order: Order; settings: SiteSettings; onClose: () => void; onSave: (order: Order) => Promise<void> }) {
   const [draft, setDraft]   = useState(order)
   const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState('')
+
+  function changeFulfillmentMethod(method: 'delivery' | 'pickup') {
+    setDraft(current => {
+      if (current.fulfillmentMethod === method) return current
+
+      const currentShipping = current.shippingFeeIncluded !== false ? Number(current.shippingFee) || 0 : 0
+      const orderBaseTotal = Math.max(0, (Number(current.total) || 0) - currentShipping)
+      const isCash = isCashOnDelivery({ id: current.paymentMethod, label: current.paymentMethodLabel })
+      const deliveryFee = method === 'pickup'
+        ? 0
+        : settings.deliveryFeeEnabled === true && !(isCash && settings.deliveryFeeOnCashOnDelivery === false)
+          ? getDeliveryCityFee(settings.deliveryCities, current.city || '', true)
+          : 0
+      const freeByThreshold = method === 'delivery'
+        && Number(current.shippingThreshold) > 0
+        && orderBaseTotal >= Number(current.shippingThreshold)
+      const nextShipping = freeByThreshold ? 0 : deliveryFee
+      const nextShippingIncluded = method === 'pickup' ? true : current.shippingFeeIncluded !== false
+
+      return {
+        ...current,
+        fulfillmentMethod: method,
+        pickupAt: method === 'pickup' ? current.pickupAt : undefined,
+        shippingFee: nextShipping,
+        shippingFeeIncluded: nextShippingIncluded,
+        total: Math.max(0, orderBaseTotal + (nextShippingIncluded ? nextShipping : 0)),
+      }
+    })
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!draft.customer.trim() || draft.total < 0) return
+    if (draft.fulfillmentMethod === 'pickup' && !/^\d{4}-\d{2}-\d{2}T(?:09:00|11:00|13:00|15:00|17:00)$/.test(draft.pickupAt || '')) {
+      setFormError('يرجى تحديد تاريخ ووقت الاستلام من المعرض قبل الحفظ.')
+      return
+    }
+    setFormError('')
     setSaving(true)
     try {
       await onSave({
@@ -1497,6 +1531,36 @@ function OrderEditor({ order, onClose, onSave }: { order: Order; onClose: () => 
           <Field label="حالة الطلب">
             <SelectMenu value={draft.status} options={STATUS_OPTIONS} onChange={v => setDraft(c => ({ ...c, status: v as OrderStatus }))} variant="admin" className="w-full" ariaLabel="حالة الطلب" />
           </Field>
+          <div className="sm:col-span-2 rounded-2xl border border-[#F0D4D8] bg-[#FFF8F5] p-4">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <div>
+                <p className="text-xs font-black text-[#2D1215] m-0">طريقة الاستلام</p>
+                <p className="text-[11px] text-[#7A4A50] m-0 mt-1">يمكن تعديلها وسيتم تحديث رسوم التوصيل والإجمالي تلقائياً.</p>
+              </div>
+              <span className="text-[10px] font-bold text-[#9D6B72]">{draft.fulfillmentMethod === 'pickup' ? 'استلام من المعرض' : 'توصيل للمنزل'}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="طريقة الاستلام في تعديل الطلب">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={draft.fulfillmentMethod !== 'pickup'}
+                onClick={() => changeFulfillmentMethod('delivery')}
+                className={`rounded-xl border px-3 py-3 text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${draft.fulfillmentMethod !== 'pickup' ? 'border-[#C41E3A] bg-[#FFF0F3] text-[#C41E3A] ring-1 ring-[#C41E3A]/20' : 'border-[#F0D4D8] bg-white text-[#7A4A50] hover:border-[#C41E3A]/50'}`}
+              >
+                <Truck className="w-4 h-4" /> توصيل للمنزل
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={draft.fulfillmentMethod === 'pickup'}
+                onClick={() => changeFulfillmentMethod('pickup')}
+                className={`rounded-xl border px-3 py-3 text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${draft.fulfillmentMethod === 'pickup' ? 'border-[#C41E3A] bg-[#FFF0F3] text-[#C41E3A] ring-1 ring-[#C41E3A]/20' : 'border-[#F0D4D8] bg-white text-[#7A4A50] hover:border-[#C41E3A]/50'}`}
+              >
+                <ShoppingBag className="w-4 h-4" /> استلام من المعرض
+              </button>
+            </div>
+            {settings.pickupEnabled === false && <p className="text-[10px] text-amber-700 font-bold m-0 mt-2">الاستلام متوقف للزبائن حالياً، لكن يمكن للإدارة تعديل الطلبات القائمة عند الحاجة.</p>}
+          </div>
           <div className="sm:col-span-2 rounded-xl border border-[#F0D4D8] bg-[#FFF8F5] p-3 text-xs">
             <strong className="text-[#2D1215]">الدفع:</strong>{' '}
             <span className="text-[#7A4A50]">{draft.paymentMethodLabel || 'غير محدد'} — {paymentStatusView(draft).label}</span>
@@ -1509,7 +1573,8 @@ function OrderEditor({ order, onClose, onSave }: { order: Order; onClose: () => 
               </div>
             )}
           </div>
-          <CustomerDetailsEditor draft={draft} onChange={setDraft} />
+          <CustomerDetailsEditor draft={draft} settings={settings} onChange={next => { setDraft(next); setFormError('') }} />
+          {formError && <p className="sm:col-span-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold px-3.5 py-2.5 m-0">{formError}</p>}
           <div className="sm:col-span-2">
             <Field label="المنتجات المسجلة">
               <div className="bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-3.5 py-3 text-xs text-[#7A4A50]">
@@ -1539,19 +1604,59 @@ function OrderEditor({ order, onClose, onSave }: { order: Order; onClose: () => 
   )
 }
 
-function CustomerDetailsEditor({ draft, onChange }: { draft: Order; onChange: (o: Order) => void }) {
+function CustomerDetailsEditor({ draft, settings, onChange }: { draft: Order; settings: SiteSettings; onChange: (o: Order) => void }) {
   const ic = 'w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-3.5 py-2.5 text-xs text-[#2D1215] outline-none focus:border-[#C41E3A]'
+  const isPickup = draft.fulfillmentMethod === 'pickup'
+  const [pickupDate = '', pickupTime = ''] = (draft.pickupAt || '').split('T')
+  const cityOptions: SelectOption[] = settings.deliveryCities.map(city => ({
+    value: city.name,
+    label: city.name,
+    description: city.fee > 0 ? `${city.fee} ₪ توصيل` : 'بدون رسوم توصيل',
+  }))
+
   return (
     <div className="sm:col-span-2 rounded-2xl border border-[#F0D4D8] bg-[#FFF8F5] p-4 space-y-3">
-      <p className="text-xs font-bold text-[#2D1215] m-0">بيانات العميل والتوصيل</p>
+      <p className="text-xs font-bold text-[#2D1215] m-0">{isPickup ? 'بيانات الاستلام من المعرض' : 'بيانات العميل والتوصيل'}</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Field label="البريد الإلكتروني"><input type="email" dir="ltr" value={draft.email ?? ''} onChange={e => onChange({ ...draft, email: e.target.value })} className={`${ic} text-left`} /></Field>
-        <Field label="المحافظة"><input value={draft.governorate ?? ''} onChange={e => onChange({ ...draft, governorate: e.target.value })} className={ic} /></Field>
-        <Field label="المدينة"><input value={draft.city ?? ''} onChange={e => onChange({ ...draft, city: e.target.value })} className={ic} /></Field>
-        <Field label="العنوان"><textarea rows={2} value={draft.address ?? ''} onChange={e => onChange({ ...draft, address: e.target.value })} className={`${ic} resize-none`} /></Field>
-        <div className="sm:col-span-2">
-          <Field label="ملاحظات التوصيل"><textarea rows={2} value={draft.deliveryNotes ?? ''} onChange={e => onChange({ ...draft, deliveryNotes: e.target.value })} className={`${ic} resize-none`} /></Field>
-        </div>
+        {isPickup ? (
+          <div className="sm:col-span-2 rounded-xl border border-[#F0D4D8] bg-white p-3 space-y-3">
+            <label className="block text-xs font-bold text-[#2D1215]">موعد الحضور للاستلام <span className="text-[#C41E3A]">*</span>
+              <input
+                type="date"
+                min={new Date().toISOString().slice(0, 10)}
+                value={pickupDate}
+                onChange={e => onChange({ ...draft, pickupAt: `${e.target.value}T${pickupTime || '09:00'}` })}
+                className={`${ic} mt-1.5`}
+              />
+            </label>
+            <div>
+              <p className="text-[11px] font-bold text-[#2D1215] m-0 mb-2">الفترة المتوقعة</p>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                {PICKUP_TIME_RANGES.map(range => (
+                  <button key={range.value} type="button" onClick={() => onChange({ ...draft, pickupAt: `${pickupDate || new Date().toISOString().slice(0, 10)}T${range.value}` })} className={`rounded-lg border px-2 py-2 text-[10px] font-bold cursor-pointer transition-colors ${pickupTime === range.value ? 'bg-[#C41E3A] border-[#C41E3A] text-white' : 'bg-[#FFF8F5] border-[#F0D4D8] text-[#2D1215] hover:border-[#C41E3A]'}`} dir="ltr">{range.label}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            <Field label="المدينة">
+              <SelectMenu
+                value={draft.city ?? ''}
+                options={cityOptions}
+                onChange={city => onChange({ ...draft, city })}
+                placeholder="اختر المدينة"
+                variant="admin"
+                className="w-full"
+                ariaLabel="مدينة التوصيل"
+              />
+            </Field>
+            <Field label="العنوان التفصيلي"><textarea rows={2} value={draft.address ?? ''} onChange={e => onChange({ ...draft, address: e.target.value })} className={`${ic} resize-none`} /></Field>
+            <div className="sm:col-span-2">
+              <Field label="ملاحظات التوصيل"><textarea rows={2} value={draft.deliveryNotes ?? ''} onChange={e => onChange({ ...draft, deliveryNotes: e.target.value })} className={`${ic} resize-none`} /></Field>
+            </div>
+          </>
+        )}
       </div>
     </div>
   )

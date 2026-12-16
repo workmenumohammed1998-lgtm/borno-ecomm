@@ -1,6 +1,16 @@
 {
   "rewrites": [
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "admin.alborno.shopping" }],
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/admin/:path*",
+      "has": [{ "type": "host", "value": "admin.alborno.shopping" }],
+      "destination": "/admin.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/"
     }
