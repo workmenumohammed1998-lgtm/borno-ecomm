@@ -174,8 +174,8 @@ function ManifestSwitcher() {
       link.rel = 'manifest'
       document.head.appendChild(link)
     }
-    if (link.href !== manifestHref) {
-      link.href = manifestHref
+    if (link.getAttribute('href') !== manifestHref) {
+      link.setAttribute('href', manifestHref)
     }
 
     // Sync theme-color meta tag

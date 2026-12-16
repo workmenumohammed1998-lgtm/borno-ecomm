@@ -16,7 +16,6 @@ import {
   ChevronLeft,
   ChevronDown,
   Clock,
-  Download,
 } from 'lucide-react'
 import type { SiteSettings } from '../../types'
 import { BRAND, resolveStoreName } from '../../utils/brand'
@@ -266,32 +265,8 @@ export default function Footer({ settings }: { settings: SiteSettings }) {
           </div>
         </div>
 
-        {/* Dedicated app-install area */}
-        <div className="mt-10 pt-5 border-t border-white/20">
-          <div className="rounded-2xl border border-[#D4AF37]/45 bg-[#2D1215]/25 px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-[0_10px_30px_-18px_rgba(45,18,21,0.45)]">
-            <div className="flex items-center gap-3 text-center sm:text-right">
-              <span className="w-10 h-10 rounded-xl bg-[#D4AF37]/18 border border-[#D4AF37]/40 flex items-center justify-center shrink-0">
-                <Download className="w-5 h-5 text-[#FFE59A]" />
-              </span>
-              <div>
-                <p className="m-0 text-sm font-black text-white">ثبّت متجر البورنو على جهازك</p>
-                <p className="m-0 mt-1 text-[11px] text-white/70 font-medium">وصول أسرع وتجربة أسهل في كل مرة</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event('pwa-install-open'))}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#D4AF37] hover:bg-[#E7C85A] text-[#2D1215] px-4 py-2.5 text-xs font-black transition-all shadow-sm cursor-pointer whitespace-nowrap"
-              aria-label="تثبيت متجر البورنو كتطبيق"
-            >
-              <Download className="w-4 h-4" />
-              <span>تثبيت التطبيق</span>
-            </button>
-          </div>
-        </div>
-
         {/* Sub-footer */}
-        <div className="mt-5 pt-5 border-t border-white/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/70 font-medium">
+        <div className="mt-10 pt-5 border-t border-white/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/70 font-medium">
           <p className="m-0 text-center sm:text-right">
             © {new Date().getFullYear()} <strong className="text-white font-extrabold">{storeName}</strong>. جميع الحقوق محفوظة.
           </p>

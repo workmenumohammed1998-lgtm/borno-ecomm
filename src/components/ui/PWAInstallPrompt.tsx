@@ -18,8 +18,8 @@ if (typeof window !== 'undefined') {
   })
 }
 
-const STORE_DISMISS_KEY  = 'alhuda_pwa_dismissed_store'
-const ADMIN_DISMISS_KEY  = 'alhuda_pwa_dismissed_admin'
+const STORE_DISMISS_KEY  = 'borno_pwa_dismissed_store'
+const ADMIN_DISMISS_KEY  = 'borno_pwa_dismissed_admin'
 const DISMISS_DAYS       = 7
 
 // ─── Detect iOS ──────────────────────────────────────────────────────────────
@@ -29,6 +29,49 @@ function detectIos() {
     /iphone|ipad|ipod/i.test(ua) &&
     !(window as unknown as { MSStream?: unknown }).MSStream
   )
+}
+
+function detectInAppBrowser() {
+  return /instagram|fbav|fban|line\/|snapchat|twitter|tiktok|; wv\)/i.test(window.navigator.userAgent)
+}
+
+type InstallBrowser = 'chrome' | 'edge' | 'brave' | 'opera' | 'samsung' | 'firefox' | 'other'
+
+function detectInstallBrowser(): InstallBrowser {
+  const ua = window.navigator.userAgent.toLowerCase()
+  if (ua.includes('edg/')) return 'edge'
+  if (ua.includes('brave') || 'brave' in window.navigator) return 'brave'
+  if (ua.includes('opr/') || ua.includes('opera')) return 'opera'
+  if (ua.includes('samsungbrowser')) return 'samsung'
+  if (ua.includes('firefox')) return 'firefox'
+  if (ua.includes('chrome') || ua.includes('crios')) return 'chrome'
+  return 'other'
+}
+
+function InAppBrowserSteps({ isAdmin, onCopyLink }: { isAdmin: boolean; onCopyLink: () => void }) {
+  const browserName = detectIos() ? 'Safari' : 'Chrome'
+  return (
+    <div className="mt-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-2.5 animate-in fade-in duration-200">
+      <p className="font-bold flex items-center gap-1.5 text-amber-900">
+        <MonitorSmartphone className="w-3.5 h-3.5 shrink-0" />
+        التثبيت يحتاج فتح المتجر في المتصفح
+      </p>
+      <p className="m-0 leading-relaxed">أنت تفتح المتجر من داخل تطبيق آخر. اضغط على قائمة التطبيق واختر «فتح في {browserName}»، ثم اضغط تثبيت التطبيق من جديد.</p>
+      <button
+        type="button"
+        onClick={onCopyLink}
+        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 px-3 py-2 text-[11px] font-bold text-white transition-colors cursor-pointer"
+      >
+        <CopyLinkIcon />
+        نسخ رابط المتجر
+      </button>
+      <p className="m-0 text-[10px] text-amber-800">{isAdmin ? 'بعد فتح الرابط ستظهر لوحة الإدارة مباشرة.' : 'بعد فتح الرابط سيظهر زر التثبيت المناسب لجهازك.'}</p>
+    </div>
+  )
+}
+
+function CopyLinkIcon() {
+  return <span aria-hidden="true">🔗</span>
 }
 
 // ─── iOS Instructions ─────────────────────────────────────────────────────────
@@ -86,25 +129,37 @@ function IosSteps({ isAdmin }: { isAdmin: boolean }) {
 }
 
 // ─── Android Manual Guide (for browsers that don't fire beforeinstallprompt) ──
-function AndroidManualSteps({ isAdmin }: { isAdmin: boolean }) {
+function AndroidManualSteps({ isAdmin, browser, isMobile }: { isAdmin: boolean; browser: InstallBrowser; isMobile: boolean }) {
+  const browserLabel: Record<InstallBrowser, string> = {
+    chrome: 'Chrome', edge: 'Edge', brave: 'Brave', opera: 'Opera', samsung: 'Samsung Internet', firefox: 'Firefox', other: 'المتصفح',
+  }
+  const menuInstructions: Record<InstallBrowser, string> = {
+    chrome: isMobile ? 'افتح قائمة Chrome (⋮) ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».' : 'اضغط أيقونة التثبيت بجانب شريط العنوان، أو افتح قائمة Chrome واختر «تثبيت التطبيق».',
+    edge: isMobile ? 'افتح قائمة Edge (...) ثم اختر «إضافة إلى الهاتف» أو «تثبيت التطبيق».' : 'افتح قائمة Edge (...) ثم اختر «التطبيقات» ثم «تثبيت هذا الموقع كتطبيق».',
+    brave: isMobile ? 'افتح قائمة Brave (⋮) ثم اختر «إضافة إلى الشاشة الرئيسية».' : 'افتح قائمة Brave ثم اختر «حفظ ومشاركة» ثم «تثبيت الصفحة كتطبيق».',
+    opera: isMobile ? 'افتح قائمة Opera ثم اختر «إضافة إلى الشاشة الرئيسية».' : 'افتح قائمة Opera وابحث عن خيار «تثبيت» أو «إضافة إلى الشاشة الرئيسية».',
+    samsung: 'افتح قائمة Samsung Internet ثم اختر «إضافة الصفحة إلى» ثم «الشاشة الرئيسية» أو «تثبيت التطبيق».',
+    firefox: isMobile ? 'افتح قائمة Firefox (⋮) ثم اختر «إضافة إلى الشاشة الرئيسية».' : 'افتح قائمة Firefox، ثم اختر «تثبيت» أو «إضافة الصفحة إلى الشاشة الرئيسية» إذا ظهر الخيار.',
+    other: 'افتح قائمة المتصفح وابحث عن «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».',
+  }
   return (
     <div className="mt-3 p-3.5 rounded-2xl bg-white border border-[#F0D4D8] text-xs text-[#2D1215] space-y-2.5 animate-in fade-in duration-200">
       <p className="font-bold flex items-center gap-1.5 text-[#C41E3A]">
         <MonitorSmartphone className="w-3.5 h-3.5 shrink-0" />
-        {isAdmin ? 'تثبيت لوحة الإدارة يدوياً:' : 'تثبيت المتجر يدوياً:'}
+        {isAdmin ? `تثبيت لوحة الإدارة من ${browserLabel[browser]}:` : `تثبيت المتجر من ${browserLabel[browser]}:`}
       </p>
       <ol className="space-y-2 pr-1">
         <li className="flex items-start gap-2">
           <span className="shrink-0 w-5 h-5 rounded-full bg-[#C41E3A] text-white text-[10px] font-bold flex items-center justify-center mt-0.5">١</span>
-          <span>اضغط على قائمة المتصفح <strong className="text-[#2D1215]">(⋮ أو ☰)</strong> في الزاوية العلوية</span>
+          <span>{menuInstructions[browser]}</span>
         </li>
         <li className="flex items-start gap-2">
           <span className="shrink-0 w-5 h-5 rounded-full bg-[#C41E3A] text-white text-[10px] font-bold flex items-center justify-center mt-0.5">٢</span>
-          <span>اختر <strong className="text-[#2D1215]">«إضافة إلى الشاشة الرئيسية»</strong> أو <strong className="text-[#2D1215]">«تثبيت التطبيق»</strong></span>
+          <span>أكد الإضافة، وستظهر أيقونة {isAdmin ? 'لوحة الإدارة' : 'المتجر'} على جهازك.</span>
         </li>
         <li className="flex items-start gap-2">
           <span className="shrink-0 w-5 h-5 rounded-full bg-[#C41E3A] text-white text-[10px] font-bold flex items-center justify-center mt-0.5">٣</span>
-          <span>أكد التثبيت — ستجد الأيقونة على شاشتك الرئيسية فوراً</span>
+          <span>افتح الأيقونة لاحقاً للوصول السريع إلى {isAdmin ? 'لوحة التحكم' : 'المتجر'}.</span>
         </li>
       </ol>
     </div>
@@ -115,6 +170,9 @@ function AndroidManualSteps({ isAdmin }: { isAdmin: boolean }) {
 interface PromptCardProps {
   isAdmin: boolean
   isIos: boolean
+  isInAppBrowser: boolean
+  installBrowser: InstallBrowser
+  isMobile: boolean
   isAndroidManual: boolean
   onInstall: () => void
   onDismiss: () => void
@@ -122,11 +180,15 @@ interface PromptCardProps {
   showAndroidSteps: boolean
   onToggleIosSteps: () => void
   onToggleAndroidSteps: () => void
+  onCopyLink: () => void
 }
 
 function PromptCard({
   isAdmin,
   isIos,
+  isInAppBrowser,
+  installBrowser,
+  isMobile,
   isAndroidManual,
   onInstall,
   onDismiss,
@@ -134,6 +196,7 @@ function PromptCard({
   showAndroidSteps,
   onToggleIosSteps,
   onToggleAndroidSteps,
+  onCopyLink,
 }: PromptCardProps) {
   const accentGradient = isAdmin
     ? 'from-[#C41E3A] via-[#A01729] to-[#D4AF37]'
@@ -145,7 +208,7 @@ function PromptCard({
 
   const description = isAdmin
     ? 'أضف لوحة تحكم متجر البورنو لشاشتك الرئيسية للوصول السريع إلى الطلبات والمنتجات والمخزن في أي وقت.'
-    : 'ثبّت متجر البورنو للهدايا والتغليف على هاتفك لتصفح وتجهيز الهدايا وتتبع الطلبات بتجربة تسوق سريعة ومميزة.'
+    : 'ثبّت متجر البورنو للهدايا والتغليف على جهازك لتصفح وتجهيز الهدايا وتتبع الطلبات بتجربة تسوق سريعة ومميزة.'
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-[#F0D4D8] bg-[#FFF8F5]/96 backdrop-blur-lg p-4 shadow-2xl">
@@ -183,15 +246,26 @@ function PromptCard({
             {description}
           </p>
 
+          {isInAppBrowser && <InAppBrowserSteps isAdmin={isAdmin} onCopyLink={onCopyLink} />}
+
           {/* iOS Steps */}
-          {isIos && showIosSteps && <IosSteps isAdmin={isAdmin} />}
+          {isIos && !isInAppBrowser && showIosSteps && <IosSteps isAdmin={isAdmin} />}
 
           {/* Android Manual Steps */}
-          {isAndroidManual && showAndroidSteps && <AndroidManualSteps isAdmin={isAdmin} />}
+          {isAndroidManual && showAndroidSteps && <AndroidManualSteps isAdmin={isAdmin} browser={installBrowser} isMobile={isMobile} />}
 
           {/* Buttons */}
           <div className="mt-3 flex items-center gap-2 flex-wrap">
-            {isIos ? (
+            {isInAppBrowser ? (
+              <button
+                type="button"
+                onClick={onCopyLink}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#C41E3A] hover:bg-[#A01729] active:scale-[0.98] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>نسخ الرابط</span>
+              </button>
+            ) : isIos ? (
               <button
                 type="button"
                 onClick={onToggleIosSteps}
@@ -208,7 +282,7 @@ function PromptCard({
                 className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#C41E3A] hover:bg-[#A01729] active:scale-[0.98] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>تثبيت الآن</span>
+                <span>طريقة التثبيت</span>
               </button>
             ) : (
               <button
@@ -224,7 +298,7 @@ function PromptCard({
             <button
               type="button"
               onClick={onDismiss}
-              className="inline-flex items-center justify-center rounded-xl border border-[#F0D4D8] bg-white hover:bg-[#0F1B2D] px-3 py-2 text-xs font-medium text-[#7A4A50] hover:text-[#2D1215] transition-all"
+              className="inline-flex items-center justify-center rounded-xl border border-[#F0D4D8] bg-white hover:bg-[#FFF0F3] px-3 py-2 text-xs font-medium text-[#7A4A50] hover:text-[#2D1215] transition-all cursor-pointer"
             >
               لاحقاً
             </button>
@@ -239,6 +313,8 @@ function PromptCard({
 export default function PWAInstallPrompt() {
   const { pathname } = useLocation()
   const isAdmin = pathname.startsWith('/admin') || window.location.hostname === 'admin.alborno.shopping'
+  const installBrowser = detectInstallBrowser()
+  const isMobile = /android|iphone|ipad|ipod|mobile/i.test(window.navigator.userAgent)
 
   const dismissKey = isAdmin ? ADMIN_DISMISS_KEY : STORE_DISMISS_KEY
 
@@ -246,6 +322,7 @@ export default function PWAInstallPrompt() {
   const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(pendingInstallPrompt)
   const [isVisible, setIsVisible]           = useState(false)
   const [isIos, setIsIos]                   = useState(false)
+  const [isInAppBrowser, setIsInAppBrowser] = useState(false)
   // True when on Android but the browser didn't fire beforeinstallprompt
   // (e.g. Firefox, Samsung Internet after first dismiss, Opera)
   const [isAndroidManual, setIsAndroidManual] = useState(false)
@@ -271,7 +348,9 @@ export default function PWAInstallPrompt() {
         document.referrer.includes('android-app://')
       if (isStandalone) return
 
-      if (isIos) setShowIosSteps(true)
+      const inApp = detectInAppBrowser()
+      if (inApp) setIsInAppBrowser(true)
+      if (isIos && !inApp) setShowIosSteps(true)
       setIsVisible(true)
     }
 
@@ -297,6 +376,7 @@ export default function PWAInstallPrompt() {
     }
 
     const ua = window.navigator.userAgent.toLowerCase()
+    setIsInAppBrowser(detectInAppBrowser())
 
     // ── iOS ──────────────────────────────────────────────────────────────────
     if (detectIos()) {
@@ -343,7 +423,9 @@ export default function PWAInstallPrompt() {
     if ((isAndroid || isDesktop) && !deferredPromptRef.current) {
       manualGuideTimer = setTimeout(() => {
         if (!deferredPromptRef.current) {
-          setIsAndroidManual(true)
+          // Keep the primary action as "تثبيت الآن". The click handler will
+          // attempt the native prompt first and reveal the manual guide only
+          // when this browser does not expose an install event.
           setIsVisible(true)
         }
       }, 5000)
@@ -387,6 +469,10 @@ export default function PWAInstallPrompt() {
   const handleDismiss = () => {
     setIsVisible(false)
     localStorage.setItem(dismissKey, Date.now().toString())
+  }
+
+  const handleCopyLink = () => {
+    void navigator.clipboard?.writeText(window.location.href)
   }
 
   function handleApplyUpdate() {
@@ -434,6 +520,9 @@ export default function PWAInstallPrompt() {
           <PromptCard
             isAdmin={isAdmin}
             isIos={isIos}
+            isInAppBrowser={isInAppBrowser}
+            installBrowser={installBrowser}
+            isMobile={isMobile}
             isAndroidManual={isAndroidManual}
             onInstall={handleInstall}
             onDismiss={handleDismiss}
@@ -441,6 +530,7 @@ export default function PWAInstallPrompt() {
             showAndroidSteps={showAndroidSteps}
             onToggleIosSteps={() => setShowIosSteps(p => !p)}
             onToggleAndroidSteps={() => setShowAndroidSteps(p => !p)}
+            onCopyLink={handleCopyLink}
           />
         </div>
       )}

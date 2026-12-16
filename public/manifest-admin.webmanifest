@@ -1,10 +1,10 @@
 {
-  "id": "/",
+  "id": "/admin",
   "name": "البورنو — لوحة الإدارة",
   "short_name": "البورنو إدارة",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/",
+  "start_url": "/admin",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

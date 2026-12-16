@@ -16,6 +16,7 @@ import {
   Heart,
   UserRound,
   Package,
+  Download,
 } from 'lucide-react'
 import type { CartItem, Product, ProductVariant, SelectedPackaging, SiteSettings } from '../../types'
 import OrderPackagingPicker from '../store/OrderPackagingPicker'
@@ -288,6 +289,18 @@ export default function Navbar({
                     <span>تتبع طلبك</span>
                   </div>
                 </MobileNavLink>
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); window.dispatchEvent(new Event('pwa-install-open')) }}
+                  className="text-sm font-bold text-[#2D1215] py-3.5 border-b border-[#F0D4D8] hover:text-[#C41E3A] transition-colors flex items-center justify-between w-full text-right cursor-pointer"
+                  aria-label="تثبيت متجر البورنو كتطبيق"
+                >
+                  <div className="flex items-center gap-2">
+                    <Download className="w-4 h-4 text-[#C41E3A]" />
+                    <span>تثبيت التطبيق</span>
+                  </div>
+                  <ArrowLeft className="w-4 h-4 text-[#C41E3A]" />
+                </button>
                 <button
                   type="button"
                   onClick={() => { setMenuOpen(false); setFavoritesOpen(true) }}

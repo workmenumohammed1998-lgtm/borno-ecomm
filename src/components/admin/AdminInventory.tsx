@@ -127,6 +127,8 @@ export default function AdminInventory({
   const [showBatchModal, setShowBatchModal] = useState(false)
   const [selectedProductForBatch, setSelectedProductForBatch] = useState<Product | null>(null)
   const [selectedVariantIdForBatch, setSelectedVariantIdForBatch] = useState<string>('')
+  const [variantBatchEntries, setVariantBatchEntries] = useState<Record<string, { selected: boolean; quantity: string; unitCost: string }>>({})
+  const [bulkVariantQty, setBulkVariantQty] = useState('20')
   const [batchDraft, setBatchDraft] = useState({
     batchNumber: '',
     quantity: '20',
@@ -466,11 +468,26 @@ export default function AdminInventory({
     })
   }, [products, search, statusFilter, categoryFilter, dateFilter, sortOption, latestBatchByProduct])
 
+  function buildVariantBatchEntries(prod: Product | null, preselectedVariantId?: string) {
+    if (!prod?.hasVariants || !prod.variants?.length) return {}
+    const next: Record<string, { selected: boolean; quantity: string; unitCost: string }> = {}
+    for (const v of prod.variants) {
+      next[v.id] = {
+        selected: preselectedVariantId ? v.id === preselectedVariantId : false,
+        quantity: '20',
+        unitCost: String(v.costPrice ?? prod.costPrice ?? ''),
+      }
+    }
+    return next
+  }
+
   // Open Receive Batch Modal
   function handleOpenBatchModal(product?: Product, variantId?: string) {
     const targetProd = product || products[0] || null
     setSelectedProductForBatch(targetProd)
     setSelectedVariantIdForBatch(variantId || '')
+    setVariantBatchEntries(buildVariantBatchEntries(targetProd, variantId))
+    setBulkVariantQty('20')
     setBatchDraft({
       batchNumber: `BAT-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
       quantity: '20',
@@ -486,11 +503,6 @@ export default function AdminInventory({
   async function handleSubmitBatch(e: FormEvent) {
     e.preventDefault()
     if (!selectedProductForBatch) return
-    const qty = Number(batchDraft.quantity)
-    if (!Number.isInteger(qty) || qty <= 0) {
-      notify('يرجى إدخال كمية توريد صحيحة أكبر من صفر.', 'error')
-      return
-    }
     const batchNumber = batchDraft.batchNumber.trim()
     if (!batchNumber) {
       notify('يرجى إدخال رقم الدفعة أو الشحنة.', 'error')
@@ -510,33 +522,128 @@ export default function AdminInventory({
       notify('يرجى اختيار تاريخ استلام صحيح.', 'error')
       return
     }
-    if (batchDraft.unitCost && (!Number.isFinite(Number(batchDraft.unitCost)) || Number(batchDraft.unitCost) < 0)) {
-      notify('يرجى إدخال سعر تكلفة صحيح.', 'error')
-      return
-    }
     if (selectedProductForBatch.id.startsWith('offline-')) {
       notify('لم يكتمل حفظ هذا الصنف بعد. انتظر المزامنة ثم حدّث صفحة المخزون.', 'error')
       return
     }
-    if (selectedProductForBatch.hasVariants && !selectedVariantIdForBatch) {
-      notify('يرجى اختيار المتغير الذي سيتم توريده.', 'error')
+
+    const prod = selectedProductForBatch
+    const isVariantProduct = Boolean(prod.hasVariants && prod.variants && prod.variants.length > 0)
+
+    if (isVariantProduct) {
+      const selectedItems = (prod.variants || [])
+        .map(v => ({ variant: v, entry: variantBatchEntries[v.id] }))
+        .filter(item => item.entry?.selected)
+
+      if (selectedItems.length === 0) {
+        notify('يرجى تحديد متغير واحد على الأقل للتوريد.', 'error')
+        return
+      }
+
+      for (const item of selectedItems) {
+        const q = Number(item.entry.quantity)
+        if (!Number.isInteger(q) || q <= 0) {
+          notify(`يرجى إدخال كمية صحيحة أكبر من صفر للمتغير «${item.variant.title}».`, 'error')
+          return
+        }
+        if (item.entry.unitCost && (!Number.isFinite(Number(item.entry.unitCost)) || Number(item.entry.unitCost) < 0)) {
+          notify(`يرجى إدخال سعر تكلفة صحيح للمتغير «${item.variant.title}».`, 'error')
+          return
+        }
+      }
+
+      setSubmittingBatch(true)
+      const succeededIds: string[] = []
+      let totalReceivedQty = 0
+      try {
+        for (const item of selectedItems) {
+          const q = Number(item.entry.quantity)
+          const cost = item.entry.unitCost ? Number(item.entry.unitCost) : 0
+          await onReceiveStock({
+            productId: prod.id,
+            variantId: item.variant.id,
+            quantity: q,
+            batch: {
+              variantTitle: item.variant.title,
+              variant_title: item.variant.title,
+              batchNumber,
+              batch_number: batchNumber,
+              unitCost: cost,
+              unit_cost: cost,
+              supplierName: batchDraft.supplierName.trim(),
+              supplier_name: batchDraft.supplierName.trim(),
+              notes: batchDraft.notes.trim(),
+              receivedAt: receivedDate.toISOString(),
+              received_at: receivedDate.toISOString(),
+              reason: `توريد دفعة جديدة (${batchNumber})`,
+            },
+            createdBy: user?.name || user?.email || 'المسؤول',
+          })
+          succeededIds.push(item.variant.id)
+          totalReceivedQty += q
+        }
+        onRefreshProducts()
+        onRefreshBatches()
+        onRefreshTransactions()
+
+        notify(
+          succeededIds.length === 1
+            ? `تم تسجيل دفعة التوريد (+${totalReceivedQty} قطعة) لـ «${prod.name}» وتحديث الرصيد بنجاح!`
+            : `تم تسجيل دفعة التوريد لـ ${succeededIds.length} متغيرات (إجمالي +${totalReceivedQty} قطعة) لـ «${prod.name}» بنجاح!`,
+          'success'
+        )
+        setShowBatchModal(false)
+      } catch (err) {
+        if (succeededIds.length > 0) {
+          // Deselect variants that already succeeded so the user doesn't double-submit them
+          setVariantBatchEntries(prev => {
+            const next = { ...prev }
+            for (const id of succeededIds) {
+              if (next[id]) next[id] = { ...next[id], selected: false }
+            }
+            return next
+          })
+          onRefreshProducts()
+          onRefreshBatches()
+          onRefreshTransactions()
+        }
+        console.error('Failed to submit multi-variant batch:', err)
+        const rawMessage = err instanceof Error ? err.message : String(err || '')
+        const normalizedMessage = rawMessage.toLowerCase()
+        const baseError = normalizedMessage.includes('batch_number_exists') || normalizedMessage.includes('duplicate key')
+          ? 'رقم الدفعة مستخدم مسبقاً لأحد المتغيرات المحددة. غيّر رقم الدفعة للمتبقي.'
+          : 'تعذر إكمال التوريد لأحد المتغيرات.'
+        notify(
+          succeededIds.length > 0
+            ? `تم توريد ${succeededIds.length} متغيرات بنجاح، لكن توقف عند متغير تالٍ: ${baseError}`
+            : baseError,
+          'error'
+        )
+      } finally {
+        setSubmittingBatch(false)
+      }
+      return
+    }
+
+    const qty = Number(batchDraft.quantity)
+    if (!Number.isInteger(qty) || qty <= 0) {
+      notify('يرجى إدخال كمية توريد صحيحة أكبر من صفر.', 'error')
+      return
+    }
+    if (batchDraft.unitCost && (!Number.isFinite(Number(batchDraft.unitCost)) || Number(batchDraft.unitCost) < 0)) {
+      notify('يرجى إدخال سعر تكلفة صحيح.', 'error')
       return
     }
 
     setSubmittingBatch(true)
     try {
-      const prod = selectedProductForBatch
-      const variant = selectedVariantIdForBatch && prod.variants
-        ? prod.variants.find(v => v.id === selectedVariantIdForBatch)
-        : undefined
-
       await onReceiveStock({
         productId: prod.id,
-        variantId: variant?.id,
+        variantId: undefined,
         quantity: qty,
         batch: {
-          variantTitle: variant?.title,
-          variant_title: variant?.title,
+          variantTitle: undefined,
+          variant_title: undefined,
           batchNumber,
           batch_number: batchNumber,
           unitCost: batchDraft.unitCost ? Number(batchDraft.unitCost) : 0,
@@ -2013,6 +2120,7 @@ export default function AdminInventory({
                   const found = products.find(p => p.id === pId) || null
                   setSelectedProductForBatch(found)
                   setSelectedVariantIdForBatch('')
+                  setVariantBatchEntries(buildVariantBatchEntries(found))
                   if (found) setBatchDraft(d => ({ ...d, unitCost: String(found.costPrice || '') }))
                 }}
                 variant="admin"
@@ -2021,64 +2129,185 @@ export default function AdminInventory({
               />
             </div>
 
-            {/* Select Variant (if product has variants) */}
-            {selectedProductForBatch?.hasVariants && selectedProductForBatch.variants && selectedProductForBatch.variants.length > 0 && (
-              <div>
-                <label className="block text-xs font-bold text-[#2D1215] mb-1.5">
-                  المتغير المحدد (الحجم / اللون) <span className="text-red-500">*</span>
-                </label>
-                <SelectMenu
-                  value={selectedVariantIdForBatch}
-                  options={[
-                    { value: '', label: 'اختر المتغير المورد...' },
-                    ...selectedProductForBatch.variants.map(v => ({
-                      value: v.id,
-                      label: `${v.title} (الرصيد الحالي: ${v.stockQuantity || 0})`,
-                    })),
-                  ]}
-                  onChange={vId => {
-                    setSelectedVariantIdForBatch(vId)
-                    const v = selectedProductForBatch.variants?.find(item => item.id === vId)
-                    if (v && v.costPrice) setBatchDraft(d => ({ ...d, unitCost: String(v.costPrice) }))
-                  }}
-                  variant="admin"
-                  className="w-full"
-                  ariaLabel="اختر المتغير"
-                />
+            {/* Multi-Variant Selection (if product has variants) */}
+            {selectedProductForBatch?.hasVariants && selectedProductForBatch.variants && selectedProductForBatch.variants.length > 0 ? (() => {
+              const allVariants = selectedProductForBatch.variants
+              const selectedCount = allVariants.filter(v => variantBatchEntries[v.id]?.selected).length
+              const totalUnits = allVariants.reduce((sum, v) => {
+                const entry = variantBatchEntries[v.id]
+                if (!entry?.selected) return sum
+                const q = Number(entry.quantity)
+                return sum + (Number.isFinite(q) && q > 0 ? q : 0)
+              }, 0)
+              const allSelected = selectedCount === allVariants.length
+
+              return (
+                <div className="rounded-2xl border border-[#F0D4D8] bg-[#FFF8F5]/80 p-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs font-black text-[#2D1215] block">
+                        المتغيرات الموردة <span className="text-red-500">*</span>
+                      </span>
+                      <span className="text-[11px] text-[#7A4A50]">
+                        المحدد: <strong className="text-[#C41E3A]">{selectedCount}</strong> من {allVariants.length} · إجمالي القطع: <strong className="text-[#2D1215]">{totalUnits}</strong>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targetSelected = !allSelected
+                        setVariantBatchEntries(prev => {
+                          const next = { ...prev }
+                          for (const v of allVariants) {
+                            const cur = next[v.id] || { selected: false, quantity: '20', unitCost: String(v.costPrice ?? selectedProductForBatch.costPrice ?? '') }
+                            next[v.id] = { ...cur, selected: targetSelected }
+                          }
+                          return next
+                        })
+                      }}
+                      className="px-2.5 py-1 rounded-xl bg-white border border-[#F0D4D8] hover:border-[#C41E3A] text-[11px] font-bold text-[#C41E3A] cursor-pointer"
+                    >
+                      {allSelected ? 'إلغاء تحديد الكل' : 'تحديد الكل'}
+                    </button>
+                  </div>
+
+                  {/* Unified quantity helper */}
+                  <div className="flex items-center gap-2 bg-white rounded-xl border border-[#F0D4D8] px-3 py-2">
+                    <span className="text-[11px] font-bold text-[#7A4A50] shrink-0">كمية موحدة للمحدد:</span>
+                    <input
+                      type="number"
+                      min="1"
+                      value={bulkVariantQty}
+                      onChange={e => setBulkVariantQty(e.target.value)}
+                      className="w-20 bg-[#FFF8F5] border border-[#F0D4D8] rounded-lg px-2 py-1 text-xs font-mono font-bold text-[#2D1215] outline-none focus:border-[#C41E3A]"
+                      aria-label="الكمية الموحدة"
+                    />
+                    <button
+                      type="button"
+                      disabled={selectedCount === 0}
+                      onClick={() => {
+                        const q = Math.max(1, Number(bulkVariantQty) || 1)
+                        setVariantBatchEntries(prev => {
+                          const next = { ...prev }
+                          for (const v of allVariants) {
+                            if (next[v.id]?.selected) {
+                              next[v.id] = { ...next[v.id], quantity: String(q) }
+                            }
+                          }
+                          return next
+                        })
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-[#FFF0F3] text-[#C41E3A] text-[11px] font-bold hover:bg-[#C41E3A] hover:text-white transition-colors disabled:opacity-40 cursor-pointer"
+                    >
+                      تطبيق
+                    </button>
+                  </div>
+
+                  {/* Variants list */}
+                  <div className="max-h-56 overflow-y-auto space-y-1.5 pr-0.5">
+                    {allVariants.map(v => {
+                      const entry = variantBatchEntries[v.id] || { selected: false, quantity: '20', unitCost: String(v.costPrice ?? selectedProductForBatch.costPrice ?? '') }
+                      return (
+                        <div
+                          key={v.id}
+                          className={`rounded-xl border px-3 py-2 transition-colors ${
+                            entry.selected ? 'bg-white border-[#C41E3A]/50 shadow-2xs' : 'bg-white/60 border-[#F0D4D8]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <label className="flex items-center gap-2 cursor-pointer min-w-0 flex-1">
+                              <input
+                                type="checkbox"
+                                checked={entry.selected}
+                                onChange={e =>
+                                  setVariantBatchEntries(prev => ({
+                                    ...prev,
+                                    [v.id]: { ...entry, selected: e.target.checked },
+                                  }))
+                                }
+                                className="w-4 h-4 accent-[#C41E3A] shrink-0"
+                              />
+                              <span className="text-xs font-bold text-[#2D1215] truncate">{v.title}</span>
+                            </label>
+                            <span className="text-[10px] font-semibold text-[#7A4A50] bg-[#FFF8F5] border border-[#F0D4D8] rounded-full px-2 py-0.5 shrink-0">
+                              الرصيد: {v.stockQuantity || 0}
+                            </span>
+                          </div>
+
+                          {entry.selected && (
+                            <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-[#F8E8EB]">
+                              <label className="flex items-center gap-1.5 text-[11px] text-[#7A4A50]">
+                                <span className="font-bold shrink-0">الكمية:</span>
+                                <input
+                                  type="number"
+                                  min="1"
+                                  required
+                                  value={entry.quantity}
+                                  onChange={e =>
+                                    setVariantBatchEntries(prev => ({
+                                      ...prev,
+                                      [v.id]: { ...entry, quantity: e.target.value },
+                                    }))
+                                  }
+                                  className="w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-lg px-2 py-1 text-xs font-mono font-bold text-[#2D1215] outline-none focus:border-[#C41E3A]"
+                                />
+                              </label>
+                              <label className="flex items-center gap-1.5 text-[11px] text-[#7A4A50]">
+                                <span className="font-bold shrink-0">التكلفة (₪):</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  value={entry.unitCost}
+                                  onChange={e =>
+                                    setVariantBatchEntries(prev => ({
+                                      ...prev,
+                                      [v.id]: { ...entry, unitCost: e.target.value },
+                                    }))
+                                  }
+                                  className="w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-lg px-2 py-1 text-xs font-mono text-[#2D1215] outline-none focus:border-[#C41E3A]"
+                                />
+                              </label>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })() : (
+              /* Single Product Quantity & Unit Cost */
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#2D1215] mb-1.5">
+                    الكمية الموردة <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={batchDraft.quantity}
+                    onChange={e => setBatchDraft(d => ({ ...d, quantity: e.target.value }))}
+                    placeholder="مثال: 50"
+                    className="w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-3 py-2 text-xs font-mono font-bold text-[#2D1215] outline-none focus:border-[#C41E3A]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#2D1215] mb-1.5">
+                    سعر التكلفة للقطعة (₪)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={batchDraft.unitCost}
+                    onChange={e => setBatchDraft(d => ({ ...d, unitCost: e.target.value }))}
+                    placeholder="مثال: 85"
+                    className="w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-3 py-2 text-xs font-mono text-[#2D1215] outline-none focus:border-[#C41E3A]"
+                  />
+                </div>
               </div>
             )}
-
-            {/* Quantity & Unit Cost */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-bold text-[#2D1215] mb-1.5">
-                  الكمية الموردة <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  required
-                  value={batchDraft.quantity}
-                  onChange={e => setBatchDraft(d => ({ ...d, quantity: e.target.value }))}
-                  placeholder="مثال: 50"
-                  className="w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-3 py-2 text-xs font-mono font-bold text-[#2D1215] outline-none focus:border-[#C41E3A]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#2D1215] mb-1.5">
-                  سعر التكلفة للقطعة (₪)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={batchDraft.unitCost}
-                  onChange={e => setBatchDraft(d => ({ ...d, unitCost: e.target.value }))}
-                  placeholder="مثال: 85"
-                  className="w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-3 py-2 text-xs font-mono text-[#2D1215] outline-none focus:border-[#C41E3A]"
-                />
-              </div>
-            </div>
 
             {/* Batch Number & Date */}
             <div className="grid grid-cols-2 gap-3">
