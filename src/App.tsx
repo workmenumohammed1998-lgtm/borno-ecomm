@@ -230,7 +230,7 @@ function StoreLayout({ children, cartData, favoritesData, onAddToCart, onCheckou
   children: React.ReactNode
   cartData: ReturnType<typeof useCart>
   favoritesData: ReturnType<typeof useFavorites>
-  onAddToCart: (p: Product, quantity?: number, selectedVariant?: ProductVariant, selectedPackaging?: SelectedPackaging) => void
+  onAddToCart: (p: Product, quantity?: number, selectedVariant?: ProductVariant, selectedPackaging?: SelectedPackaging, packagingQuantity?: number) => void
   onCheckout: () => void
   settings: SiteSettings
 }) {
@@ -768,12 +768,20 @@ function AppContent() {
 
 
   // ─── Cart & Checkout ──────────────────────────────────────────────────────────
-  function handleAddToCart(p: Product, quantity = 1, selectedVariant?: ProductVariant, selectedPackaging?: SelectedPackaging) {
-    cart.addItem(p, quantity, selectedVariant, selectedPackaging)
+  function handleAddToCart(p: Product, quantity = 1, selectedVariant?: ProductVariant, selectedPackaging?: SelectedPackaging, packagingQuantity?: number) {
+    const safeQuantity = Math.max(1, Math.floor(quantity))
+    const safePackagingQuantity = selectedPackaging
+      ? Math.max(0, Math.min(safeQuantity, Math.floor(packagingQuantity ?? safeQuantity)))
+      : 0
+    const unpackagedQuantity = safeQuantity - safePackagingQuantity
+    if (unpackagedQuantity > 0) cart.addItem(p, unpackagedQuantity, selectedVariant)
+    if (safePackagingQuantity > 0 && selectedPackaging) {
+      cart.addItem(p, safePackagingQuantity, selectedVariant, selectedPackaging)
+    }
     const variantPart = selectedVariant ? ` (${selectedVariant.title})` : ''
-    const pkgPart = selectedPackaging ? ` + ${selectedPackaging.name}` : ''
+    const pkgPart = selectedPackaging && safePackagingQuantity > 0 ? ` + ${selectedPackaging.name} (${safePackagingQuantity} مغلف)` : ''
     const label = `«${p.name}${variantPart}${pkgPart}»`
-    notify(quantity > 1 ? `تمت إضافة ${quantity} قطع من ${label} إلى السلة` : `تمت إضافة ${label} إلى السلة`)
+    notify(safeQuantity > 1 ? `تمت إضافة ${safeQuantity} قطع من ${label} إلى السلة` : `تمت إضافة ${label} إلى السلة`)
   }
 
   function handleToggleFavorite(p: Product) {

@@ -28,7 +28,7 @@ import { BRAND } from '../../utils/brand'
 
 interface Props {
   product: Product
-  onAddToCart: (p: Product, quantity?: number, selectedVariant?: ProductVariant, selectedPackaging?: SelectedPackaging) => void
+  onAddToCart: (p: Product, quantity?: number, selectedVariant?: ProductVariant, selectedPackaging?: SelectedPackaging, packagingQuantity?: number) => void
   onClose: () => void
   cartItems?: CartItem[]
   isFavorite?: boolean
@@ -98,6 +98,7 @@ export default function ProductModal({
   const packagingOptions = useEnabledPackagingOptions()
   const [selectedPkgId, setSelectedPkgId] = useState<string>('')
   const [selectedPkgVariantId, setSelectedPkgVariantId] = useState<string>('')
+  const [packagingQuantity, setPackagingQuantity] = useState(0)
 
   const activePackagingOption = useMemo(
     () => packagingOptions.find(opt => opt.id === selectedPkgId),
@@ -148,13 +149,21 @@ export default function ProductModal({
   const [qty, setQty] = useState(1)
   const [added, setAdded] = useState(false)
   const { formatPrice } = useCurrency()
+  const selectedPackagingQuantity = selectedPackaging ? Math.min(qty, Math.max(0, packagingQuantity)) : 0
 
   const prev = () => setActiveIdx(i => (i - 1 + images.length) % images.length)
   const next = () => setActiveIdx(i => (i + 1) % images.length)
 
+  function updateQuantity(nextQuantity: number) {
+    const safeQuantity = Math.max(1, Math.min(remainingStock || 1, nextQuantity))
+    if (selectedPkgId && packagingQuantity === qty) setPackagingQuantity(safeQuantity)
+    else setPackagingQuantity(previousPackagingQuantity => Math.min(previousPackagingQuantity, safeQuantity))
+    setQty(safeQuantity)
+  }
+
   function handleAdd() {
     if (!isAvailable || qty > remainingStock) return
-    onAddToCart(product, qty, activeVariant, selectedPackaging)
+    onAddToCart(product, qty, activeVariant, selectedPackaging, selectedPackagingQuantity)
     setAdded(true)
     setTimeout(() => {
       setAdded(false)
@@ -449,7 +458,7 @@ export default function ProductModal({
                 <span className="text-xs font-bold text-[#2D1215]">الكمية:</span>
                 <div className="flex items-center gap-2 bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-3 py-1.5 shadow-xs">
                   <button
-                    onClick={() => setQty(q => Math.max(1, q - 1))}
+                    onClick={() => updateQuantity(qty - 1)}
                     className="w-6 h-6 rounded-lg hover:bg-white flex items-center justify-center text-[#7A4A50] hover:text-[#C41E3A] transition-colors"
                     aria-label="تقليل الكمية"
                   >
@@ -457,7 +466,7 @@ export default function ProductModal({
                   </button>
                   <span className="font-bold text-sm text-[#2D1215] w-5 text-center">{qty}</span>
                   <button
-                    onClick={() => setQty(q => remainingStock > 0 ? Math.min(remainingStock, q + 1) : q)}
+                    onClick={() => updateQuantity(qty + 1)}
                     disabled={remainingStock <= 0 || qty >= remainingStock}
                     className="w-6 h-6 rounded-lg hover:bg-white flex items-center justify-center text-[#7A4A50] hover:text-[#C41E3A] transition-colors disabled:opacity-40"
                     aria-label="زيادة الكمية"
@@ -482,7 +491,7 @@ export default function ProductModal({
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
-                    onClick={() => { setSelectedPkgId(''); setSelectedPkgVariantId('') }}
+                          onClick={() => { setSelectedPkgId(''); setSelectedPkgVariantId(''); setPackagingQuantity(0) }}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                       !selectedPkgId
                         ? 'border-[#C41E3A] bg-[#FFF0F3] text-[#C41E3A]'
@@ -500,6 +509,7 @@ export default function ProductModal({
                         onClick={() => {
                           setSelectedPkgId(opt.id)
                           setSelectedPkgVariantId(opt.variants[0]?.id ?? '')
+                          setPackagingQuantity(qty)
                         }}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                           active
@@ -541,6 +551,20 @@ export default function ProductModal({
                         </button>
                       )
                     })}
+                  </div>
+                )}
+
+                {selectedPackaging && (
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-[#F0D4D8] bg-white px-3 py-2.5">
+                    <div className="min-w-0">
+                      <span className="block text-[11px] font-black text-[#2D1215]">عدد القطع المغلّفة</span>
+                      <span className="block text-[10px] text-[#7A4A50] mt-0.5">من أصل {qty} قطع — التغليف يُحسب لكل قطعة</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 rounded-xl bg-[#FFF8F5] border border-[#F0D4D8] p-1">
+                      <button type="button" onClick={() => setPackagingQuantity(value => Math.max(0, value - 1))} disabled={selectedPackagingQuantity <= 0} className="w-7 h-7 rounded-lg text-[#7A4A50] hover:bg-white hover:text-[#C41E3A] disabled:opacity-40 cursor-pointer" aria-label="تقليل عدد القطع المغلفة"><Minus className="w-3.5 h-3.5 mx-auto" /></button>
+                      <span className="w-6 text-center text-sm font-black text-[#C41E3A]" dir="ltr">{selectedPackagingQuantity}</span>
+                      <button type="button" onClick={() => setPackagingQuantity(value => Math.min(qty, value + 1))} disabled={selectedPackagingQuantity >= qty} className="w-7 h-7 rounded-lg text-[#7A4A50] hover:bg-white hover:text-[#C41E3A] disabled:opacity-40 cursor-pointer" aria-label="زيادة عدد القطع المغلفة"><Plus className="w-3.5 h-3.5 mx-auto" /></button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -586,7 +610,7 @@ export default function ProductModal({
                       ? 'غير متوفر حالياً'
                       : hasStock && currentCartQuantity >= currentStock
                         ? 'الكمية مكتملة في السلة'
-                        : `أضف إلى السلة — ${formatPrice((effectivePrice + packagingUnitPrice) * qty)}`}
+                        : `أضف إلى السلة — ${formatPrice((effectivePrice * qty) + (packagingUnitPrice * selectedPackagingQuantity))}`}
                   </span>
                 </>
               )}

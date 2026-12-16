@@ -39,9 +39,23 @@ export function useScrollReveal() {
       })
     }
 
+    let scanFrame: number | null = null
+    const scheduleScan = () => {
+      if (scanFrame !== null) return
+      scanFrame = window.requestAnimationFrame(() => {
+        scanFrame = null
+        scan()
+      })
+    }
+
     scan()
 
-    const mutations = new MutationObserver(scan)
+    const mutations = new MutationObserver(records => {
+      // DOM updates can arrive in bursts while catalog data and modals mount.
+      // Coalesce them into one scan per frame instead of querying the whole
+      // document once for every individual mutation.
+      if (records.some(record => record.addedNodes.length > 0)) scheduleScan()
+    })
     mutations.observe(document.body, { childList: true, subtree: true })
 
     // Failsafe: content must never stay hidden because of a missed observer event.
@@ -50,6 +64,7 @@ export function useScrollReveal() {
     return () => {
       observer.disconnect()
       mutations.disconnect()
+      if (scanFrame !== null) window.cancelAnimationFrame(scanFrame)
       window.clearTimeout(failsafe)
     }
   }, [])

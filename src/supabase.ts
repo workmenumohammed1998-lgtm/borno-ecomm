@@ -205,7 +205,13 @@ export async function uploadToSupabaseStorage(file: File, bucket: string, folder
   const path = `${folder}/${safeName}`
   const response = await fetch(`${url}/storage/v1/object/${bucket}/${path}`, {
     method: 'POST',
-    headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'true' },
+    headers: {
+      apikey: anonKey,
+      Authorization: `Bearer ${anonKey}`,
+      'Content-Type': file.type || 'application/octet-stream',
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'x-upsert': 'true',
+    },
     body: file,
   })
   if (!response.ok) throw new Error(`Supabase Storage upload failed (${response.status})`)

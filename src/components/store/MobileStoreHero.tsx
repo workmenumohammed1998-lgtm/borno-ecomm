@@ -110,11 +110,16 @@ export default function MobileStoreHero({ promotions = [] }: Props) {
             const remainingLabel = getOfferRemainingLabel(promo.endDate)
             const inner = (
               <div className="relative w-full h-full">
-                <img
-                  src={promo.imageUrl}
-                  alt={promo.title}
-                  className="w-full h-full object-cover"
-                />
+                {isActive && (
+                  <img
+                    src={promo.imageUrl}
+                    alt={promo.title}
+                    loading="eager"
+                    decoding="async"
+                    fetchPriority="high"
+                    className="w-full h-full object-cover"
+                  />
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#2D1215]/90 via-[#2D1215]/30 to-transparent" />
                 <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-white/90 text-[#C41E3A] shadow-xs">
