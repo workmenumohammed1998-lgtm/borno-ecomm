@@ -18,6 +18,14 @@
     href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Amiri:wght@400;700&family=Playfair+Display:ital,wght@0,600;1,600&display=swap"
     rel="stylesheet" />
   <link rel="manifest" href="/manifest-admin.webmanifest" />
+  <script>
+    window.__deferredPwaPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__deferredPwaPrompt = e;
+      window.dispatchEvent(new Event('pwa-install-ready'));
+    });
+  </script>
   <meta name="description" content="لوحة إدارة متجر البورنو للهدايا والتغليف." />
   <title>البورنو — لوحة الإدارة</title>
 </head>

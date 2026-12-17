@@ -19,6 +19,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
   <link rel="manifest" href="/manifest.webmanifest" />
+  <script>
+    window.__deferredPwaPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__deferredPwaPrompt = e;
+      window.dispatchEvent(new Event('pwa-install-ready'));
+    });
+  </script>
   <meta name="description"
     content="البورنو للهدايا والتغليف — فن الهدايا والتغليف الراقي لكافة مناسباتكم السعيدة. بوكسات هدايا، كروت إهداء، باقات مميزة وتوصيل فوري." />
   <meta name="keywords" content="البورنو, هدايا, تغليف, بوكسات هدايا, ورود, شوكولاتة, كروت إهداء, مناسبات, فلسطين" />

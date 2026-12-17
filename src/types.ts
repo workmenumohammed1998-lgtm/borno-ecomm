@@ -445,7 +445,7 @@ export type CartItem = Product & {
   cartKey?: string
 }
 
-export type ToastType = 'success' | 'error' | 'info'
+export type ToastType = 'success' | 'error' | 'warning' | 'info'
 
 export type Toast = {
   id: string
