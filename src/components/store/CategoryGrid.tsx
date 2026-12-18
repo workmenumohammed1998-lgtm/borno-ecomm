@@ -2,13 +2,14 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, LayoutGrid, Sparkles, Gift } from 'lucide-react'
 import type { Category } from '../../types'
 import { CATEGORY_PLACEHOLDER } from '../../utils/placeholder'
-import { getCategoryNameSizeClass } from '../../utils/catalog'
+import { getCategoryNameSizeClass, isWithinNewDays } from '../../utils/catalog'
 
 interface Props {
   categories: Category[]
+  newCategoryDays?: number
 }
 
-export default function CategoryGrid({ categories }: Props) {
+export default function CategoryGrid({ categories, newCategoryDays = 14 }: Props) {
   const visible = [...categories].filter(c => c.isVisible).sort((a, b) => a.order - b.order)
 
   return (
@@ -65,6 +66,12 @@ export default function CategoryGrid({ categories }: Props) {
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                     />
                   </div>
+                  {isWithinNewDays(cat.createdAt, newCategoryDays) && (
+                    <span className="absolute -top-1 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-[#FFF8F5] to-[#FFF0F3] text-[#C41E3A] border border-[#D4AF37]/75 px-2.5 py-0.5 text-[10px] font-black tracking-wide shadow-sm pointer-events-none whitespace-nowrap">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#C41E3A]" />
+                      <span>NEW</span>
+                    </span>
+                  )}
                 </div>
 
                 <h3 className={`${getCategoryNameSizeClass(cat.name, 'grid')} font-black text-[#2D1215] m-0 mt-3 leading-snug break-words w-full group-hover:text-[#C41E3A] transition-colors`}>

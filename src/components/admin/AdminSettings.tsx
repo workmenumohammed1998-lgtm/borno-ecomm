@@ -1145,6 +1145,117 @@ export default function AdminSettings({
               </div>
             </div>
 
+            {/* New Badge Duration Settings */}
+            <div className="p-4 sm:p-5 rounded-2xl border border-[#F0D4D8] bg-[#FFF8F5]/70 space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#FFF0F3] text-[#C41E3A] flex items-center justify-center shrink-0">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-[#2D1215] m-0">مدة ظهور شارة NEW (وصل حديثاً)</h4>
+                  <p className="text-[11px] text-[#7A4A50] m-0 mt-0.5">
+                    تُحسب تلقائياً من تاريخ إنشاء القسم أو إضافة الصنف، وتختفي الشارة تلقائياً بعد انتهاء المدة (ضع 0 لإيقافها).
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-[#2D1215] mb-1.5">
+                    مدة شارة NEW للقسم (بالأيام)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={365}
+                    value={String(draft.newCategoryDays ?? 14)}
+                    onChange={e => field('newCategoryDays', Math.max(0, Math.min(365, Math.floor(Number(e.target.value) || 0))))}
+                    className="w-full bg-white border border-[#F0D4D8] rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#2D1215] outline-none focus:border-[#C41E3A] transition-colors"
+                  />
+                  <p className="text-[10px] text-[#7A4A50] mt-1 m-0">الافتراضي: 14 يوماً</p>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#2D1215] mb-1.5">
+                    مدة شارة NEW للصنف (بالأيام)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={365}
+                    value={String(draft.newProductDays ?? 7)}
+                    onChange={e => field('newProductDays', Math.max(0, Math.min(365, Math.floor(Number(e.target.value) || 0))))}
+                    className="w-full bg-white border border-[#F0D4D8] rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#2D1215] outline-none focus:border-[#C41E3A] transition-colors"
+                  />
+                  <p className="text-[10px] text-[#7A4A50] mt-1 m-0">الافتراضي: 7 أيام</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Seasonal Happy New Year 2027 Theme Switch */}
+            <div className={`p-4 sm:p-5 rounded-2xl border-2 transition-all ${draft.newYearThemeEnabled
+                ? 'bg-gradient-to-l from-[#FFF0F3] via-[#FFF8F5] to-[#FEF7E0] border-[#D4AF37]/65'
+                : 'bg-[#FFF8F5]/60 border-[#F0D4D8]'
+              }`}>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start sm:items-center gap-3.5">
+                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-colors shadow-xs ${draft.newYearThemeEnabled ? 'bg-gradient-to-br from-[#C41E3A] to-[#A01729] text-[#FFE59A]' : 'bg-[#FFF0F3] text-[#7A4A50]'
+                    }`}>
+                    <Sparkles className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="text-sm font-bold text-[#2D1215] m-0">المظهر الموسمي (رأس السنة 2027)</h4>
+                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${draft.newYearThemeEnabled
+                          ? 'bg-[#C41E3A] text-white'
+                          : 'bg-[#FFF0F3] text-[#7A4A50]'
+                        }`}>
+                        {draft.newYearThemeEnabled ? 'مفعّل' : 'متوقف'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#7A4A50] m-0 mt-1">
+                      عند التفعيل يظهر شريط تهنئة أنيق (Happy New Year 2027) أعلى المتجر مع بريق وتساقط ثلجي خفيف في الهيرو، ويمكن إيقافه بضغطة زر بعد انتهاء الموسم.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 self-end sm:self-center">
+                  <button
+                    type="button"
+                    onClick={() => field('newYearThemeEnabled', !draft.newYearThemeEnabled)}
+                    className={`relative inline-flex h-8 w-15 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out p-0.5 ${draft.newYearThemeEnabled ? 'bg-[#C41E3A]' : 'bg-stone-300'
+                      }`}
+                    role="switch"
+                    aria-checked={Boolean(draft.newYearThemeEnabled)}
+                    aria-label="تفعيل المظهر الموسمي رأس السنة 2027"
+                  >
+                    <span
+                      className={`inline-block h-6.5 w-6.5 rounded-full bg-white shadow-md transform transition-transform duration-200 ${draft.newYearThemeEnabled ? 'ms-auto' : 'me-auto'
+                        }`}
+                    />
+                  </button>
+                </div>
+              </div>
+
+              {draft.newYearThemeEnabled && (
+                <div className="mt-4 pt-4 border-t border-[#D4AF37]/30">
+                  <label className="block text-xs font-bold text-[#2D1215] mb-1.5">
+                    النص بجانب عبارة Happy New Year 2027 في الشريط العلوي
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={draft.newYearBannerText ?? ''}
+                    onChange={e => field('newYearBannerText', e.target.value)}
+                    placeholder="كل عام وأنتم بخير"
+                    className="w-full bg-white border border-[#F0D4D8] rounded-xl px-3.5 py-2.5 text-xs font-bold text-[#2D1215] outline-none focus:border-[#C41E3A] transition-colors"
+                  />
+                  <p className="text-[10px] text-[#7A4A50] mt-1 m-0">
+                    يظهر هذا النص مباشرة بجانب Happy New Year 2027 في أعلى المتجر (اتركه فارغاً لإظهار العبارة فقط).
+                  </p>
+                </div>
+              )}
+            </div>
+
             <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-[#FFF8F5] border border-[#F0D4D8] text-xs text-[#7A4A50]">
               <Info className="w-4 h-4 text-[#C41E3A] shrink-0 mt-0.5" />
               <span>تظهر هذه البيانات مباشرة في تذييل صفحات المتجر وصفحات تأكيد الطلب للزبائن.</span>

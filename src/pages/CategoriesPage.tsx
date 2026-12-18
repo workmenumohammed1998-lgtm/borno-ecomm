@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Sparkles, ArrowLeft, Layers, Home, Gift, RefreshCw, WifiOff } from 'lucide-react'
 import type { Category } from '../types'
+import { isWithinNewDays } from '../utils/catalog'
 import { CATEGORY_PLACEHOLDER } from '../utils/placeholder'
 
 interface Props {
@@ -8,9 +9,10 @@ interface Props {
   isLoading?: boolean
   loadError?: boolean
   onRetry?: () => void
+  newCategoryDays?: number
 }
 
-export default function CategoriesPage({ categories, isLoading = false, loadError = false, onRetry }: Props) {
+export default function CategoriesPage({ categories, isLoading = false, loadError = false, onRetry, newCategoryDays = 14 }: Props) {
   const visible = [...categories].filter(c => c.isVisible).sort((a, b) => a.order - b.order)
 
   return (
@@ -95,7 +97,7 @@ export default function CategoriesPage({ categories, isLoading = false, loadErro
                     {String(i + 1).padStart(2, '0')}
                   </span>
 
-                  <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full p-1 bg-gradient-to-tr from-[#F0D4D8] via-[#D4AF37]/40 to-[#C41E3A]/30 group-hover:from-[#C41E3A] group-hover:via-[#E8405A] group-hover:to-[#D4AF37] transition-all duration-300 shadow-sm mb-4">
+                  <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full p-1 bg-gradient-to-tr from-[#F0D4D8] via-[#D4AF37]/40 to-[#C41E3A]/30 group-hover:from-[#C41E3A] group-hover:via-[#E8405A] group-hover:to-[#D4AF37] transition-all duration-300 shadow-sm mb-4">
                     <div className="w-full h-full rounded-full bg-white overflow-hidden border-2 border-white flex items-center justify-center">
                       <img
                         src={cat.imageUrl || CATEGORY_PLACEHOLDER}
@@ -104,6 +106,12 @@ export default function CategoriesPage({ categories, isLoading = false, loadErro
                         loading="lazy"
                       />
                     </div>
+                    {isWithinNewDays(cat.createdAt, newCategoryDays) && (
+                      <span className="absolute -top-1 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-[#FFF8F5] to-[#FFF0F3] text-[#C41E3A] border border-[#D4AF37]/75 px-2.5 py-0.5 text-[10px] font-black tracking-wide shadow-sm pointer-events-none whitespace-nowrap">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#C41E3A]" />
+                        <span>NEW</span>
+                      </span>
+                    )}
                   </div>
 
                   <h2 className="text-lg sm:text-xl font-black text-[#2D1215] m-0 mb-2 group-hover:text-[#C41E3A] transition-colors">

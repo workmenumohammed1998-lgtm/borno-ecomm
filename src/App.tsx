@@ -1576,6 +1576,8 @@ function AppContent() {
                     isLoading={isLoadingInitialData && products.length === 0}
                     loadError={initialLoadError && products.length === 0}
                     onRetry={handleRetryInitialLoad}
+                    newCategoryDays={settings.newCategoryDays ?? 14}
+                    newProductDays={settings.newProductDays ?? 7}
                   />
                 </StoreLayout>
               }
@@ -1600,6 +1602,8 @@ function AppContent() {
                     isLoading={isLoadingInitialData && products.length === 0}
                     loadError={initialLoadError && products.length === 0}
                     onRetry={handleRetryInitialLoad}
+                    newCategoryDays={settings.newCategoryDays ?? 14}
+                    newProductDays={settings.newProductDays ?? 7}
                   />
                 </StoreLayout>
               }
@@ -1619,6 +1623,7 @@ function AppContent() {
                     isLoading={isLoadingInitialData && publicCategories.length === 0}
                     loadError={initialLoadError && publicCategories.length === 0}
                     onRetry={handleRetryInitialLoad}
+                    newCategoryDays={settings.newCategoryDays ?? 14}
                   />
                 </StoreLayout>
               }

@@ -13,6 +13,8 @@ interface Props {
   isLoading?: boolean
   loadError?: boolean
   onRetry?: () => void
+  newCategoryDays?: number
+  newProductDays?: number
 }
 
 export default function ProductsPage({
@@ -25,6 +27,8 @@ export default function ProductsPage({
   isLoading = false,
   loadError = false,
   onRetry,
+  newCategoryDays = 14,
+  newProductDays = 7,
 }: Props) {
   const [params] = useSearchParams()
   const cat = params.get('category') ?? ''
@@ -87,6 +91,8 @@ export default function ProductsPage({
         onRetry={onRetry}
         heading="تشكيلة الهدايا والبوكسات"
         subheading="اختر هديتك المفضلة"
+        newCategoryDays={newCategoryDays}
+        newProductDays={newProductDays}
       />
     </div>
   )

@@ -46,11 +46,11 @@ export default function StorePage({
   return (
     <div className="animate-fade-in">
       {/* Mobile-only compact identity / auto-sliding promo card */}
-      <MobileStoreHero promotions={promotions} />
+      <MobileStoreHero promotions={promotions} newYearThemeEnabled={Boolean(settings.newYearThemeEnabled)} />
 
       {/* Desktop-only top sections (kept untouched for easy revert) */}
       <div className="hidden md:block">
-        <HeroBanner />
+        <HeroBanner newYearThemeEnabled={Boolean(settings.newYearThemeEnabled)} />
         <TrustFeatures
           freeShippingThreshold={settings.freeShippingThreshold}
           freeShippingEnabled={settings.freeShippingEnabled !== false}
@@ -72,6 +72,8 @@ export default function StorePage({
         heading="اختيارات البورنو وهدايا مختارة"
         subheading=""
         featured={true}
+        newCategoryDays={settings.newCategoryDays ?? 14}
+        newProductDays={settings.newProductDays ?? 7}
       />
 
       {/* Custom Gift WhatsApp Callout (Mobile) & Full Services (Desktop) */}

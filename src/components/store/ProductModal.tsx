@@ -262,7 +262,7 @@ export default function ProductModal({
             )}
 
             {onSale && discountPercent > 0 && (
-              <span className="absolute top-2 right-2 rounded-full bg-[#C41E3A] text-white text-[10px] font-black px-2.5 py-1 shadow-md">
+              <span className="absolute top-0 right-0 z-10 inline-flex items-center leading-none rounded-bl-2xl bg-gradient-to-l from-[#C41E3A] to-[#A01729] text-white text-[10.5px] font-black px-3 py-1.5 shadow-md">
                 خصم {discountPercent}%
               </span>
             )}

@@ -55,8 +55,10 @@ const normalizeProduct = (row: any) => ({
   stockQuantity: typeof row?.stockQuantity === 'number' ? row.stockQuantity : (typeof row?.stock_quantity === 'number' ? row.stock_quantity : 0),
   lowStockThreshold: typeof row?.lowStockThreshold === 'number' ? row.lowStockThreshold : (typeof row?.low_stock_threshold === 'number' ? row.low_stock_threshold : 3),
   costPrice: typeof row?.costPrice === 'number' ? row.costPrice : (typeof row?.cost_price === 'number' ? row.cost_price : 0),
+  createdAt: row?.createdAt ?? row?.created_at ?? undefined,
+  updatedAt: row?.updatedAt ?? row?.updated_at ?? undefined,
 })
-const normalizeCategory = (row: any) => ({ ...row, id: String(row?.id ?? id()), name: String(row?.name ?? row?.name_ar ?? ''), slug: String(row?.slug ?? ''), description: row?.description ?? '', imageUrl: row?.imageUrl ?? row?.image_url ?? '', isVisible: row?.isVisible ?? row?.is_visible ?? true, order: Number(row?.order ?? row?.sort_order ?? 0) })
+const normalizeCategory = (row: any) => ({ ...row, id: String(row?.id ?? id()), name: String(row?.name ?? row?.name_ar ?? ''), slug: String(row?.slug ?? ''), description: row?.description ?? '', imageUrl: row?.imageUrl ?? row?.image_url ?? '', isVisible: row?.isVisible ?? row?.is_visible ?? true, order: Number(row?.order ?? row?.sort_order ?? 0), createdAt: row?.createdAt ?? row?.created_at ?? undefined })
 const empty = (value: any[] = []) => (onSuccess: (items: any[]) => void) => { onSuccess([...value]); return () => {} }
 const id = () => `mock-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 const unsupported = async () => { throw new Error('وضع البيانات المؤقت مفعل. لم يتم تنفيذ أي اتصال خارجي.') }
@@ -277,12 +279,12 @@ export const subscribeToProducts = (onSuccess: (x: any[]) => void, onError?: (e:
     window.removeEventListener('online', onOnline)
   }
 }
-const PRODUCTS_QUERY = '?select=id,name,slug,description,price,category_id,category_name,is_available,is_published,is_featured,images,badge,discount_price,discount_start_date,discount_end_date,sort_order,has_variants,options,variants,stock_quantity,low_stock_threshold,cost_price'
+const PRODUCTS_QUERY = '?select=id,name,slug,description,price,category_id,category_name,is_available,is_published,is_featured,images,badge,discount_price,discount_start_date,discount_end_date,sort_order,has_variants,options,variants,stock_quantity,low_stock_threshold,cost_price,created_at,updated_at'
 export async function refreshProducts() {
   const data = await supabaseFetchCached<any>('products', PRODUCTS_QUERY, 15_000)
   return data.map(normalizeProduct)
 }
-export const subscribeToCategories = (onSuccess: (x: any[]) => void) => { void supabaseFetchCached<any>('categories', '?select=id,name,slug,description,image_url,is_visible,sort_order', 300_000).then(data => onSuccess(data.map(normalizeCategory))).catch(() => onSuccess([])); return () => {} }
+export const subscribeToCategories = (onSuccess: (x: any[]) => void) => { void supabaseFetchCached<any>('categories', '?select=id,name,slug,description,image_url,is_visible,sort_order,created_at', 300_000).then(data => onSuccess(data.map(normalizeCategory))).catch(() => onSuccess([])); return () => {} }
 const toCamelKey = (key: string) => key.replace(/_([a-z0-9])/g, (_match, char: string) => char.toUpperCase())
 /** Map snake_case columns to the camelCase names the UI types expect. */
 const camelize = (value: any): any => {

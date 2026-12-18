@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Sparkles, Tag, ArrowLeft, Clock, ChevronLeft } from 'lucide-react'
+import { Sparkles, Tag, ArrowLeft, Clock, ChevronLeft, Snowflake, PartyPopper } from 'lucide-react'
 import type { Promotion } from '../../types'
 import { getOfferRemainingLabel, isPromotionActive, formatShortDate } from '../../utils/commerce'
 
 interface Props {
   promotions?: Promotion[]
+  newYearThemeEnabled?: boolean
 }
 
 const AUTO_SLIDE_INTERVAL_MS = 8500
 
-export default function MobileStoreHero({ promotions = [] }: Props) {
+export default function MobileStoreHero({ promotions = [], newYearThemeEnabled = false }: Props) {
   const activePromotions = promotions.filter(isPromotionActive)
 
   // Slide 0 is always the store identity card; active promotions follow as slides 1..N
@@ -62,6 +63,29 @@ export default function MobileStoreHero({ promotions = [] }: Props) {
           >
             {/* Gifts, wrapping & toys pattern overlay */}
             <div className="absolute inset-0 gift-pattern-dark pointer-events-none" />
+            {newYearThemeEnabled && (
+              <div className="absolute inset-0 pointer-events-none overflow-hidden motion-reduce:hidden" aria-hidden="true">
+                {[
+                  { right: '10%', size: 12, dur: '6.2s', delay: '0s', gold: true },
+                  { right: '26%', size: 10, dur: '7.4s', delay: '1.1s', gold: false },
+                  { right: '45%', size: 13, dur: '6.8s', delay: '2.1s', gold: true },
+                  { right: '68%', size: 10, dur: '7.8s', delay: '0.6s', gold: false },
+                  { right: '85%', size: 12, dur: '6.4s', delay: '1.7s', gold: true },
+                ].map((flake, idx) => (
+                  <span
+                    key={idx}
+                    className={`seasonal-flake ${flake.gold ? 'text-[#F5D98A]/75' : 'text-white/65'}`}
+                    style={{
+                      right: flake.right,
+                      ['--fall-duration' as string]: flake.dur,
+                      ['--fall-delay' as string]: flake.delay,
+                    }}
+                  >
+                    <Snowflake style={{ width: `${flake.size}px`, height: `${flake.size}px` }} strokeWidth={2} />
+                  </span>
+                ))}
+              </div>
+            )}
             {/* Subtle soft ambient glows */}
             <div className="absolute -top-12 -left-10 w-40 h-40 rounded-full bg-[#F5D98A]/18 blur-2xl pointer-events-none" />
             <div className="absolute -bottom-14 -right-10 w-40 h-40 rounded-full bg-[#E8405A]/20 blur-2xl pointer-events-none" />
@@ -69,8 +93,12 @@ export default function MobileStoreHero({ promotions = [] }: Props) {
             {/* Right Side: Headline + Subtitle + Single Pill CTA */}
             <div className="relative z-10 flex-1 min-w-0 text-right flex flex-col items-start">
               <span className="inline-flex items-center gap-1 rounded-full bg-[#2D1215]/40 border border-[#F5D98A]/35 px-2.5 py-0.5 text-[9px] font-bold text-amber-100 backdrop-blur-xs mb-2">
-                <Sparkles className="w-2.5 h-2.5 text-[#F5D98A] shrink-0" />
-                <span>تغليف فاخر وتوصيل سريع</span>
+                {newYearThemeEnabled ? (
+                  <PartyPopper className="w-2.5 h-2.5 text-[#F5D98A] shrink-0" />
+                ) : (
+                  <Sparkles className="w-2.5 h-2.5 text-[#F5D98A] shrink-0" />
+                )}
+                <span>{newYearThemeEnabled ? 'عام سعيد 2027 • تغليف فاخر' : 'تغليف فاخر وتوصيل سريع'}</span>
               </span>
 
               <h1 className="text-[19px] font-black text-white m-0 leading-[1.25] tracking-tight">

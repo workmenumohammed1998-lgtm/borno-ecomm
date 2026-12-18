@@ -15,6 +15,20 @@ export function hasPublishedProducts(categoryId: string, products: Product[]): b
 }
 
 /**
+ * Returns true if an item's createdAt timestamp falls within `days` from now.
+ * Passing 0 or a negative value disables the "NEW" indicator.
+ */
+export function isWithinNewDays(createdAt?: string, days?: number): boolean {
+  if (!createdAt || typeof days !== 'number' || !Number.isFinite(days) || days <= 0) {
+    return false
+  }
+  const createdMs = Date.parse(createdAt)
+  if (!Number.isFinite(createdMs)) return false
+  const ageMs = Date.now() - createdMs
+  return ageMs <= days * 24 * 60 * 60 * 1000
+}
+
+/**
  * Returns responsive Tailwind font-size classes for a category name so longer
  * names scale down gracefully instead of getting clipped or truncated.
  */

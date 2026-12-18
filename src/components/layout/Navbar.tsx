@@ -17,6 +17,9 @@ import {
   UserRound,
   Package,
   Download,
+  PartyPopper,
+  Snowflake,
+  Clock,
 } from 'lucide-react'
 import type { CartItem, Product, ProductVariant, SelectedPackaging, SiteSettings } from '../../types'
 import OrderPackagingPicker from '../store/OrderPackagingPicker'
@@ -25,6 +28,7 @@ import { useCurrency } from '../../context/CurrencyContext'
 import { getFreeShippingStatus, isProductOnSale, getEffectiveProductPrice, getEffectiveCartItemPrice } from '../../utils/commerce'
 import { getUnitPriceBreakdown } from '../../context/PackagingContext'
 import { resolveStoreName } from '../../utils/brand'
+import { getLiveBusinessStatus } from '../../utils/businessHours'
 import { PRODUCT_PLACEHOLDER } from '../../utils/placeholder'
 
 interface Props {
@@ -110,6 +114,7 @@ export default function Navbar({
     progress: freeShippingProgress,
   } = getFreeShippingStatus(cartTotal, settings?.freeShippingThreshold, settings?.freeShippingEnabled !== false)
   const ordersEnabled = settings?.ordersEnabled !== false
+  const liveStatus = getLiveBusinessStatus(settings?.businessHours)
 
   return (
     <>
@@ -118,6 +123,20 @@ export default function Navbar({
         <div className="bg-amber-500/15 text-amber-900 text-center text-[11px] sm:text-xs py-2 px-4 flex items-center justify-center gap-2 tracking-wide border-b border-amber-300">
           <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
           <span className="font-semibold">استقبال الطلبات متوقف مؤقتاً — يمكنك تصفح المنتجات والخدمات بالكامل</span>
+        </div>
+      ) : settings?.newYearThemeEnabled ? (
+        <div className="relative bg-gradient-to-l from-[#8E1126] via-[#C41E3A] to-[#8E1126] text-white text-center text-[11px] sm:text-xs py-1.5 px-4 shadow-sm border-b border-[#D4AF37]/40">
+          <div className="container flex items-center justify-center gap-2 font-bold flex-wrap">
+            <PartyPopper className="w-3.5 h-3.5 text-[#FFE59A] shrink-0" />
+            <span className="text-[#FFE59A]">Happy New Year 2027</span>
+            {(settings.newYearBannerText ?? 'كل عام وأنتم بخير').trim() && (
+              <>
+                <span className="text-white/45">•</span>
+                <span className="text-white">{(settings.newYearBannerText ?? 'كل عام وأنتم بخير').trim()}</span>
+              </>
+            )}
+            <Snowflake className="w-3.5 h-3.5 text-[#FFE59A] shrink-0" />
+          </div>
         </div>
       ) : (
         <div className="relative bg-[#C41E3A] text-white text-center text-[11px] sm:text-xs py-2 px-4 shadow-sm">
@@ -312,6 +331,18 @@ export default function Navbar({
                   </div>
                   <ArrowLeft className="w-4 h-4 text-[#C41E3A]" />
                 </button>
+              </div>
+
+              <div className={`flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-bold ${
+                liveStatus.isOpenNow
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-[#FFF0F3] border-[#F0D4D8] text-[#C41E3A]'
+              }`}>
+                <span className="inline-flex items-center gap-2">
+                  <Clock className="w-4 h-4 shrink-0" />
+                  <span>{liveStatus.statusLabel}</span>
+                </span>
+                <span className={`w-2 h-2 rounded-full ${liveStatus.isOpenNow ? 'bg-emerald-500 animate-pulse' : 'bg-[#C41E3A]'}`} />
               </div>
 
               <div className="pt-2">

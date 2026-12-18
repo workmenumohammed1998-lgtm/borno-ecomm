@@ -517,6 +517,14 @@ export type SiteSettings = {
   orderPackagingOptions?: PackagingOption[]
   /** Daily store opening/closing schedule shown to customers. */
   businessHours?: BusinessDayHours[]
+  /** Number of days a newly created category shows a NEW badge (0 disables it). */
+  newCategoryDays?: number
+  /** Number of days a newly created product shows a NEW badge & appears in New Arrivals (0 disables it). */
+  newProductDays?: number
+  /** Enable seasonal Happy New Year 2027 theme (greeting bar + subtle hero sparkles/snow). */
+  newYearThemeEnabled?: boolean
+  /** Custom greeting text shown next to "Happy New Year 2027" in the top bar. */
+  newYearBannerText?: string
   adminAlertPhone?: string
 }
 
@@ -550,6 +558,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   packagingOptions: [],
   orderPackagingOptions: [],
   businessHours: DEFAULT_BUSINESS_HOURS,
+  newCategoryDays: 14,
+  newProductDays: 7,
+  newYearThemeEnabled: false,
+  newYearBannerText: 'كل عام وأنتم بخير',
   telegramBotToken: '',
   telegramChatId: '',
   telegramNotificationsEnabled: false,

@@ -1,9 +1,9 @@
 import { memo, useMemo, useState } from 'react'
-import { Eye, Plus, Check, Heart, Layers, Sparkles } from 'lucide-react'
+import { Eye, Plus, Check, Heart, Layers, Crown } from 'lucide-react'
 import type { CartItem, Product } from '../../types'
 import { useCurrency } from '../../context/CurrencyContext'
 import { getBestVariantSale, isProductOnSale, getEffectiveProductPrice } from '../../utils/commerce'
-import { getCategoryNameSizeClass } from '../../utils/catalog'
+import { getCategoryNameSizeClass, isWithinNewDays } from '../../utils/catalog'
 import { PRODUCT_PLACEHOLDER } from '../../utils/placeholder'
 
 interface Props {
@@ -14,6 +14,7 @@ interface Props {
   cartQuantity?: number
   isFavorite?: boolean
   onToggleFavorite?: (product: Product) => void
+  newProductDays?: number
 }
 
 function ProductCard({
@@ -24,6 +25,7 @@ function ProductCard({
   cartQuantity: cartQuantityProp,
   isFavorite = false,
   onToggleFavorite,
+  newProductDays = 7,
 }: Props) {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [justAdded, setJustAdded] = useState(false)
@@ -81,6 +83,8 @@ function ProductCard({
     setTimeout(() => setJustAdded(false), 1200)
   }
 
+  const isNewProduct = isWithinNewDays(product.createdAt, newProductDays) && isCurrentlyInStock
+
   return (
     <article
       onClick={() => onQuickView(product)}
@@ -112,28 +116,42 @@ function ProductCard({
           <div className="absolute inset-0 bg-[#2D1215]/20 pointer-events-none z-[5]" aria-hidden="true" />
         )}
 
-        {/* Badges */}
-        <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1 sm:gap-1.5 z-10">
-          {onSale && discountPercent > 0 && (
-            <span className={`rounded-full bg-[#C41E3A] text-white font-black shadow-md whitespace-nowrap ${hasVariants ? 'text-[8px] sm:text-[10px] px-2 sm:px-2.5 py-0.5' : 'text-[10px] px-2.5 py-0.5'}`}>
-              {hasVariants ? `وفر حتى ${discountPercent}%` : `خصم ${discountPercent}%`}
-            </span>
-          )}
+        {/* Flush top-right corner discount badge */}
+        {onSale && discountPercent > 0 && (
+          <span
+            className={`absolute top-0 right-0 z-20 pointer-events-none inline-flex items-center leading-none rounded-bl-2xl bg-gradient-to-l from-[#C41E3A] to-[#A01729] text-white font-black shadow-md whitespace-nowrap ${hasVariants ? 'text-[9px] sm:text-[10.5px] px-2.5 sm:px-3 py-1.5' : 'text-[10px] sm:text-[11px] px-3 py-1.5'}`}
+          >
+            {hasVariants ? `وفر حتى ${discountPercent}%` : `خصم ${discountPercent}%`}
+          </span>
+        )}
+
+        {/* Flush top-left corner NEW badge */}
+        {isNewProduct && (
+          <span
+            className="absolute top-0 left-0 z-20 pointer-events-none inline-flex items-center gap-1 leading-none rounded-br-2xl bg-gradient-to-r from-[#FFF8F5] to-[#FFF0F3] text-[#C41E3A] border-b border-r border-[#D4AF37]/75 font-black text-[10px] sm:text-[11px] tracking-wide px-3 py-1.5 shadow-sm"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-[#C41E3A]" />
+            <span>NEW</span>
+          </span>
+        )}
+
+        {/* Secondary Badges (Custom Badge, Featured) */}
+        <div className={`absolute ${onSale && discountPercent > 0 ? 'top-8' : 'top-2.5'} right-1.5 flex flex-col items-end gap-1 sm:gap-1.5 z-10`}>
           {product.badge && (
-            <span className="rounded-full bg-[#D4AF37] text-[#2D1215] text-[10px] font-black px-2.5 py-0.5 shadow-md">
+            <span className="rounded-full bg-[#FFF8F5]/95 backdrop-blur-xs text-[#2D1215] border border-[#D4AF37]/55 text-[10px] font-black px-2.5 py-0.5 shadow-xs">
               {product.badge}
             </span>
           )}
           {product.isFeatured && !product.badge && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-[#D4AF37] via-[#F3D77A] to-[#D4AF37] text-[#2D1215] border border-[#B89225]/50 text-[10px] font-black px-2.5 py-0.5 shadow-sm">
-              <Sparkles className="w-2.5 h-2.5 text-[#8A6608] shrink-0" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF8F5]/95 backdrop-blur-xs text-[#A01729] border border-[#D4AF37]/55 text-[10px] font-extrabold px-2.5 py-0.5 shadow-xs">
+              <Crown className="w-2.5 h-2.5 text-[#C89B22] shrink-0" />
               <span>منتج مميز</span>
             </span>
           )}
         </div>
 
-        {/* Availability Badge */}
-        <div className="absolute top-2.5 left-2.5 z-10">
+        {/* Availability Badge (below NEW corner badge when present) */}
+        <div className={`absolute ${isNewProduct ? 'top-8' : 'top-2.5'} left-1.5 z-10`}>
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
             isCurrentlyInStock
               ? 'bg-emerald-50/95 text-emerald-700 border-emerald-200'

@@ -1,12 +1,12 @@
 import { useDeferredValue, useEffect, useRef, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, X, Sparkles, SlidersHorizontal, ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, PackageSearch, LayoutGrid, RefreshCw, WifiOff, Tag, CheckCircle2, Star, RotateCcw } from 'lucide-react'
+import { Search, X, Sparkles, SlidersHorizontal, ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, PackageSearch, LayoutGrid, RefreshCw, WifiOff, Tag, Star, RotateCcw } from 'lucide-react'
 import type { CartItem, Product, Category, ProductVariant, SelectedPackaging } from '../../types'
 import ProductCard from './ProductCard'
 import ProductModal from './ProductModal'
 import SelectMenu from '../ui/SelectMenu'
 import { getEffectiveProductPrice, isProductInStock, isProductOnSale } from '../../utils/commerce'
-import { getCategoryNameSizeClass } from '../../utils/catalog'
+import { getCategoryNameSizeClass, isWithinNewDays } from '../../utils/catalog'
 import { useCurrency } from '../../context/CurrencyContext'
 
 interface Props {
@@ -24,6 +24,8 @@ interface Props {
   isLoading?: boolean
   loadError?: boolean
   onRetry?: () => void
+  newCategoryDays?: number
+  newProductDays?: number
 }
 
 const SORT_OPTIONS = [
@@ -76,6 +78,8 @@ export default function ProductGrid({
   isLoading = false,
   loadError = false,
   onRetry,
+  newCategoryDays = 14,
+  newProductDays = 7,
 }: Props) {
   const { currencySymbol } = useCurrency()
   const [query, setQuery] = useState(initialQuery)
@@ -83,6 +87,7 @@ export default function ProductGrid({
   const [selectedCat, setSelectedCat] = useState(initialCategory)
   const [sort, setSort] = useState('newest')
   const [availabilityFilter, setAvailabilityFilter] = useState<'all' | 'in_stock' | 'out_of_stock'>('all')
+  const [newOnly, setNewOnly] = useState(false)
   const [onSaleOnly, setOnSaleOnly] = useState(false)
   const [featuredOnly, setFeaturedOnly] = useState(false)
   const [selectedBadge, setSelectedBadge] = useState('')
@@ -116,27 +121,28 @@ export default function ProductGrid({
     return [...badges]
   }, [published])
   const filterCounts = useMemo(() => {
-    let inStockCount = 0
+    let newCount = 0
     let saleCount = 0
     let featuredCount = 0
     for (const p of published) {
       if (selectedCat && p.categoryId !== selectedCat) continue
-      if (isProductInStock(p)) inStockCount++
+      if (isWithinNewDays(p.createdAt, newProductDays)) newCount++
       if (isProductOnSale(p)) saleCount++
       if (p.isFeatured) featuredCount++
     }
-    return { inStockCount, saleCount, featuredCount }
-  }, [published, selectedCat])
+    return { newCount, saleCount, featuredCount }
+  }, [published, selectedCat, newProductDays])
 
   const activeAdvancedFilterCount = useMemo(() => {
     let count = 0
     if (availabilityFilter !== 'all') count++
+    if (newOnly) count++
     if (onSaleOnly) count++
     if (featuredOnly) count++
     if (selectedBadge) count++
     if (minPrice.trim() !== '' || maxPrice.trim() !== '') count++
     return count
-  }, [availabilityFilter, onSaleOnly, featuredOnly, selectedBadge, minPrice, maxPrice])
+  }, [availabilityFilter, newOnly, onSaleOnly, featuredOnly, selectedBadge, minPrice, maxPrice])
 
   const hasAnyActiveFilter = Boolean(query.trim() || selectedCat || activeAdvancedFilterCount > 0)
 
@@ -144,6 +150,7 @@ export default function ProductGrid({
     setQuery('')
     setSelectedCat('')
     setAvailabilityFilter('all')
+    setNewOnly(false)
     setOnSaleOnly(false)
     setFeaturedOnly(false)
     setSelectedBadge('')
@@ -165,6 +172,7 @@ export default function ProductGrid({
     if (selectedCat) list = list.filter(p => p.categoryId === selectedCat)
     if (availabilityFilter === 'in_stock') list = list.filter(p => isProductInStock(p))
     else if (availabilityFilter === 'out_of_stock') list = list.filter(p => !isProductInStock(p))
+    if (newOnly) list = list.filter(p => isWithinNewDays(p.createdAt, newProductDays))
     if (onSaleOnly) list = list.filter(p => isProductOnSale(p))
     if (featuredOnly) list = list.filter(p => Boolean(p.isFeatured))
     if (selectedBadge) list = list.filter(p => p.badge?.trim() === selectedBadge)
@@ -220,7 +228,7 @@ export default function ProductGrid({
     outOfStock.sort(sortFn)
 
     return [...inStock, ...outOfStock]
-  }, [published, selectedCat, availabilityFilter, onSaleOnly, featuredOnly, selectedBadge, minPrice, maxPrice, deferredQuery, sort, featured])
+  }, [published, selectedCat, availabilityFilter, newOnly, newProductDays, onSaleOnly, featuredOnly, selectedBadge, minPrice, maxPrice, deferredQuery, sort, featured])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const currentPage = Math.min(page, totalPages)
@@ -328,27 +336,35 @@ export default function ProductGrid({
                     onClick={() => { setSelectedCat(cat.id); setPage(1) }}
                     className="flex min-w-0 flex-col items-center gap-1.5 cursor-pointer group active:scale-95 transition-transform"
                   >
-                    <div className={`w-[4.5rem] h-[4.5rem] sm:w-22 sm:h-22 md:w-24 md:h-24 rounded-full overflow-hidden transition-all border-2 bg-white ${
-                      isSelected
-                        ? 'border-[#C41E3A] ring-2 ring-[#C41E3A]/25 ring-offset-2 ring-offset-[#FFF8F5] shadow-md'
-                        : 'border-[#F0D4D8] shadow-xs group-hover:border-[#C41E3A]/60'
-                    }`}>
-                      {cat.imageUrl ? (
-                        <img
-                          src={cat.imageUrl}
-                          alt={cat.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className={`w-full h-full flex items-center justify-center transition-colors ${
-                          isSelected
-                            ? 'bg-gradient-to-br from-[#C41E3A] to-[#A01729] text-white'
-                            : 'bg-gradient-to-br from-[#FFF0F3] to-[#F0D4D8] text-[#C41E3A] group-hover:from-[#FDE8EC] group-hover:to-[#E8C5CC]'
-                        }`}>
-                          <span className="text-lg sm:text-xl font-black">{cat.name.charAt(0)}</span>
-                        </div>
+                    <div className="relative">
+                      <div className={`w-[4.5rem] h-[4.5rem] sm:w-22 sm:h-22 md:w-24 md:h-24 rounded-full overflow-hidden transition-all border-2 bg-white ${
+                        isSelected
+                          ? 'border-[#C41E3A] ring-2 ring-[#C41E3A]/25 ring-offset-2 ring-offset-[#FFF8F5] shadow-md'
+                          : 'border-[#F0D4D8] shadow-xs group-hover:border-[#C41E3A]/60'
+                      }`}>
+                        {cat.imageUrl ? (
+                          <img
+                            src={cat.imageUrl}
+                            alt={cat.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <div className={`w-full h-full flex items-center justify-center transition-colors ${
+                            isSelected
+                              ? 'bg-gradient-to-br from-[#C41E3A] to-[#A01729] text-white'
+                              : 'bg-gradient-to-br from-[#FFF0F3] to-[#F0D4D8] text-[#C41E3A] group-hover:from-[#FDE8EC] group-hover:to-[#E8C5CC]'
+                          }`}>
+                            <span className="text-lg sm:text-xl font-black">{cat.name.charAt(0)}</span>
+                          </div>
+                        )}
+                      </div>
+                      {isWithinNewDays(cat.createdAt, newCategoryDays) && (
+                        <span className="absolute -top-1 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-[#FFF8F5] to-[#FFF0F3] text-[#C41E3A] border border-[#D4AF37]/75 px-2 py-0.5 text-[9px] font-black tracking-wide shadow-sm pointer-events-none whitespace-nowrap">
+                          <span className="w-1 h-1 rounded-full bg-[#C41E3A]" />
+                          <span>NEW</span>
+                        </span>
                       )}
                     </div>
                     <span className={`${getCategoryNameSizeClass(cat.name, 'strip')} font-bold transition-colors leading-snug text-center w-[76px] sm:w-[88px] md:w-[96px] break-words ${
@@ -443,6 +459,26 @@ export default function ProductGrid({
 
             <span className="h-4 w-px bg-[#F0D4D8] shrink-0" aria-hidden="true" />
 
+            {filterCounts.newCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setNewOnly(prev => !prev)}
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                  newOnly
+                    ? 'bg-gradient-to-l from-[#C41E3A] to-[#A01729] text-white border-[#C41E3A] shadow-xs'
+                    : 'bg-white text-[#C41E3A] border-[#F0D4D8] hover:border-[#C41E3A]/50 hover:bg-[#FFF0F3]'
+                }`}
+              >
+                <Sparkles className={`w-3.5 h-3.5 ${newOnly ? 'text-[#FFE59A]' : 'text-[#D4AF37]'}`} />
+                <span>وصل حديثاً</span>
+                <span className={`text-[10px] px-1.5 rounded-full font-black ${
+                  newOnly ? 'bg-white text-[#C41E3A]' : 'bg-[#FFF0F3] text-[#C41E3A]'
+                }`}>
+                  {filterCounts.newCount}
+                </span>
+              </button>
+            )}
+
             {filterCounts.saleCount > 0 && (
               <button
                 type="button"
@@ -462,24 +498,6 @@ export default function ProductGrid({
                 </span>
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={() => setAvailabilityFilter(prev => (prev === 'in_stock' ? 'all' : 'in_stock'))}
-              className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                availabilityFilter === 'in_stock'
-                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                  : 'bg-white text-[#7A4A50] border-[#F0D4D8] hover:border-emerald-500/50 hover:text-emerald-700'
-              }`}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>متوفر الآن</span>
-              <span className={`text-[10px] px-1.5 rounded-full ${
-                availabilityFilter === 'in_stock' ? 'bg-white/20 text-white' : 'bg-[#FFF8F5] text-[#B07080]'
-              }`}>
-                {filterCounts.inStockCount}
-              </span>
-            </button>
 
             {filterCounts.featuredCount > 0 && (
               <button
@@ -645,6 +663,20 @@ export default function ProductGrid({
                   )}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
+                  {filterCounts.newCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setNewOnly(prev => !prev)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                        newOnly
+                          ? 'bg-[#C41E3A] text-white border-[#C41E3A]'
+                          : 'bg-white text-[#C41E3A] border-[#F0D4D8] hover:border-[#C41E3A]/50'
+                      }`}
+                    >
+                      <Sparkles className={`w-3 h-3 ${newOnly ? 'text-[#FFE59A]' : 'text-[#D4AF37]'}`} />
+                      <span>وصل حديثاً (NEW)</span>
+                    </button>
+                  )}
                   {filterCounts.featuredCount > 0 && (
                     <button
                       type="button"
@@ -727,6 +759,17 @@ export default function ProductGrid({
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer"
               >
                 <span>{availabilityFilter === 'in_stock' ? 'متوفر الآن' : 'غير متوفر'}</span>
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            {newOnly && (
+              <button
+                type="button"
+                onClick={() => setNewOnly(false)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FFF0F3] text-[#C41E3A] border border-[#D4AF37]/60 hover:bg-[#C41E3A] hover:text-white transition-colors cursor-pointer"
+              >
+                <Sparkles className="w-3 h-3" />
+                <span>وصل حديثاً</span>
                 <X className="w-3 h-3" />
               </button>
             )}
@@ -877,6 +920,7 @@ export default function ProductGrid({
                 onQuickView={setQuickView}
                 isFavorite={favoriteSet.has(p.id)}
                 onToggleFavorite={onToggleFavorite}
+                newProductDays={newProductDays}
               />
             ))}
           </div>
