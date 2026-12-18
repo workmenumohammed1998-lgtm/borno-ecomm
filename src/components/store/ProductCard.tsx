@@ -135,32 +135,32 @@ function ProductCard({
           </span>
         )}
 
-        {/* Secondary Badges (Custom Badge, Featured) */}
-        <div className={`absolute ${onSale && discountPercent > 0 ? 'top-8' : 'top-2.5'} right-1.5 flex flex-col items-end gap-1 sm:gap-1.5 z-10`}>
-          {product.badge && (
+        {/* Secondary Right Badges (Custom Badge only) */}
+        {product.badge && (
+          <div className={`absolute ${onSale && discountPercent > 0 ? 'top-8' : 'top-2.5'} right-1.5 flex flex-col items-end gap-1 z-10`}>
             <span className="rounded-full bg-[#FFF8F5]/95 backdrop-blur-xs text-[#2D1215] border border-[#D4AF37]/55 text-[10px] font-black px-2.5 py-0.5 shadow-xs">
               {product.badge}
             </span>
-          )}
-          {product.isFeatured && !product.badge && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF8F5]/95 backdrop-blur-xs text-[#A01729] border border-[#D4AF37]/55 text-[10px] font-extrabold px-2.5 py-0.5 shadow-xs">
-              <Crown className="w-2.5 h-2.5 text-[#C89B22] shrink-0" />
-              <span>منتج مميز</span>
-            </span>
-          )}
-        </div>
+          </div>
+        )}
 
-        {/* Availability Badge (below NEW corner badge when present) */}
-        <div className={`absolute ${isNewProduct ? 'top-8' : 'top-2.5'} left-1.5 z-10`}>
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
-            isCurrentlyInStock
-              ? 'bg-emerald-50/95 text-emerald-700 border-emerald-200'
-              : 'bg-rose-50/95 text-rose-700 border-rose-300 shadow-xs'
-          }`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${isCurrentlyInStock ? 'bg-emerald-500' : 'bg-rose-500'}`} />
-            {isCurrentlyInStock ? 'متوفر' : 'غير متوفر حالياً'}
-          </span>
-        </div>
+        {/* Left Badges (Out-of-stock + Featured, stacked cleanly below NEW corner badge) */}
+        {(!isCurrentlyInStock || (product.isFeatured && !product.badge)) && (
+          <div className={`absolute ${isNewProduct ? 'top-8' : 'top-2.5'} left-1.5 flex flex-col items-start gap-1 z-10`}>
+            {!isCurrentlyInStock && (
+              <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold border bg-rose-50/95 text-rose-700 border-rose-300 shadow-xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                غير متوفر حالياً
+              </span>
+            )}
+            {product.isFeatured && !product.badge && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-[#FEF7E0]/95 to-[#FFF8F5]/95 backdrop-blur-xs text-[#8A6608] border border-[#D4AF37]/65 text-[10px] font-black px-2.5 py-0.5 shadow-xs">
+                <Crown className="w-2.5 h-2.5 text-[#C89B22] shrink-0" />
+                <span>منتج مميز</span>
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Favorite button */}
         {onToggleFavorite && (
