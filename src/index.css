@@ -5,8 +5,8 @@
    Warm Gift Shop design tokens — Crimson / Rose / Gold palette
    ═══════════════════════════════════════════════════════════════════════════ */
 @theme {
-  --font-sans: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-serif: 'Cairo', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Tajawal', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Alexandria', 'Tajawal', system-ui, -apple-system, sans-serif;
   --font-mono: 'Inter', ui-monospace, 'Cascadia Code', monospace;
 
   /* Surfaces — warm light background */
@@ -109,6 +109,10 @@ body::before {
 }
 
 @layer base {
+  h1, h2, h3 {
+    font-family: var(--font-serif);
+  }
+
   a {
     color: inherit;
   }
