@@ -1305,6 +1305,12 @@ function AppContent() {
 
   async function handleDeleteCategory(id: string): Promise<void> {
     const linkedProductsCount = products.filter(product => product.categoryId === id).length
+    const childCategoriesCount = categories.filter(category => category.parentId === id).length
+    if (childCategoriesCount > 0) {
+      const message = `لا يمكن حذف القسم لوجود ${childCategoriesCount} قسم فرعي مرتبط به. انقلي الأقسام الفرعية إلى قسم آخر أو اجعليها أقساماً رئيسية أولاً.`
+      notify(message, 'error')
+      throw new Error(message)
+    }
     if (linkedProductsCount > 0) {
       const message = `لا يمكن حذف القسم لوجود ${linkedProductsCount} منتج مرتبط به. انقلي المنتجات إلى قسم آخر أولاً.`
       notify(message, 'error')

@@ -1156,7 +1156,7 @@ export default function AdminProducts({
                         </label>
                         <SelectMenu
                           value={draft.categoryId}
-                          options={categories.map(category => ({ value: category.id, label: category.name }))}
+                          options={categories.map(category => ({ value: category.id, label: category.parentId ? `↳ ${categories.find(parent => parent.id === category.parentId)?.name ?? ''} / ${category.name}` : category.name }))}
                           onChange={categoryId => setDraft(d => ({ ...d, categoryId }))}
                           placeholder="اختر القسم"
                           variant="admin"

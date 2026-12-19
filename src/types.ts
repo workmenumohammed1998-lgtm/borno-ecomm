@@ -163,6 +163,7 @@ export type Category = {
   id: string
   name: string
   slug: string
+  parentId?: string
   description?: string
   imageUrl?: string
   isVisible: boolean

@@ -5,8 +5,13 @@ export function getPublicCategories(categories: Category[], products: Product[])
     products.filter(product => product.isPublished).map(product => product.categoryId)
   )
 
+  const visibleWithProducts = new Set(categories.filter(category => category.isVisible && categoryIdsWithPublishedProducts.has(category.id)).map(category => category.id))
+  // Keep a visible parent in the public catalog when one of its children has products.
+  categories.forEach(category => {
+    if (category.parentId && visibleWithProducts.has(category.id)) visibleWithProducts.add(category.parentId)
+  })
   return categories
-    .filter(category => category.isVisible && categoryIdsWithPublishedProducts.has(category.id))
+    .filter(category => category.isVisible && visibleWithProducts.has(category.id))
     .sort((a, b) => a.order - b.order)
 }
 

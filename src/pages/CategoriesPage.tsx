@@ -13,7 +13,8 @@ interface Props {
 }
 
 export default function CategoriesPage({ categories, isLoading = false, loadError = false, onRetry, newCategoryDays = 14 }: Props) {
-  const visible = [...categories].filter(c => c.isVisible).sort((a, b) => a.order - b.order)
+  const visible = [...categories].filter(c => c.isVisible && !c.parentId).sort((a, b) => a.order - b.order)
+  const childrenOf = (parentId: string) => categories.filter(c => c.isVisible && c.parentId === parentId).sort((a, b) => a.order - b.order)
 
   return (
     <div className="min-h-screen animate-fade-in">
@@ -87,9 +88,10 @@ export default function CategoriesPage({ categories, isLoading = false, loadErro
                   ? 'grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-6'
                   : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
             }>
-              {visible.map((cat, i) => (
+              {visible.map((cat, i) => {
+                const children = childrenOf(cat.id)
+                return <div key={cat.id} className="flex flex-col items-center">
                 <Link
-                  key={cat.id}
                   to={`/products?category=${cat.id}`}
                   className="group relative bg-white rounded-3xl p-6 border border-[#F0D4D8] hover:border-[#C41E3A]/40 card-hover flex flex-col items-center text-center no-underline shadow-xs hover:shadow-lg transition-all"
                 >
@@ -129,7 +131,11 @@ export default function CategoriesPage({ categories, isLoading = false, loadErro
                     </span>
                   </div>
                 </Link>
-              ))}
+                {children.length > 0 && <div className="flex flex-wrap justify-center gap-2 mt-3 max-w-sm">
+                  {children.map(child => <Link key={child.id} to={`/products?category=${child.id}`} className="rounded-full border border-[#F0D4D8] bg-white px-3 py-1.5 text-[11px] font-bold text-[#7A4A50] hover:border-[#C41E3A] hover:text-[#C41E3A] no-underline transition-colors">{child.name}</Link>)}
+                </div>}
+                </div>
+              })}
             </div>
           )}
         </div>

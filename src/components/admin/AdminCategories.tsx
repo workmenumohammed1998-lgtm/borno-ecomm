@@ -22,6 +22,7 @@ interface Props {
 const EMPTY_CAT: Omit<Category, 'id'> = {
   name: '',
   slug: '',
+  parentId: '',
   description: '',
   imageUrl: '',
   isVisible: true,
@@ -59,6 +60,7 @@ export default function AdminCategories({ categories, loading = false, products,
     setDraft({
       name: c.name,
       slug: c.slug,
+      parentId: c.parentId ?? '',
       description: c.description ?? '',
       imageUrl: c.imageUrl ?? '',
       isVisible: c.isVisible,
@@ -151,6 +153,7 @@ export default function AdminCategories({ categories, loading = false, products,
             ...editing,
             name: draft.name.trim(),
             slug,
+            parentId: draft.parentId || undefined,
             description: draft.description?.trim(),
             imageUrl: finalImageUrl,
             isVisible: draft.isVisible,
@@ -161,6 +164,7 @@ export default function AdminCategories({ categories, loading = false, products,
             id: `cat-${Date.now()}`,
             name: draft.name.trim(),
             slug,
+            parentId: draft.parentId || undefined,
             description: draft.description?.trim(),
             imageUrl: finalImageUrl,
             isVisible: draft.isVisible,
@@ -212,7 +216,9 @@ export default function AdminCategories({ categories, loading = false, products,
 
   const categoryToDelete = categories.find(category => category.id === deleteId)
   const linkedProducts = deleteId ? products.filter(product => product.categoryId === deleteId) : []
+  const linkedSubcategories = deleteId ? categories.filter(category => category.parentId === deleteId) : []
   const targetCategories = deleteId ? categories.filter(category => category.id !== deleteId) : []
+  const parentCategories = categories.filter(category => !category.parentId && category.id !== editing?.id)
 
   if (loading) return <AdminLoadingState label="الأقسام" />
 
@@ -289,6 +295,9 @@ export default function AdminCategories({ categories, loading = false, products,
                 <span className="text-[11px] text-[#C41E3A] font-medium block mb-2" dir="ltr">
                   /{cat.slug}
                 </span>
+                {cat.parentId && <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF0F3] text-[#C41E3A] text-[10px] font-bold px-2 py-1 mb-2">
+                  فرعي من: {categories.find(parent => parent.id === cat.parentId)?.name ?? 'قسم محذوف'}
+                </span>}
                 <p className="text-xs text-[#7A4A50] m-0 line-clamp-2 leading-relaxed">
                   {cat.description || 'لا يوجد وصف مدخل لهذا القسم.'}
                 </p>
@@ -532,6 +541,22 @@ export default function AdminCategories({ categories, loading = false, products,
                 />
               </div>
 
+              <div className="rounded-2xl border border-[#F0D4D8] bg-[#FFF8F5] p-4">
+                <label className="block text-xs font-semibold text-[#2D1215] mb-1.5">
+                  القسم الرئيسي <span className="text-[#B07080] font-normal">(اختياري)</span>
+                </label>
+                <SelectMenu
+                  value={draft.parentId ?? ''}
+                  options={parentCategories.map(category => ({ value: category.id, label: category.name }))}
+                  onChange={parentId => setDraft(d => ({ ...d, parentId }))}
+                  placeholder="قسم رئيسي — يترك فارغاً للقسم الأساسي"
+                  variant="admin"
+                  className="w-full"
+                  ariaLabel="القسم الرئيسي"
+                />
+                <p className="text-[10px] text-[#7A4A50] mt-2 mb-0">اختره فقط إذا كان هذا القسم فرعاً داخل قسم أكبر. يفضل الاكتفاء بمستوى فرعي واحد لسهولة التصفح.</p>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                 <div>
                   <label className="block text-xs font-semibold text-[#2D1215] mb-1.5">
@@ -640,9 +665,18 @@ export default function AdminCategories({ categories, loading = false, products,
               <AlertCircle className="w-6 h-6 stroke-[2]" />
             </div>
             <h3 className="font-serif text-2xl font-bold text-[#2D1215] m-0 mb-2" style={{ fontFamily: 'Cairo, sans-serif' }}>
-              {linkedProducts.length > 0 ? 'القسم يحتوي على منتجات' : 'حذف القسم؟'}
+              {linkedSubcategories.length > 0 ? 'القسم يحتوي على أقسام فرعية' : linkedProducts.length > 0 ? 'القسم يحتوي على منتجات' : 'حذف القسم؟'}
             </h3>
-            {linkedProducts.length > 0 ? (
+            {linkedSubcategories.length > 0 ? (
+              <>
+                <p className="text-xs text-[#7A4A50] mb-4 leading-relaxed">
+                  يحتوي «{categoryToDelete?.name}» على {linkedSubcategories.length} قسم فرعي. انقل هذه الأقسام إلى قسم رئيسي آخر أو عدّلها لتصبح أقساماً أساسية قبل الحذف.
+                </p>
+                <div className="flex flex-wrap justify-center gap-1.5 mb-2">
+                  {linkedSubcategories.map(category => <span key={category.id} className="rounded-full bg-[#FFF0F3] text-[#C41E3A] px-2.5 py-1 text-[10px] font-bold">{category.name}</span>)}
+                </div>
+              </>
+            ) : linkedProducts.length > 0 ? (
               <>
                 <p className="text-xs text-[#7A4A50] mb-4 leading-relaxed">
                   يحتوي «{categoryToDelete?.name}» على {linkedProducts.length} منتج. لا يمكن حذفه قبل نقل المنتجات إلى قسم آخر.
@@ -679,11 +713,13 @@ export default function AdminCategories({ categories, loading = false, products,
               </button>
               <button
                 onClick={confirmDelete}
-                disabled={isDeleting || (linkedProducts.length > 0 && !moveTargetId)}
+                disabled={isDeleting || linkedSubcategories.length > 0 || (linkedProducts.length > 0 && !moveTargetId)}
                 className={`flex-1 py-2.5 rounded-xl text-white text-xs font-bold shadow-xs transition-colors disabled:opacity-60 ${linkedProducts.length > 0 ? 'bg-[#C41E3A] hover:bg-[#A01729]' : 'bg-red-600 hover:bg-red-700'}`}
               >
                 {isDeleting
                   ? 'جارٍ التنفيذ...'
+                  : linkedSubcategories.length > 0
+                    ? 'أعد تنظيم الأقسام أولاً'
                   : linkedProducts.length > 0
                     ? 'نقل المنتجات وحذف القسم'
                     : 'تأكيد الحذف'}

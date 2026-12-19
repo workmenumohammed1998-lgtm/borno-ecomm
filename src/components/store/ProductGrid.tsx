@@ -112,6 +112,21 @@ export default function ProductGrid({
 
   const published = useMemo(() => products.filter(p => p.isPublished), [products])
   const visibleCategories = useMemo(() => categories.filter(c => c.isVisible), [categories])
+  const selectedCategoryIds = useMemo(() => {
+    if (!selectedCat) return null
+    const ids = new Set([selectedCat])
+    let changed = true
+    while (changed) {
+      changed = false
+      categories.forEach(category => {
+        if (category.parentId && ids.has(category.parentId) && !ids.has(category.id)) {
+          ids.add(category.id)
+          changed = true
+        }
+      })
+    }
+    return ids
+  }, [categories, selectedCat])
   const availableBadges = useMemo(() => {
     const badges = new Set<string>()
     for (const p of published) {
@@ -125,13 +140,13 @@ export default function ProductGrid({
     let saleCount = 0
     let featuredCount = 0
     for (const p of published) {
-      if (selectedCat && p.categoryId !== selectedCat) continue
+      if (selectedCategoryIds && !selectedCategoryIds.has(p.categoryId)) continue
       if (isWithinNewDays(p.createdAt, newProductDays)) newCount++
       if (isProductOnSale(p)) saleCount++
       if (p.isFeatured) featuredCount++
     }
     return { newCount, saleCount, featuredCount }
-  }, [published, selectedCat, newProductDays])
+  }, [published, selectedCategoryIds, newProductDays])
 
   const activeAdvancedFilterCount = useMemo(() => {
     let count = 0
@@ -169,7 +184,7 @@ export default function ProductGrid({
 
   const filtered = useMemo(() => {
     let list = published
-    if (selectedCat) list = list.filter(p => p.categoryId === selectedCat)
+    if (selectedCategoryIds) list = list.filter(p => selectedCategoryIds.has(p.categoryId))
     if (availabilityFilter === 'in_stock') list = list.filter(p => isProductInStock(p))
     else if (availabilityFilter === 'out_of_stock') list = list.filter(p => !isProductInStock(p))
     if (newOnly) list = list.filter(p => isWithinNewDays(p.createdAt, newProductDays))
@@ -228,7 +243,7 @@ export default function ProductGrid({
     outOfStock.sort(sortFn)
 
     return [...inStock, ...outOfStock]
-  }, [published, selectedCat, availabilityFilter, newOnly, newProductDays, onSaleOnly, featuredOnly, selectedBadge, minPrice, maxPrice, deferredQuery, sort, featured])
+  }, [published, selectedCategoryIds, availabilityFilter, newOnly, newProductDays, onSaleOnly, featuredOnly, selectedBadge, minPrice, maxPrice, deferredQuery, sort, featured])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const currentPage = Math.min(page, totalPages)

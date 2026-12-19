@@ -43,11 +43,15 @@ create table if not exists public.categories (
   slug text not null unique,
   description text default '',
   image_url text default '',
+  parent_id text references public.categories(id) on delete set null,
   is_visible boolean not null default true,
   "order" integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.categories add column if not exists parent_id text references public.categories(id) on delete set null;
+create index if not exists idx_categories_parent on public.categories(parent_id);
 
 -- 4.2 جدول المنتجات (Products)
 create table if not exists public.products (

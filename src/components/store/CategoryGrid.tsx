@@ -10,7 +10,8 @@ interface Props {
 }
 
 export default function CategoryGrid({ categories, newCategoryDays = 14 }: Props) {
-  const visible = [...categories].filter(c => c.isVisible).sort((a, b) => a.order - b.order)
+  const visible = [...categories].filter(c => c.isVisible && !c.parentId).sort((a, b) => a.order - b.order)
+  const childrenOf = (parentId: string) => categories.filter(c => c.isVisible && c.parentId === parentId).sort((a, b) => a.order - b.order)
 
   return (
     <section className="relative py-12 lg:py-18 overflow-hidden" id="categories">
@@ -49,13 +50,14 @@ export default function CategoryGrid({ categories, newCategoryDays = 14 }: Props
           </div>
         ) : (
           <div className="flex flex-wrap items-start justify-center gap-5 sm:gap-7 lg:gap-9">
-            {visible.map((cat, i) => (
+            {visible.map((cat, i) => {
+              const children = childrenOf(cat.id)
+              return <div key={cat.id} className="flex flex-col items-center w-28 sm:w-32 lg:w-36">
               <Link
-                key={cat.id}
                 to={`/products?category=${cat.id}`}
                 data-reveal
                 data-delay={String((i % 4) + 1)}
-                className="group flex flex-col items-center text-center w-28 sm:w-32 lg:w-36 no-underline"
+                className="group flex flex-col items-center text-center w-full no-underline"
               >
                 <div className="relative w-28 h-28 sm:w-32 sm:h-32 lg:w-36 lg:h-36 rounded-full p-1 bg-gradient-to-tr from-[#F0D4D8] via-[#D4AF37]/40 to-[#C41E3A]/30 group-hover:from-[#C41E3A] group-hover:via-[#E8405A] group-hover:to-[#D4AF37] transition-all duration-300 shadow-sm group-hover:shadow-[0_10px_25px_-8px_rgba(196,30,58,0.35)] group-hover:-translate-y-1">
                   <div className="w-full h-full rounded-full bg-white overflow-hidden border-2 border-white flex items-center justify-center">
@@ -84,7 +86,11 @@ export default function CategoryGrid({ categories, newCategoryDays = 14 }: Props
                   </p>
                 )}
               </Link>
-            ))}
+              {children.length > 0 && <div className="flex flex-wrap justify-center gap-1.5 mt-2 w-[180%]">
+                {children.map(child => <Link key={child.id} to={`/products?category=${child.id}`} className="rounded-full border border-[#F0D4D8] bg-white px-2 py-1 text-[10px] font-bold text-[#7A4A50] hover:border-[#C41E3A] hover:text-[#C41E3A] no-underline transition-colors">{child.name}</Link>)}
+              </div>}
+            </div>
+            })}
           </div>
         )}
       </div>

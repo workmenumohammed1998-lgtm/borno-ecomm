@@ -58,7 +58,7 @@ const normalizeProduct = (row: any) => ({
   createdAt: row?.createdAt ?? row?.created_at ?? undefined,
   updatedAt: row?.updatedAt ?? row?.updated_at ?? undefined,
 })
-const normalizeCategory = (row: any) => ({ ...row, id: String(row?.id ?? id()), name: String(row?.name ?? row?.name_ar ?? ''), slug: String(row?.slug ?? ''), description: row?.description ?? '', imageUrl: row?.imageUrl ?? row?.image_url ?? '', isVisible: row?.isVisible ?? row?.is_visible ?? true, order: Number(row?.order ?? row?.sort_order ?? 0), createdAt: row?.createdAt ?? row?.created_at ?? undefined })
+const normalizeCategory = (row: any) => ({ ...row, id: String(row?.id ?? id()), name: String(row?.name ?? row?.name_ar ?? ''), slug: String(row?.slug ?? ''), parentId: row?.parentId ?? row?.parent_id ?? undefined, description: row?.description ?? '', imageUrl: row?.imageUrl ?? row?.image_url ?? '', isVisible: row?.isVisible ?? row?.is_visible ?? true, order: Number(row?.order ?? row?.sort_order ?? 0), createdAt: row?.createdAt ?? row?.created_at ?? undefined })
 const empty = (value: any[] = []) => (onSuccess: (items: any[]) => void) => { onSuccess([...value]); return () => {} }
 const id = () => `mock-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 const unsupported = async () => { throw new Error('وضع البيانات المؤقت مفعل. لم يتم تنفيذ أي اتصال خارجي.') }
@@ -284,7 +284,7 @@ export async function refreshProducts() {
   const data = await supabaseFetchCached<any>('products', PRODUCTS_QUERY, 15_000)
   return data.map(normalizeProduct)
 }
-export const subscribeToCategories = (onSuccess: (x: any[]) => void) => { void supabaseFetchCached<any>('categories', '?select=id,name,slug,description,image_url,is_visible,sort_order,created_at', 300_000).then(data => onSuccess(data.map(normalizeCategory))).catch(() => onSuccess([])); return () => {} }
+export const subscribeToCategories = (onSuccess: (x: any[]) => void) => { void supabaseFetchCached<any>('categories', '?select=id,name,slug,parent_id,description,image_url,is_visible,sort_order,created_at', 300_000).then(data => onSuccess(data.map(normalizeCategory))).catch(() => onSuccess([])); return () => {} }
 const toCamelKey = (key: string) => key.replace(/_([a-z0-9])/g, (_match, char: string) => char.toUpperCase())
 /** Map snake_case columns to the camelCase names the UI types expect. */
 const camelize = (value: any): any => {
@@ -592,6 +592,7 @@ const categoryPayload = (c: any) => ({
   name: c.name ?? '',
   name_ar: c.name ?? c.name_ar ?? '',
   slug: c.slug ?? '',
+  parent_id: c.parentId ?? c.parent_id ?? null,
   description: c.description ?? null,
   image_url: c.imageUrl ?? c.image_url ?? null,
   is_visible: c.isVisible ?? c.is_visible ?? true,
