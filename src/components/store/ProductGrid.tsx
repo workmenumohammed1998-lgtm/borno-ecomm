@@ -101,9 +101,13 @@ export default function ProductGrid({
   const sectionRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
-    setSelectedCat(initialCategory)
+    const initial = categories.find(category => category.id === initialCategory)
+    const firstChild = initial && !initial.parentId
+      ? categories.filter(category => category.isVisible && category.parentId === initial.id).sort((a, b) => a.order - b.order)[0]
+      : undefined
+    setSelectedCat(firstChild?.id ?? initialCategory)
     setPage(1)
-  }, [initialCategory])
+  }, [initialCategory, categories])
 
   useEffect(() => {
     setQuery(initialQuery)
@@ -361,7 +365,11 @@ export default function ProductGrid({
                     type="button"
                     role="tab"
                     aria-selected={isSelected}
-                    onClick={() => { setSelectedCat(cat.id); setPage(1) }}
+                    onClick={() => {
+                      const firstChild = visibleCategories.filter(category => category.parentId === cat.id).sort((a, b) => a.order - b.order)[0]
+                      setSelectedCat(firstChild?.id ?? cat.id)
+                      setPage(1)
+                    }}
                     className="flex min-w-0 flex-col items-center gap-1.5 cursor-pointer group active:scale-95 transition-transform"
                   >
                     <div className="relative">
@@ -405,33 +413,6 @@ export default function ProductGrid({
               })
             )}
           </div>
-          {selectedSubcategories.length > 0 && (
-            <div className="mt-3 rounded-2xl border border-[#F0D4D8] bg-white/80 px-3 py-3 shadow-xs" aria-label={`الأقسام الفرعية داخل ${selectedRootCategory?.name ?? 'القسم'}`}>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#C41E3A] shrink-0" />
-                <span className="text-[11px] font-black text-[#7A4A50]">تصفح داخل {selectedRootCategory?.name}</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => { setSelectedCat(selectedRootId); setPage(1) }}
-                  className={`rounded-full px-3.5 py-2 text-[11px] font-bold border transition-colors cursor-pointer ${selectedCat === selectedRootId ? 'bg-[#C41E3A] border-[#C41E3A] text-white' : 'bg-[#FFF8F5] border-[#F0D4D8] text-[#7A4A50] hover:border-[#C41E3A] hover:text-[#C41E3A]'}`}
-                >
-                  كل {selectedRootCategory?.name}
-                </button>
-                {selectedSubcategories.map(child => (
-                  <button
-                    key={child.id}
-                    type="button"
-                    onClick={() => { setSelectedCat(child.id); setPage(1) }}
-                    className={`rounded-full px-3.5 py-2 text-[11px] font-bold border transition-colors cursor-pointer ${selectedCat === child.id ? 'bg-[#C41E3A] border-[#C41E3A] text-white shadow-sm' : 'bg-white border-[#F0D4D8] text-[#7A4A50] hover:border-[#C41E3A] hover:text-[#C41E3A]'}`}
-                  >
-                    {child.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Standalone Search & Sort Bar */}
@@ -782,6 +763,46 @@ export default function ProductGrid({
             </div>
           )}
         </div>
+
+        {/* Subcategory navigation — separate from product filters */}
+        {selectedSubcategories.length > 0 && (
+          <div className="mb-5 rounded-3xl border border-[#F0D4D8] bg-white px-4 py-4 sm:px-6 shadow-xs" aria-label={`الأقسام الفرعية داخل ${selectedRootCategory?.name ?? 'القسم'}`}>
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <div>
+                <p className="text-[10px] font-black tracking-wide text-[#C41E3A] m-0">تصفح حسب</p>
+                <h3 className="text-sm sm:text-base font-black text-[#2D1215] m-0 mt-0.5">{selectedRootCategory?.name}</h3>
+              </div>
+              <span className="text-[10px] text-[#B07080] font-semibold">اختر القسم المناسب</span>
+            </div>
+            <div className="flex flex-wrap justify-center sm:justify-start gap-4 sm:gap-6">
+              {selectedSubcategories.map(child => {
+                const isSelected = selectedCat === child.id
+                return (
+                  <button
+                    key={child.id}
+                    type="button"
+                    onClick={() => { setSelectedCat(child.id); setPage(1) }}
+                    aria-pressed={isSelected}
+                    className="group flex flex-col items-center text-center w-20 sm:w-24 cursor-pointer"
+                  >
+                    <div className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-full p-1 transition-all duration-300 ${isSelected ? 'bg-gradient-to-tr from-[#C41E3A] via-[#E8405A] to-[#D4AF37] shadow-md ring-2 ring-[#C41E3A]/20 ring-offset-2' : 'bg-gradient-to-tr from-[#F0D4D8] via-[#D4AF37]/40 to-[#C41E3A]/30 group-hover:from-[#C41E3A] group-hover:via-[#E8405A] group-hover:to-[#D4AF37] shadow-xs group-hover:-translate-y-0.5'}`}>
+                      <div className="w-full h-full rounded-full overflow-hidden border-2 border-white bg-[#FFF8F5]">
+                        {child.imageUrl ? (
+                          <img src={child.imageUrl} alt={child.name} loading="lazy" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-[#C41E3A] font-black text-lg bg-gradient-to-br from-[#FFF0F3] to-[#F0D4D8]">{child.name.charAt(0)}</div>
+                        )}
+                      </div>
+                    </div>
+                    <span className={`mt-2 text-[10px] sm:text-[11px] font-black leading-snug break-words ${isSelected ? 'text-[#C41E3A]' : 'text-[#7A4A50] group-hover:text-[#C41E3A]'}`}>
+                      {child.name}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Active Filter Chips Summary */}
         {hasAnyActiveFilter && (
