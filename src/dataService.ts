@@ -388,6 +388,7 @@ export const subscribeToInvoices = (onSuccess: (x: any[]) => void, onError?: (e:
 export const subscribeToSubscribers = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { if (typeof navigator !== 'undefined' && navigator.onLine === false) return () => {}; void supabaseFetch<any>('subscribers', '?order=created_at.desc').then(data => onSuccess(data.map(fromRow))).catch(e => { onError?.(e) }); return () => {} }
 export const subscribeToCoupons = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { void supabaseFetchCached<any>('coupons', '', 300_000).then(data => onSuccess(data.map(fromRow))).catch(e => { onError?.(e); onSuccess([]) }); return () => {} }
 export const subscribeToPromotions = (onSuccess: (x: any[]) => void, onError?: (e: Error) => void) => { void supabaseFetchCached<any>('promotions', '', 300_000).then(data => onSuccess(data.map(fromRow))).catch(e => { onError?.(e); onSuccess([]) }); return () => {} }
+const hasOwn = (value: any, key: string) => Object.prototype.hasOwnProperty.call(value, key)
 const productPayload = (p: any) => ({
   name: p.name ?? '',
   slug: p.slug ?? '',
@@ -400,9 +401,12 @@ const productPayload = (p: any) => ({
   is_featured: p.isFeatured ?? p.is_featured ?? false,
   images: p.images ?? [],
   badge: p.badge ?? null,
-  discount_price: p.salePrice ?? p.sale_price ?? p.discountPrice ?? p.discount_price ?? null,
-  discount_start_date: p.saleStartDate ?? p.sale_start_date ?? p.discountStartDate ?? p.discount_start_date ?? null,
-  discount_end_date: p.saleEndDate ?? p.sale_end_date ?? p.discountEndDate ?? p.discount_end_date ?? null,
+  // The normalized product keeps the original snake_case row as well. If the
+  // UI explicitly owns the camelCase field (including undefined after the
+  // user clears it), it must win instead of falling back to the stale raw row.
+  discount_price: hasOwn(p, 'salePrice') ? (p.salePrice ?? null) : (p.sale_price ?? p.discountPrice ?? p.discount_price ?? null),
+  discount_start_date: hasOwn(p, 'saleStartDate') ? (p.saleStartDate ?? null) : (p.sale_start_date ?? p.discountStartDate ?? p.discount_start_date ?? null),
+  discount_end_date: hasOwn(p, 'saleEndDate') ? (p.saleEndDate ?? null) : (p.sale_end_date ?? p.discountEndDate ?? p.discount_end_date ?? null),
   sort_order: p.order ?? p.sort_order ?? 0,
   has_variants: p.hasVariants ?? p.has_variants ?? false,
   options: p.options ?? [],
