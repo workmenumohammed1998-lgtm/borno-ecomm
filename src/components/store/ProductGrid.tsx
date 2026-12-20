@@ -112,6 +112,19 @@ export default function ProductGrid({
 
   const published = useMemo(() => products.filter(p => p.isPublished), [products])
   const visibleCategories = useMemo(() => categories.filter(c => c.isVisible), [categories])
+  const topLevelCategories = useMemo(() => visibleCategories.filter(c => !c.parentId), [visibleCategories])
+  const selectedRootCategory = useMemo(() => {
+    const selected = categories.find(category => category.id === selectedCat)
+    if (!selected) return undefined
+    return selected.parentId
+      ? categories.find(category => category.id === selected.parentId)
+      : selected
+  }, [categories, selectedCat])
+  const selectedRootId = selectedRootCategory?.id ?? ''
+  const selectedSubcategories = useMemo(
+    () => visibleCategories.filter(category => category.parentId === selectedRootId).sort((a, b) => a.order - b.order),
+    [selectedRootId, visibleCategories]
+  )
   const selectedCategoryIds = useMemo(() => {
     if (!selectedCat) return null
     const ids = new Set([selectedCat])
@@ -332,7 +345,7 @@ export default function ProductGrid({
             </button>
 
             {/* Category tabs */}
-            {showLoadingSkeleton && visibleCategories.length === 0 ? (
+            {showLoadingSkeleton && topLevelCategories.length === 0 ? (
               Array.from({ length: 5 }).map((_, idx) => (
                 <div key={`cat-skel-${idx}`} className="flex flex-col items-center gap-1.5 min-w-0">
                   <div className="w-[4.5rem] h-[4.5rem] sm:w-22 sm:h-22 md:w-24 md:h-24 rounded-full skeleton border border-[#F0D4D8]" />
@@ -340,8 +353,8 @@ export default function ProductGrid({
                 </div>
               ))
             ) : (
-              visibleCategories.map(cat => {
-                const isSelected = selectedCat === cat.id
+              topLevelCategories.map(cat => {
+                const isSelected = selectedRootId === cat.id
                 return (
                   <button
                     key={cat.id}
@@ -392,6 +405,33 @@ export default function ProductGrid({
               })
             )}
           </div>
+          {selectedSubcategories.length > 0 && (
+            <div className="mt-3 rounded-2xl border border-[#F0D4D8] bg-white/80 px-3 py-3 shadow-xs" aria-label={`الأقسام الفرعية داخل ${selectedRootCategory?.name ?? 'القسم'}`}>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C41E3A] shrink-0" />
+                <span className="text-[11px] font-black text-[#7A4A50]">تصفح داخل {selectedRootCategory?.name}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setSelectedCat(selectedRootId); setPage(1) }}
+                  className={`rounded-full px-3.5 py-2 text-[11px] font-bold border transition-colors cursor-pointer ${selectedCat === selectedRootId ? 'bg-[#C41E3A] border-[#C41E3A] text-white' : 'bg-[#FFF8F5] border-[#F0D4D8] text-[#7A4A50] hover:border-[#C41E3A] hover:text-[#C41E3A]'}`}
+                >
+                  كل {selectedRootCategory?.name}
+                </button>
+                {selectedSubcategories.map(child => (
+                  <button
+                    key={child.id}
+                    type="button"
+                    onClick={() => { setSelectedCat(child.id); setPage(1) }}
+                    className={`rounded-full px-3.5 py-2 text-[11px] font-bold border transition-colors cursor-pointer ${selectedCat === child.id ? 'bg-[#C41E3A] border-[#C41E3A] text-white shadow-sm' : 'bg-white border-[#F0D4D8] text-[#7A4A50] hover:border-[#C41E3A] hover:text-[#C41E3A]'}`}
+                  >
+                    {child.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Standalone Search & Sort Bar */}

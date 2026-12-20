@@ -69,7 +69,7 @@ export default function StorePage({
         isLoading={isLoading}
         loadError={loadError}
         onRetry={onRetry}
-        heading="اختيارات البورنو وهدايا مختارة"
+        heading="اختيارات وهدايا البورنو"
         subheading=""
         featured={true}
         newCategoryDays={settings.newCategoryDays ?? 14}

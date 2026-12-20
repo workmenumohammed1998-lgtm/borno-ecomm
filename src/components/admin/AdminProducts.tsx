@@ -53,6 +53,7 @@ const EMPTY_FORM = {
   salePrice: '',
   saleStartDate: '',
   saleEndDate: '',
+  parentCategoryId: '',
   categoryId: '',
   isAvailable: true,
   isPublished: true,
@@ -98,7 +99,13 @@ export default function AdminProducts({
 
   function openNewForm(defaultCategoryId?: string) {
     setEditing(null)
-    setDraft({ ...EMPTY_FORM, categoryId: defaultCategoryId || categories[0]?.id || '' })
+    const defaultCategory = categories.find(category => category.id === defaultCategoryId)
+    const fallbackCategory = categories.find(category => !category.parentId) ?? categories[0]
+    setDraft({
+      ...EMPTY_FORM,
+      parentCategoryId: defaultCategory?.parentId ?? defaultCategory?.id ?? fallbackCategory?.id ?? '',
+      categoryId: defaultCategory?.id ?? fallbackCategory?.id ?? '',
+    })
     setSavedImageUrls([])
     setPendingImages([])
     setImageUrlInput('')
@@ -117,6 +124,7 @@ export default function AdminProducts({
 
   function openEditForm(p: Product) {
     setEditing(p)
+    const productCategory = categories.find(category => category.id === p.categoryId)
     setDraft({
       name: p.name,
       description: p.description,
@@ -124,6 +132,7 @@ export default function AdminProducts({
       salePrice: p.salePrice ? String(p.salePrice) : '',
       saleStartDate: p.saleStartDate ?? '',
       saleEndDate: p.saleEndDate ?? '',
+      parentCategoryId: productCategory?.parentId ?? productCategory?.id ?? '',
       categoryId: p.categoryId,
       isAvailable: p.isAvailable,
       isPublished: p.isPublished,
@@ -510,7 +519,7 @@ export default function AdminProducts({
 
   const groups = useMemo(() => {
     const list: {
-      category: { id: string; name: string; imageUrl?: string; isVisible?: boolean; order?: number }
+      category: { id: string; name: string; imageUrl?: string; isVisible?: boolean; order?: number; parentId?: string }
       isUncategorized?: boolean
       products: Product[]
       totalCount: number
@@ -731,6 +740,11 @@ export default function AdminProducts({
                         <h2 className="font-bold text-sm sm:text-base text-[#2D1215] m-0 leading-snug break-words">
                           {group.category.name}
                         </h2>
+                        {group.category.parentId && (
+                          <span className="rounded-full bg-[#FFF0F3] text-[#C41E3A] border border-[#F0D4D8] px-2 py-0.5 text-[10px] font-bold shrink-0">
+                            فرعي من: {categories.find(category => category.id === group.category.parentId)?.name ?? 'قسم رئيسي'}
+                          </span>
+                        )}
                         <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#06B6D4]/15 text-[#C41E3A] border border-[#06B6D4]/30 shrink-0">
                           {group.products.length} {group.products.length === 1 ? 'صنف' : group.products.length === 2 ? 'صنفان' : 'أصناف'}
                         </span>
@@ -1150,19 +1164,43 @@ export default function AdminProducts({
                         />
                       </div>
 
-                      <div>
+                      <div className="space-y-2">
                         <label className="block text-xs font-semibold text-[#2D1215] mb-1.5">
-                          القسم <span className="text-red-500">*</span>
+                          القسم الرئيسي <span className="text-red-500">*</span>
                         </label>
                         <SelectMenu
-                          value={draft.categoryId}
-                          options={categories.map(category => ({ value: category.id, label: category.parentId ? `↳ ${categories.find(parent => parent.id === category.parentId)?.name ?? ''} / ${category.name}` : category.name }))}
-                          onChange={categoryId => setDraft(d => ({ ...d, categoryId }))}
-                          placeholder="اختر القسم"
+                          value={draft.parentCategoryId}
+                          options={categories.filter(category => !category.parentId).map(category => ({ value: category.id, label: category.name }))}
+                          onChange={parentCategoryId => setDraft(d => ({
+                            ...d,
+                            parentCategoryId,
+                            categoryId: parentCategoryId,
+                          }))}
+                          placeholder="اختر القسم الرئيسي"
                           variant="admin"
                           className="w-full"
-                          ariaLabel="القسم"
+                          ariaLabel="القسم الرئيسي"
                         />
+                        {categories.some(category => category.parentId === draft.parentCategoryId) && (
+                          <div>
+                            <label className="block text-[11px] font-semibold text-[#7A4A50] mb-1">
+                              القسم الفرعي <span className="text-[#B07080] font-normal">(اختياري للمنتجات المباشرة)</span>
+                            </label>
+                            <SelectMenu
+                              value={draft.categoryId === draft.parentCategoryId ? '' : draft.categoryId}
+                              options={[
+                                { value: '', label: `منتجات مباشرة داخل ${categories.find(category => category.id === draft.parentCategoryId)?.name ?? 'القسم الرئيسي'}` },
+                                ...categories.filter(category => category.parentId === draft.parentCategoryId).map(category => ({ value: category.id, label: category.name })),
+                              ]}
+                              onChange={categoryId => setDraft(d => ({ ...d, categoryId: categoryId || d.parentCategoryId }))}
+                              placeholder="اختر القسم الفرعي"
+                              variant="admin"
+                              className="w-full"
+                              ariaLabel="القسم الفرعي"
+                            />
+                          </div>
+                        )}
+                        <p className="text-[10px] text-[#B07080] m-0">{draft.categoryId && draft.categoryId !== draft.parentCategoryId ? `سيُحفظ الصنف داخل: ${categories.find(category => category.id === draft.categoryId)?.name ?? ''}` : 'إذا لم توجد أقسام فرعية يظهر اختيار القسم الرئيسي فقط.'}</p>
                       </div>
                     </div>
 

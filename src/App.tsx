@@ -437,7 +437,12 @@ function AppContent() {
             await addProduct(item.payload)
             break
           case 'product_update':
-            await updateProduct(item.payload.id, item.payload)
+            // Product updates are queued as { id, product } so the UI can keep
+            // the entity id separate from the full edited record. Replaying
+            // the wrapper itself would send empty/default catalog fields and
+            // lose sale price/date changes. Keep the fallback for older queue
+            // entries created before the nested payload format.
+            await updateProduct(item.payload.id, item.payload.product ?? item.payload)
             break
           case 'product_delete':
             await deleteProduct(item.payload.id)
