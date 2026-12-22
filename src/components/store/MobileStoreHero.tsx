@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Sparkles, Tag, ArrowLeft, Clock, ChevronLeft, Snowflake } from 'lucide-react'
+import { Sparkles, Tag, ArrowLeft, Clock, ChevronLeft, Snowflake, Volume2, VolumeX } from 'lucide-react'
 import type { Promotion } from '../../types'
 import { getOfferRemainingLabel, isPromotionActive, formatShortDate } from '../../utils/commerce'
 
@@ -17,6 +17,7 @@ export default function MobileStoreHero({ promotions = [], newYearThemeEnabled =
   // Slide 0 is always the store identity card; active promotions follow as slides 1..N
   const totalSlides = 1 + activePromotions.length
   const [activeIndex, setActiveIndex] = useState(0)
+  const [videoMuted, setVideoMuted] = useState(true)
   const touchStartX = useRef<number | null>(null)
 
   useEffect(() => {
@@ -26,12 +27,16 @@ export default function MobileStoreHero({ promotions = [], newYearThemeEnabled =
   }, [activeIndex, totalSlides])
 
   useEffect(() => {
-    if (totalSlides <= 1) return
+    if (totalSlides <= 1 || (activeIndex > 0 && activePromotions[activeIndex - 1]?.mediaType === 'video')) return
     const timer = window.setInterval(() => {
       setActiveIndex(prev => (prev + 1) % totalSlides)
     }, AUTO_SLIDE_INTERVAL_MS)
     return () => window.clearInterval(timer)
-  }, [totalSlides])
+  }, [totalSlides, activeIndex])
+
+  function handleVideoEnded() {
+    if (totalSlides > 1) setActiveIndex(prev => (prev + 1) % totalSlides)
+  }
 
   function handleTouchStart(e: React.TouchEvent) {
     touchStartX.current = e.touches[0]?.clientX ?? null
@@ -134,15 +139,27 @@ export default function MobileStoreHero({ promotions = [], newYearThemeEnabled =
             const remainingLabel = getOfferRemainingLabel(promo.endDate)
             const inner = (
               <div className="relative w-full h-full">
-                {isActive && (
-                  <img
+                {isActive && (promo.mediaType === 'video' ? (
+                  <video
                     src={promo.imageUrl}
-                    alt={promo.title}
-                    loading="eager"
-                    decoding="async"
-                    fetchPriority="high"
+                    autoPlay
+                    muted={videoMuted}
+                    playsInline
+                    onEnded={handleVideoEnded}
                     className="w-full h-full object-cover"
                   />
+                ) : (
+                  <img src={promo.imageUrl} alt={promo.title} loading="eager" decoding="async" fetchPriority="high" className="w-full h-full object-cover" />
+                ))}
+                {isActive && promo.mediaType === 'video' && (
+                  <button
+                    type="button"
+                    aria-label={videoMuted ? 'تشغيل صوت الفيديو' : 'كتم صوت الفيديو'}
+                    onClick={event => { event.preventDefault(); event.stopPropagation(); setVideoMuted(value => !value) }}
+                    className="absolute top-3 left-3 z-20 w-9 h-9 rounded-full bg-black/55 text-white backdrop-blur-sm inline-flex items-center justify-center"
+                  >
+                    {videoMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                  </button>
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#2D1215]/90 via-[#2D1215]/30 to-transparent" />
                 <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-2">

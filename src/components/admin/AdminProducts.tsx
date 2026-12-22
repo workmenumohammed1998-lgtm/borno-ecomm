@@ -1269,39 +1269,7 @@ export default function AdminProducts({
                       </div>
                     </div>
 
-                    {/* Sale Price & Dates Section */}
-                    {!hasVariants && <div className="bg-[#FFF8F5] rounded-2xl p-4 border border-[#F0D4D8] space-y-3">
-                      <p className="text-xs font-bold text-[#2D1215] m-0">عرض تخفيض لفترة محدودة (اختياري)</p>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div>
-                          <label className="block text-[11px] font-semibold text-[#7A4A50] mb-1">سعر التخفيض (شيكل)</label>
-                          <input
-                            type="number"
-                            min="1"
-                            value={draft.salePrice}
-                            onChange={e => setDraft(d => ({ ...d, salePrice: e.target.value }))}
-                            placeholder="مثال: 220"
-                            className="w-full bg-white border border-[#F0D4D8] rounded-xl px-3 py-2 text-xs text-[#2D1215] outline-none focus:border-[#C41E3A] transition-all"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-semibold text-[#7A4A50] mb-1">يبدأ من تاريخ</label>
-                          <CustomDatePicker
-                            value={draft.saleStartDate}
-                            onChange={v => setDraft(d => ({ ...d, saleStartDate: v ?? '' }))}
-                            placeholder="تاريخ البداية"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-semibold text-[#7A4A50] mb-1">ينتهي في تاريخ</label>
-                          <CustomDatePicker
-                            value={draft.saleEndDate}
-                            onChange={v => setDraft(d => ({ ...d, saleEndDate: v ?? '' }))}
-                            placeholder="تاريخ الانتهاء"
-                          />
-                        </div>
-                      </div>
-                    </div>}
+                    {/* Discounts are managed centrally from the Discounts screen. Existing values remain preserved on edit. */}
 
                     {/* Description */}
                     <div>
@@ -1776,7 +1744,6 @@ export default function AdminProducts({
                                   <th className="py-3 px-3.5 font-bold">المتغير / التركيبة</th>
                                   <th className="py-3 px-2 font-bold w-16 text-center">الصورة</th>
                                   <th className="py-3 px-3 font-bold w-24">السعر (₪)</th>
-                                  <th className="py-3 px-3 font-bold w-24">تخفيض (₪)</th>
                                   <th className="py-3 px-3 font-bold w-24">اللون / كود</th>
                                   <th className="py-3 px-3 font-bold text-center w-12">حذف</th>
                                 </tr>
@@ -1819,16 +1786,6 @@ export default function AdminProducts({
                                           value={v.price}
                                           onChange={e => updateVariantField(v.id, 'price', Number(e.target.value))}
                                           className="w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-lg px-2 py-1.5 text-xs text-[#2D1215] outline-none focus:border-[#C41E3A] font-mono text-center"
-                                        />
-                                      </td>
-                                      <td className="py-2 px-2">
-                                        <input
-                                          type="number"
-                                          min="0"
-                                          value={v.salePrice ?? ''}
-                                          onChange={e => updateVariantField(v.id, 'salePrice', e.target.value ? Number(e.target.value) : undefined)}
-                                          placeholder="—"
-                                          className="w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-lg px-2 py-1.5 text-xs text-red-600 outline-none focus:border-[#C41E3A] font-mono text-center placeholder:text-gray-300"
                                         />
                                       </td>
                                       <td className="py-2 px-2">

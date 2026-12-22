@@ -111,6 +111,7 @@ const AdminLogs = lazy(() => import('./components/admin/AdminLogs'))
 const AdminLogin = lazy(() => import('./components/admin/AdminLogin'))
 const AdminSettings = lazy(() => import('./components/admin/AdminSettings'))
 const AdminCoupons = lazy(() => import('./components/admin/AdminCoupons'))
+const AdminDiscounts = lazy(() => import('./components/admin/AdminDiscounts'))
 const AdminPromotions = lazy(() => import('./components/admin/AdminPromotions'))
 import CheckoutModal from './components/store/CheckoutModal'
 import OrderConfirmationModal from './components/store/OrderConfirmationModal'
@@ -1904,6 +1905,23 @@ function AppContent() {
                         onAdd={handleAddCoupon}
                         onUpdate={handleUpdateCoupon}
                         onDelete={handleDeleteCoupon}
+                        notify={(msg, type) => notify(msg, type ?? 'success')}
+                      />
+                    </div>
+                  </AdminLayout>
+                </AdminGuard>
+              }
+            />
+            <Route
+              path="/admin/discounts"
+              element={
+                <AdminGuard user={adminUser} ready={authReady} permission="manage_discounts">
+                  <AdminLayout user={adminUser!} onLogout={handleAdminLogout} unseenOrdersCount={unseenOrdersCount}>
+                    <div className="bg-white rounded-3xl border border-[#F0D4D8] p-6 sm:p-8 shadow-xs space-y-6 animate-fade-in">
+                      <AdminDiscounts
+                        products={products}
+                        categories={categories}
+                        onUpdateProduct={handleUpdateProduct}
                         notify={(msg, type) => notify(msg, type ?? 'success')}
                       />
                     </div>

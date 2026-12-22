@@ -215,6 +215,12 @@ create table if not exists public.promotions (
   updated_at timestamptz not null default now()
 );
 
+-- Media metadata for promotion banners (backwards-compatible with image_url).
+alter table public.promotions add column if not exists media_type text not null default 'image';
+alter table public.promotions add column if not exists media_duration numeric;
+alter table public.promotions add column if not exists media_width integer;
+alter table public.promotions add column if not exists media_height integer;
+
 -- 4.8 جدول إعدادات المتجر (Site Settings)
 create table if not exists public.site_settings (
   id text primary key default 'current',

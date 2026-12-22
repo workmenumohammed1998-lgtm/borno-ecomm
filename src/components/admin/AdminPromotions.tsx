@@ -16,6 +16,7 @@ import {
   Search,
   Eye,
   Power,
+  Video,
 } from 'lucide-react'
 import type { Promotion, Product, AdminUser } from '../../types'
 import { uploadPromotionImage } from '../../dataService'
@@ -36,10 +37,17 @@ interface Props {
 
 type PromoMode = 'existing_product' | 'custom'
 
+const MAX_PROMOTION_VIDEO_BYTES = 30 * 1024 * 1024
+const MAX_PROMOTION_VIDEO_SECONDS = 20
+
 const EMPTY_FORM = {
   title: '',
   description: '',
   imageUrl: '',
+  mediaType: 'image' as 'image' | 'video',
+  mediaDuration: undefined as number | undefined,
+  mediaWidth: undefined as number | undefined,
+  mediaHeight: undefined as number | undefined,
   targetLink: '',
   startDate: new Date().toISOString().slice(0, 10),
   endDate: '',
@@ -102,6 +110,10 @@ export default function AdminPromotions({
       title: p.title,
       description: p.description || '',
       imageUrl: p.imageUrl,
+      mediaType: p.mediaType ?? 'image',
+      mediaDuration: p.mediaDuration,
+      mediaWidth: p.mediaWidth,
+      mediaHeight: p.mediaHeight,
       targetLink: p.targetLink || '',
       startDate: p.startDate,
       endDate: p.endDate,
@@ -126,22 +138,46 @@ export default function AdminPromotions({
     }))
     setImagePreview(primaryImg)
     setPendingFile(null)
+    setDraft(prev => ({ ...prev, mediaType: 'image', mediaDuration: undefined, mediaWidth: undefined, mediaHeight: undefined }))
   }
 
-  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+  async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    if (!file.type.startsWith('image/')) {
-      notify('يرجى اختيار ملف صورة صالح (JPEG, PNG, WebP).', 'error')
+    const isVideo = file.type.startsWith('video/')
+    if (!file.type.startsWith('image/') && !isVideo) {
+      notify('يرجى اختيار صورة أو فيديو صالح.', 'error')
       return
     }
-    if (file.size > 8 * 1024 * 1024) {
+    if (isVideo && file.size > MAX_PROMOTION_VIDEO_BYTES) {
+      notify('حجم الفيديو كبير جداً. الحد الأقصى هو 30 ميغابايت.', 'error')
+      return
+    }
+    if (!isVideo && file.size > 8 * 1024 * 1024) {
       notify('حجم الصورة كبير جداً. الحد الأقصى هو 8 ميغابايت.', 'error')
       return
     }
-    setPendingFile(file)
     const preview = URL.createObjectURL(file)
-    setImagePreview(preview)
+    if (isVideo) {
+      const probe = document.createElement('video')
+      probe.preload = 'metadata'
+      probe.onloadedmetadata = () => {
+        if (probe.duration > MAX_PROMOTION_VIDEO_SECONDS) {
+          URL.revokeObjectURL(preview)
+          notify('مدة الفيديو طويلة جداً. الحد الأقصى هو 20 ثانية.', 'error')
+          return
+        }
+        setPendingFile(file)
+        setImagePreview(preview)
+        setDraft(prev => ({ ...prev, imageUrl: '', mediaType: 'video', mediaDuration: probe.duration, mediaWidth: probe.videoWidth, mediaHeight: probe.videoHeight }))
+      }
+      probe.onerror = () => { URL.revokeObjectURL(preview); notify('تعذر قراءة بيانات الفيديو.', 'error') }
+      probe.src = preview
+    } else {
+      setPendingFile(file)
+      setImagePreview(preview)
+      setDraft(prev => ({ ...prev, mediaType: 'image', mediaDuration: undefined, mediaWidth: undefined, mediaHeight: undefined }))
+    }
     e.target.value = ''
   }
 
@@ -154,7 +190,7 @@ export default function AdminPromotions({
     }
 
     if (!imagePreview && !draft.imageUrl) {
-      notify('يرجى رفع صورة للترويج أو وضع رابط صورة.', 'error')
+      notify('يرجى رفع صورة/فيديو للترويج أو وضع رابط مباشر.', 'error')
       return
     }
 
@@ -197,6 +233,10 @@ export default function AdminPromotions({
           title: draft.title.trim(),
           description: draft.description.trim() || undefined,
           imageUrl: finalImageUrl,
+          mediaType: draft.mediaType,
+          mediaDuration: draft.mediaDuration,
+          mediaWidth: draft.mediaWidth,
+          mediaHeight: draft.mediaHeight,
           targetLink: draft.targetLink.trim() || undefined,
           startDate: draft.startDate,
           endDate: draft.endDate,
@@ -208,6 +248,10 @@ export default function AdminPromotions({
           title: draft.title.trim(),
           description: draft.description.trim() || undefined,
           imageUrl: finalImageUrl,
+          mediaType: draft.mediaType,
+          mediaDuration: draft.mediaDuration,
+          mediaWidth: draft.mediaWidth,
+          mediaHeight: draft.mediaHeight,
           targetLink: draft.targetLink.trim() || undefined,
           startDate: draft.startDate,
           endDate: draft.endDate,
@@ -327,13 +371,17 @@ export default function AdminPromotions({
               >
                 {/* Image */}
                 <div className="relative h-44 w-full bg-[#FFF8F5] overflow-hidden">
-                  <img
-                    src={p.imageUrl}
-                    alt={p.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
+                  {p.mediaType === 'video' ? (
+                    <video src={p.imageUrl} muted playsInline className="w-full h-full object-cover" />
+                  ) : (
+                    <img src={p.imageUrl} alt={p.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
-                  <AdminImageInfo src={p.imageUrl} label={p.title} />
+                  {p.mediaType === 'video' ? (
+                    <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-lg bg-black/55 px-2 py-1 text-[10px] font-bold text-white">
+                      <Video className="w-3 h-3" /> فيديو {p.mediaWidth && p.mediaHeight ? `${p.mediaWidth}×${p.mediaHeight}` : ''}
+                    </span>
+                  ) : <AdminImageInfo src={p.imageUrl} label={p.title} />}
 
                   {/* Status badge */}
                   <div className="absolute top-3 right-3">
@@ -595,9 +643,9 @@ export default function AdminPromotions({
               {/* Image Upload / URL Section */}
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-[#2D1215] flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <ImageIcon className="w-3.5 h-3.5 text-[#C41E3A]" />
-                    <span>صورة الترويج * (رفع من الجهاز أو رابط مباشر)</span>
+                    <span className="flex items-center gap-1.5">
+                    {draft.mediaType === 'video' ? <Video className="w-3.5 h-3.5 text-[#C41E3A]" /> : <ImageIcon className="w-3.5 h-3.5 text-[#C41E3A]" />}
+                    <span>صورة أو فيديو للترويج * (حتى 30MB و20 ثانية للفيديو)</span>
                   </span>
                   {imagePreview && (
                     <span className="text-[11px] text-emerald-700 font-bold">جاهزة للعرض</span>
@@ -611,7 +659,7 @@ export default function AdminPromotions({
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/*"
+                      accept="image/*,video/*"
                       onChange={handleFileChange}
                       className="hidden"
                     />
@@ -624,8 +672,8 @@ export default function AdminPromotions({
                         <Upload className="w-5 h-5 text-[#C41E3A]" />
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-[#2D1215] m-0">ارفع صورة من جهازك</p>
-                        <p className="text-[10px] text-[#B07080] m-0 mt-0.5">JPEG, PNG, WebP (بحد أقصى 8MB)</p>
+                      <p className="text-xs font-bold text-[#2D1215] m-0">ارفع صورة أو فيديو من جهازك</p>
+                  <p className="text-[10px] text-[#B07080] m-0 mt-0.5">الصور حتى 8MB — الفيديو حتى 30MB و20 ثانية — الأفضل 1280×720 (16:9)</p>
                       </div>
                     </button>
                   </div>
@@ -634,12 +682,16 @@ export default function AdminPromotions({
                   <div className="h-28 rounded-2xl border border-[#F0D4D8] bg-[#FFF8F5] overflow-hidden flex items-center justify-center relative">
                     {imagePreview ? (
                       <>
-                        <img
-                          src={imagePreview}
-                          alt="معاينة الصورة"
-                          className="w-full h-full object-cover"
-                        />
-                        <AdminImageInfo src={imagePreview} file={pendingFile} label="صورة العرض" measureRemote />
+                        {draft.mediaType === 'video' ? (
+                          <video src={imagePreview} controls muted playsInline className="w-full h-full object-cover" />
+                        ) : (
+                          <img src={imagePreview} alt="معاينة الصورة" className="w-full h-full object-cover" />
+                        )}
+                        {draft.mediaType === 'video' ? (
+                          <span className="absolute bottom-2 right-2 rounded-md bg-black/60 px-2 py-1 text-[10px] font-bold text-white">
+                            {draft.mediaWidth}×{draft.mediaHeight} — {draft.mediaDuration?.toFixed(1)} ث
+                          </span>
+                        ) : <AdminImageInfo src={imagePreview} file={pendingFile} label="صورة العرض" measureRemote />}
                         <button
                           type="button"
                           onClick={() => {

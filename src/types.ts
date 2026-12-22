@@ -10,6 +10,7 @@ export type StaffPermission =
   | 'manage_inventory'
   | 'manage_promotions'
   | 'manage_coupons'
+  | 'manage_discounts'
   | 'manage_staff'
   | 'view_logs'
   | 'manage_settings'
@@ -69,6 +70,7 @@ export const STAFF_PERMISSIONS_LIST: StaffPermissionMeta[] = [
   // 5. التسويق والعروض
   { id: 'manage_promotions', label: 'العروض الترويجية', description: 'إنشاء وتعديل وإدارة بنرات العروض والحملات الترويجية', category: 'marketing' },
   { id: 'manage_coupons', label: 'كوبونات الخصم', description: 'إنشاء وتعديل وتفعيل كوبونات وأكواد الخصم للعملاء', category: 'marketing' },
+  { id: 'manage_discounts', label: 'إدارة الخصومات والعروض', description: 'إدارة خصومات المنتجات والمتغيرات وتفعيلها أو تعطيلها', category: 'marketing' },
 
   // 6. الفريق والنظام
   { id: 'manage_staff', label: 'فريق العمل والصلاحيات', description: 'إضافة موظفين جدد وتحديد صلاحياتهم وتعديل أو إيقاف حساباتهم', category: 'team_system' },
@@ -191,6 +193,7 @@ export type ProductVariant = {
   sku?: string
   price: number
   salePrice?: number
+  discountActive?: boolean
   costPrice?: number
   stockQuantity: number
   lowStockThreshold?: number
@@ -391,6 +394,10 @@ export type Promotion = {
   title: string
   description?: string
   imageUrl: string
+  mediaType?: 'image' | 'video'
+  mediaDuration?: number
+  mediaWidth?: number
+  mediaHeight?: number
   targetLink?: string
   startDate: string
   endDate: string

@@ -25,6 +25,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Ticket,
+  BadgePercent,
   Sparkles,
   UserCheck,
   History,
@@ -120,6 +121,7 @@ export const ALL_NAV_ITEMS: NavItem[] = [
   // ── 5. التسويق والعروض ────────────────────────
   { id: 'promotions', label: 'العروض الترويجية', icon: Sparkles, to: '/admin/promotions', permission: 'manage_promotions', _dividerBefore: 'التسويق والعروض' },
   { id: 'coupons', label: 'كوبونات الخصم', icon: Ticket, to: '/admin/coupons', permission: 'manage_coupons' },
+  { id: 'discounts', label: 'إدارة الخصومات والعروض', icon: BadgePercent, to: '/admin/discounts', permission: 'manage_discounts' },
 
   // ── 6. الفريق والنظام ─────────────────────────
   { id: 'staff', label: 'فريق العمل والصلاحيات', icon: UserCheck, to: '/admin/staff', permission: 'manage_staff', _dividerBefore: 'الفريق والنظام' },

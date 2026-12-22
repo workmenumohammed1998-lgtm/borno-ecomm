@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Calendar, Tag, Gift, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
+import { ArrowLeft, Calendar, Tag, Gift, ChevronLeft, ChevronRight, Clock, Volume2, VolumeX } from 'lucide-react'
 import type { Promotion } from '../../types'
 import { getOfferRemainingLabel, isPromotionActive, formatShortDate } from '../../utils/commerce'
 
@@ -16,6 +16,7 @@ export default function PromotionBanners({ promotions }: Props) {
 
   const [activeIndex, setActiveIndex] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
+  const [videoMuted, setVideoMuted] = useState(true)
 
   const total = activePromotions.length
 
@@ -26,17 +27,20 @@ export default function PromotionBanners({ promotions }: Props) {
   }, [activeIndex, total])
 
   useEffect(() => {
-    if (total <= 1 || isPaused) return
+    if (total <= 1 || isPaused || activePromotions[activeIndex]?.mediaType === 'video') return
     const timer = window.setInterval(() => {
       setActiveIndex(prev => (prev + 1) % total)
     }, AUTO_SLIDE_INTERVAL_MS)
     return () => window.clearInterval(timer)
-  }, [total, isPaused])
+  }, [total, isPaused, activeIndex])
 
   if (total === 0) return null
 
   const goPrev = () => setActiveIndex(prev => (prev - 1 + total) % total)
   const goNext = () => setActiveIndex(prev => (prev + 1) % total)
+  const handleVideoEnded = () => {
+    if (total > 1) goNext()
+  }
 
   return (
     <section className="py-8">
@@ -96,14 +100,36 @@ export default function PromotionBanners({ promotions }: Props) {
             const CardContent = (
               <div className="group relative w-full h-full cursor-pointer">
                 {/* Background Image with zoom */}
-                <img
-                  src={promo.imageUrl}
-                  alt={promo.title}
-                  loading={isActive ? 'eager' : 'lazy'}
-                  decoding="async"
-                  fetchPriority={isActive ? 'high' : 'low'}
-                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-95"
-                />
+                {promo.mediaType === 'video' ? (
+                  <video
+                    src={promo.imageUrl}
+                    autoPlay={isActive}
+                    muted={videoMuted}
+                    playsInline
+                    onEnded={handleVideoEnded}
+                    className="absolute inset-0 w-full h-full object-cover opacity-95"
+                  />
+                ) : (
+                  <img
+                    src={promo.imageUrl}
+                    alt={promo.title}
+                    loading={isActive ? 'eager' : 'lazy'}
+                    decoding="async"
+                    fetchPriority={isActive ? 'high' : 'low'}
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-95"
+                  />
+                )}
+
+                {promo.mediaType === 'video' && isActive && (
+                  <button
+                    type="button"
+                    aria-label={videoMuted ? 'تشغيل صوت الفيديو' : 'كتم صوت الفيديو'}
+                    onClick={event => { event.preventDefault(); event.stopPropagation(); setVideoMuted(value => !value) }}
+                    className="absolute top-4 left-4 z-20 w-10 h-10 rounded-full bg-black/55 text-white backdrop-blur-sm inline-flex items-center justify-center hover:bg-black/75 transition-colors"
+                  >
+                    {videoMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                  </button>
+                )}
 
                 {/* Gift-style warm gradient overlay */}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#2D1215]/95 via-[#2D1215]/45 to-transparent" />

@@ -30,12 +30,12 @@ export function isProductOnSale(product: {
   salePrice?: number
   saleStartDate?: string
   saleEndDate?: string
-  variants?: Array<{ price: number; salePrice?: number }>
+  variants?: Array<{ price: number; salePrice?: number; discountActive?: boolean }>
 }): boolean {
   if (product.variants?.some(variant => {
     const price = Number(variant.price)
     const salePrice = Number(variant.salePrice)
-    return Number.isFinite(price) && price > 0 && Number.isFinite(salePrice) && salePrice > 0 && salePrice < price
+    return variant.discountActive !== false && Number.isFinite(price) && price > 0 && Number.isFinite(salePrice) && salePrice > 0 && salePrice < price
   })) return true
   if (!product.salePrice || product.salePrice <= 0) return false
   // A discount without dates is treated as inactive; the admin form enforces
@@ -55,7 +55,7 @@ export function getEffectiveProductPrice(product: {
   salePrice?: number
   saleStartDate?: string
   saleEndDate?: string
-  variants?: Array<{ price: number; salePrice?: number }>
+  variants?: Array<{ price: number; salePrice?: number; discountActive?: boolean }>
 }): number {
   if (product.variants && product.variants.length > 0) {
     const variantPrices = product.variants
@@ -63,7 +63,7 @@ export function getEffectiveProductPrice(product: {
         const price = Number(variant.price)
         const salePrice = Number(variant.salePrice)
         return Number.isFinite(price) && price > 0
-          ? (Number.isFinite(salePrice) && salePrice > 0 && salePrice < price ? salePrice : price)
+          ? (variant.discountActive !== false && Number.isFinite(salePrice) && salePrice > 0 && salePrice < price ? salePrice : price)
           : null
       })
       .filter((price): price is number => price !== null)
@@ -80,7 +80,7 @@ export function getEffectiveProductPrice(product: {
 export function getEffectiveCartItemPrice(item: {
   price: number
   salePrice?: number
-  selectedVariant?: { price: number; salePrice?: number }
+  selectedVariant?: { price: number; salePrice?: number; discountActive?: boolean }
   selectedPackaging?: { price?: number }
   variants?: Array<{ price: number; salePrice?: number }>
   saleStartDate?: string
@@ -91,7 +91,7 @@ export function getEffectiveCartItemPrice(item: {
     const price = Number(item.selectedVariant.price)
     const salePrice = Number(item.selectedVariant.salePrice)
     const base = Number.isFinite(price) && price > 0
-      ? (Number.isFinite(salePrice) && salePrice > 0 && salePrice < price ? salePrice : price)
+      ? (item.selectedVariant.discountActive !== false && Number.isFinite(salePrice) && salePrice > 0 && salePrice < price ? salePrice : price)
       : Number(item.price) || 0
     return base + pkgPrice
   }
