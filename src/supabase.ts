@@ -214,7 +214,16 @@ export async function uploadToSupabaseStorage(file: File, bucket: string, folder
     },
     body: file,
   })
-  if (!response.ok) throw new Error(`Supabase Storage upload failed (${response.status})`)
+  if (!response.ok) {
+    let details = ''
+    try {
+      const body = await response.json() as { message?: string; error?: string; statusCode?: string | number }
+      details = body.message || body.error || String(body.statusCode || '')
+    } catch {
+      details = await response.text().catch(() => '')
+    }
+    throw new Error(`Supabase Storage upload failed (${response.status})${details ? `: ${details}` : ''}`)
+  }
   return `${url}/storage/v1/object/public/${bucket}/${path}`
 }
 

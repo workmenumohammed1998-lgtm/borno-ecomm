@@ -219,8 +219,9 @@ export default function AdminPromotions({
         try {
           finalImageUrl = await uploadPromotionImage(pendingFile, user.idToken)
         } catch (uploadErr) {
-          console.error('Image upload failed:', uploadErr)
-          notify('تعذر رفع الصورة. تحقق من الاتصال أو استخدم رابط مباشر.', 'error')
+          console.error('Promotion media upload failed:', uploadErr)
+          const reason = uploadErr instanceof Error ? uploadErr.message : String(uploadErr || '')
+          notify(`تعذر رفع الملف${reason ? `: ${reason}` : '. تحقق من الاتصال أو استخدم رابط مباشر.'}`, 'error')
           setSubmitting(false)
           setUploadingImage(false)
           return

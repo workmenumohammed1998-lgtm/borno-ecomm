@@ -17,6 +17,8 @@ import {
   Layers,
   Palette,
   AlertTriangle,
+  Share2,
+  Link2,
 } from 'lucide-react'
 import type { CartItem, Product, ProductVariant, SelectedPackaging } from '../../types'
 import Modal from '../ui/Modal'
@@ -148,6 +150,7 @@ export default function ProductModal({
   const [fullscreen, setFullscreen] = useState(false)
   const [qty, setQty] = useState(1)
   const [added, setAdded] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
   const { formatPrice } = useCurrency()
   const selectedPackagingQuantity = selectedPackaging ? Math.min(qty, Math.max(0, packagingQuantity)) : 0
 
@@ -169,6 +172,44 @@ export default function ProductModal({
       setAdded(false)
       onClose()
     }, 900)
+  }
+
+  function getProductLink() {
+    return `${window.location.origin}/products?q=${encodeURIComponent(product.name)}`
+  }
+
+  async function copyProductLink() {
+    const link = getProductLink()
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(link)
+      else {
+        const input = document.createElement('textarea')
+        input.value = link
+        input.style.position = 'fixed'
+        input.style.opacity = '0'
+        document.body.appendChild(input)
+        input.select()
+        document.execCommand('copy')
+        document.body.removeChild(input)
+      }
+      setCopiedLink(true)
+      window.setTimeout(() => setCopiedLink(false), 1800)
+    } catch {
+      setCopiedLink(false)
+    }
+  }
+
+  async function shareProduct() {
+    const link = getProductLink()
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: product.name, text: `شاهد ${product.name} من البورنو`, url: link })
+        return
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return
+      }
+    }
+    await copyProductLink()
   }
 
   function handleOptionSelect(optionName: string, value: string) {
@@ -324,9 +365,31 @@ export default function ProductModal({
               </div>
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-black text-[#2D1215] m-0 mb-3 leading-snug">
-              {product.name}
-            </h2>
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <h2 className="text-xl sm:text-2xl font-black text-[#2D1215] m-0 leading-snug">
+                {product.name}
+              </h2>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void shareProduct()}
+                  className="w-9 h-9 rounded-xl border border-[#F0D4D8] bg-white text-[#7A4A50] hover:text-[#C41E3A] hover:border-[#C41E3A] hover:bg-[#FFF0F3] inline-flex items-center justify-center transition-colors"
+                  title="مشاركة المنتج"
+                  aria-label="مشاركة المنتج"
+                >
+                  <Share2 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void copyProductLink()}
+                  className={`w-9 h-9 rounded-xl border inline-flex items-center justify-center transition-colors ${copiedLink ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-[#F0D4D8] bg-white text-[#7A4A50] hover:text-[#C41E3A] hover:border-[#C41E3A] hover:bg-[#FFF0F3]'}`}
+                  title={copiedLink ? 'تم نسخ الرابط' : 'نسخ رابط المنتج'}
+                  aria-label={copiedLink ? 'تم نسخ الرابط' : 'نسخ رابط المنتج'}
+                >
+                  {copiedLink ? <Check className="w-4 h-4" /> : <Link2 className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
 
             <div className="flex items-baseline gap-2.5 mb-2 flex-wrap">
               <strong className={`text-2xl sm:text-3xl font-black ${onSale ? 'text-[#C41E3A]' : 'text-[#2D1215]'}`} dir="ltr">
