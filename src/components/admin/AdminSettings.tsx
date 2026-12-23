@@ -1192,6 +1192,27 @@ export default function AdminSettings({
             </div>
 
             {/* Seasonal Happy New Year 2027 Theme Switch */}
+            <div className="p-4 sm:p-5 rounded-2xl border-2 border-[#F0D4D8] bg-[#FFF8F5]/60">
+              <div className="flex items-start gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-[#FFF0F3] text-[#C41E3A] flex items-center justify-center shrink-0 shadow-xs">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div className="flex-1">
+                  <h4 className="text-sm font-bold text-[#2D1215] m-0">شريط الأخبار والإعلانات</h4>
+                  <p className="text-xs text-[#7A4A50] m-0 mt-1">اكتب كل جملة في سطر مستقل، وستظهر الجمل متتابعة أعلى الـNavbar كشريط متحرك.</p>
+                  <textarea
+                    rows={4}
+                    value={draft.announcementMessages ?? ''}
+                    onChange={e => field('announcementMessages', e.target.value)}
+                    placeholder={'شحن مجاني للطلبات فوق 350 شيكل\nتغليف فاخر لكل مناسباتكم\nخصومات جديدة كل أسبوع'}
+                    className="w-full mt-4 bg-white border border-[#F0D4D8] rounded-xl px-3.5 py-3 text-xs font-bold text-[#2D1215] outline-none focus:border-[#C41E3A] transition-colors resize-y leading-relaxed"
+                  />
+                  <p className="text-[10px] text-[#7A4A50] mt-1.5 m-0">اترك الحقل فارغًا للعودة إلى الشريط الافتراضي.</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Seasonal Happy New Year 2027 Theme Switch */}
             <div className={`p-4 sm:p-5 rounded-2xl border-2 transition-all ${draft.newYearThemeEnabled
                 ? 'bg-gradient-to-l from-[#FFF0F3] via-[#FFF8F5] to-[#FEF7E0] border-[#D4AF37]/65'
                 : 'bg-[#FFF8F5]/60 border-[#F0D4D8]'

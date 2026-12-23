@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Calendar, Tag, Gift, ChevronLeft, ChevronRight, Clock, Volume2, VolumeX } from 'lucide-react'
 import type { Promotion } from '../../types'
@@ -17,6 +17,7 @@ export default function PromotionBanners({ promotions }: Props) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
   const [videoMuted, setVideoMuted] = useState(true)
+  const bannerRef = useRef<HTMLElement | null>(null)
 
   const total = activePromotions.length
 
@@ -34,6 +35,27 @@ export default function PromotionBanners({ promotions }: Props) {
     return () => window.clearInterval(timer)
   }, [total, isPaused, activeIndex])
 
+  useEffect(() => {
+    const banner = bannerRef.current
+    if (!banner) return
+    const resetCarousel = () => {
+      setActiveIndex(0)
+      setVideoMuted(true)
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) resetCarousel()
+    }, { threshold: 0.15 })
+    observer.observe(banner)
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') resetCarousel()
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [])
+
   if (total === 0) return null
 
   const goPrev = () => setActiveIndex(prev => (prev - 1 + total) % total)
@@ -43,7 +65,7 @@ export default function PromotionBanners({ promotions }: Props) {
   }
 
   return (
-    <section className="py-8">
+    <section ref={bannerRef} className="py-8">
       <div className="container">
         {/* Section Header */}
         <div className="flex items-center justify-between gap-4 mb-6">
@@ -97,6 +119,7 @@ export default function PromotionBanners({ promotions }: Props) {
           {activePromotions.map((promo, idx) => {
             const isActive = idx === activeIndex
             const remainingLabel = getOfferRemainingLabel(promo.endDate)
+            const targetLink = promo.targetLink || '/products'
             const CardContent = (
               <div className="group relative w-full h-full cursor-pointer">
                 {/* Background Image with zoom */}
@@ -142,7 +165,7 @@ export default function PromotionBanners({ promotions }: Props) {
                   </span>
 
                   {remainingLabel && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black bg-[#C41E3A] text-white backdrop-blur-md shadow-sm border border-white/20">
+                    <span className="absolute top-0 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black bg-[#C41E3A] text-white backdrop-blur-md shadow-sm border border-white/20 whitespace-nowrap">
                       <Clock className="w-3.5 h-3.5 text-amber-200" />
                       <span>{remainingLabel}</span>
                     </span>
@@ -188,13 +211,13 @@ export default function PromotionBanners({ promotions }: Props) {
               isActive ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-[1.02] z-0 pointer-events-none'
             }`
 
-            if (promo.targetLink) {
-              const isExternal = promo.targetLink.startsWith('http')
+            if (targetLink) {
+              const isExternal = targetLink.startsWith('http')
               if (isExternal) {
                 return (
                   <a
                     key={promo.id}
-                    href={promo.targetLink}
+                    href={targetLink}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`${slideClass} no-underline block`}
@@ -204,7 +227,7 @@ export default function PromotionBanners({ promotions }: Props) {
                 )
               }
               return (
-                <Link key={promo.id} to={promo.targetLink} className={`${slideClass} no-underline block`}>
+                <Link key={promo.id} to={targetLink} className={`${slideClass} no-underline block`}>
                   {CardContent}
                 </Link>
               )

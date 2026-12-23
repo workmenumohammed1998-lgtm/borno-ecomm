@@ -386,6 +386,9 @@ function AppContent() {
   }
 
   function handleAdminLogout() {
+    if (adminUser) {
+      void recordAuditLog({ action: 'auth_logout', actionLabel: 'تسجيل خروج', entity: 'auth', entityName: adminUser.email, details: 'تسجيل خروج المستخدم من لوحة التحكم', user: adminUser })
+    }
     void signOutAdmin().catch(err => console.warn('Admin sign-out error:', err))
     handleSetAdminUser(null)
   }
@@ -708,9 +711,11 @@ function AppContent() {
 
   async function handleDeleteSubscriber(id: string) {
     try {
+      const subscriber = subscribers.find(item => item.id === id)
       await deleteSubscriber(id)
       setSubscribers(prev => prev.filter(s => s.id !== id))
       notify('تم حذف المشترك من القائمة بنجاح')
+      void recordAuditLog({ action: 'subscriber_delete', actionLabel: 'حذف مشترك', entity: 'subscriber', entityId: id, entityName: subscriber?.email || subscriber?.phone || id, details: 'حذف مشترك من قائمة النشرات', user: adminUser })
     } catch (err) {
       console.error('Delete subscriber error:', err)
       notify('تعذر حذف المشترك', 'error')
@@ -729,12 +734,16 @@ function AppContent() {
       }
       return prev.filter(r => r.id !== id)
     })
+    const review = adminReviews.find(item => item.id === id)
+    void recordAuditLog({ action: 'review_visibility_update', actionLabel: isVisible ? 'إظهار تقييم' : 'إخفاء تقييم', entity: 'review', entityId: id, entityName: review?.productName || review?.customerName || id, details: `${isVisible ? 'إظهار' : 'إخفاء'} تقييم${review?.productName ? ` المنتج «${review.productName}»` : ''}`, user: adminUser })
   }
 
   async function handleDeleteReview(id: string) {
+    const review = adminReviews.find(item => item.id === id)
     await deleteReview(id)
     setAdminReviews(prev => prev.filter(r => r.id !== id))
     setPublicReviews(prev => prev.filter(r => r.id !== id))
+    void recordAuditLog({ action: 'review_delete', actionLabel: 'حذف تقييم', entity: 'review', entityId: id, entityName: review?.productName || review?.customerName || id, details: 'حذف تقييم من لوحة التحكم', user: adminUser })
   }
 
   // ─── Invoices ─────────────────────────────────────────────────────────────────
@@ -742,6 +751,7 @@ function AppContent() {
     const id = await addInvoice(draft)
     const invoice: Invoice = { ...draft, id, createdAt: draft.createdAt || new Date().toISOString() }
     setInvoices(prev => [invoice, ...prev])
+    void recordAuditLog({ action: 'invoice_create', actionLabel: 'إضافة فاتورة', entity: 'invoice', entityId: id, entityName: invoice.invoiceNumber, details: `إنشاء فاتورة بيع ${invoice.invoiceNumber} للطلب ${invoice.orderId || '—'}`, user: adminUser })
     return invoice
   }
 
@@ -749,6 +759,7 @@ function AppContent() {
     const { id, ...draft } = invoice
     await updateInvoice(id, draft)
     setInvoices(prev => prev.map(item => item.id === id ? { ...draft, id, updatedAt: new Date().toISOString() } : item))
+    void recordAuditLog({ action: 'invoice_update', actionLabel: 'تعديل فاتورة', entity: 'invoice', entityId: id, entityName: invoice.invoiceNumber, details: `تعديل فاتورة البيع ${invoice.invoiceNumber}`, user: adminUser })
   }
 
   async function handleDeleteInvoice(invoice: Invoice): Promise<void> {
@@ -771,6 +782,7 @@ function AppContent() {
   async function handleSaveInvoiceSignature(signature: InvoiceSignature): Promise<void> {
     const merged = await patchSiteSettings({ invoiceSignature: signature }, settings)
     setSettings(merged)
+    void recordAuditLog({ action: 'settings_update', actionLabel: 'تعديل إعدادات الفاتورة', entity: 'settings', entityName: 'invoiceSignature', details: 'تحديث توقيع الفاتورة', user: adminUser })
   }
 
 
@@ -1058,7 +1070,8 @@ function AppContent() {
   // Coupons
   async function handleAddCoupon(c: Omit<Coupon, 'id'>): Promise<void> {
     try {
-      await addCoupon(c)
+      const id = await addCoupon(c)
+      void recordAuditLog({ action: 'coupon_create', actionLabel: 'إضافة كوبون', entity: 'coupon', entityId: id, entityName: c.code, details: `إضافة كوبون «${c.code}» بقيمة ${c.value}${c.type === 'percentage' ? '%' : ' شيكل'}`, user: adminUser })
       // Realtime listener subscribeToCoupons automatically updates state without duplicates
     } catch (err: any) {
       console.error('Add coupon error:', err)
@@ -1075,8 +1088,10 @@ function AppContent() {
 
   async function handleUpdateCoupon(id: string, patch: Partial<Coupon>): Promise<void> {
     try {
+      const current = coupons.find(item => item.id === id)
       await updateCoupon(id, patch)
       notify('تم تحديث بيانات الكوبون بنجاح')
+      void recordAuditLog({ action: 'coupon_update', actionLabel: 'تعديل كوبون', entity: 'coupon', entityId: id, entityName: current?.code || id, details: `تعديل بيانات الكوبون «${current?.code || id}»${patch.isActive !== undefined ? ` — ${patch.isActive ? 'تفعيل' : 'تعطيل'}` : ''}`, user: adminUser })
     } catch (err: any) {
       console.error('Update coupon error:', err)
       notify(`تعذر تحديث الكوبون: ${err?.message || 'تحقق من الاتصال'}`, 'error')
@@ -1086,8 +1101,10 @@ function AppContent() {
 
   async function handleDeleteCoupon(id: string): Promise<void> {
     try {
+      const current = coupons.find(item => item.id === id)
       await deleteCoupon(id)
       notify('تم حذف الكوبون بنجاح')
+      void recordAuditLog({ action: 'coupon_delete', actionLabel: 'حذف كوبون', entity: 'coupon', entityId: id, entityName: current?.code || id, details: `حذف الكوبون «${current?.code || id}»`, user: adminUser })
     } catch (err) {
       console.error('Delete coupon error:', err)
       notify('تعذر حذف الكوبون.', 'error')
@@ -1098,8 +1115,9 @@ function AppContent() {
   // Promotions
   async function handleAddPromotion(p: Omit<Promotion, 'id'>): Promise<void> {
     try {
-      await addPromotion(p)
-      // Realtime listener subscribeToPromotions automatically updates state without duplicates
+      const newId = await addPromotion(p)
+      setPromotions(current => [{ ...p, id: newId }, ...current.filter(item => item.id !== newId)])
+      void recordAuditLog({ action: 'promotion_create', actionLabel: 'إضافة ترويج', entity: 'promotion', entityId: newId, entityName: p.title, details: `إضافة إعلان ترويجي «${p.title}»`, user: adminUser })
     } catch (err: any) {
       console.error('Add promotion error:', err)
       const isPermission = err?.code === 'permission-denied'
@@ -1115,8 +1133,12 @@ function AppContent() {
 
   async function handleUpdatePromotion(id: string, patch: Partial<Promotion>): Promise<void> {
     try {
+      const current = promotions.find(item => item.id === id)
       await updatePromotion(id, patch)
+      setPromotions(current => current.map(item => item.id === id ? { ...item, ...patch } : item))
       notify('تم تحديث بيانات الترويج بنجاح')
+      const toggled = patch.isActive !== undefined && Object.keys(patch).length === 1
+      void recordAuditLog({ action: 'promotion_update', actionLabel: toggled ? (patch.isActive ? 'تفعيل ترويج' : 'تعطيل ترويج') : 'تعديل ترويج', entity: 'promotion', entityId: id, entityName: current?.title || id, details: `${toggled ? (patch.isActive ? 'تفعيل' : 'تعطيل') : 'تعديل'} الإعلان الترويجي «${current?.title || id}»`, user: adminUser })
     } catch (err: any) {
       console.error('Update promotion error:', err)
       notify(`تعذر تحديث الترويج: ${err?.message || 'تحقق من الاتصال'}`, 'error')
@@ -1126,8 +1148,11 @@ function AppContent() {
 
   async function handleDeletePromotion(id: string): Promise<void> {
     try {
+      const current = promotions.find(item => item.id === id)
       await deletePromotion(id)
+      setPromotions(current => current.filter(item => item.id !== id))
       notify('تم حذف الترويج بنجاح')
+      void recordAuditLog({ action: 'promotion_delete', actionLabel: 'حذف ترويج', entity: 'promotion', entityId: id, entityName: current?.title || id, details: `حذف الإعلان الترويجي «${current?.title || id}»`, user: adminUser })
     } catch (err) {
       console.error('Delete promotion error:', err)
       notify('تعذر حذف الترويج.', 'error')
@@ -1188,16 +1213,18 @@ function AppContent() {
 
   async function handleUpdateProduct(p: Product): Promise<void> {
     try {
+      const previous = products.find(item => item.id === p.id)
+      const discountChanged = JSON.stringify({ salePrice: previous?.salePrice, saleStartDate: previous?.saleStartDate, saleEndDate: previous?.saleEndDate, variants: previous?.variants?.map(v => ({ id: v.id, salePrice: v.salePrice, discountActive: v.discountActive })) }) !== JSON.stringify({ salePrice: p.salePrice, saleStartDate: p.saleStartDate, saleEndDate: p.saleEndDate, variants: p.variants?.map(v => ({ id: v.id, salePrice: v.salePrice, discountActive: v.discountActive })) })
       await updateProduct(p.id, p)
       setProducts(prev => prev.map(x => x.id === p.id ? p : x))
       notify('تم تحديث المنتج بنجاح')
       void recordAuditLog({
         action: 'product_update',
-        actionLabel: 'تعديل منتج',
+        actionLabel: discountChanged ? 'تعديل خصم منتج' : 'تعديل منتج',
         entity: 'product',
         entityId: p.id,
         entityName: p.name,
-        details: `تحديث بيانات المنتج «${p.name}» (السعر: ${p.price} شيكل)`,
+        details: `${discountChanged ? 'تحديث الخصم/العرض' : 'تحديث بيانات المنتج'} «${p.name}» (السعر: ${p.price} شيكل)`,
         user: adminUser,
       })
     } catch (err) {
@@ -1265,6 +1292,7 @@ function AppContent() {
       const docId = await addCategory(rest)
       setCategories(prev => [...prev, { ...c, id: docId }])
       notify('تمت إضافة القسم بنجاح')
+      void recordAuditLog({ action: 'category_create', actionLabel: 'إضافة قسم', entity: 'category', entityId: docId, entityName: c.name, details: `إضافة قسم «${c.name}»`, user: adminUser })
     } catch (err) {
       if (isNetworkError(err)) {
         reportNetworkOnline(false)
@@ -1291,6 +1319,7 @@ function AppContent() {
         setProducts(prev => prev.map(p => p.categoryId === c.id ? { ...p, categoryName: c.name } : p))
       }
       notify('تم تحديث القسم بنجاح')
+      void recordAuditLog({ action: 'category_update', actionLabel: 'تعديل قسم', entity: 'category', entityId: c.id, entityName: c.name, details: `تعديل القسم «${c.name}»${hasLinkedToSync ? ' وتحديث أسماء المنتجات المرتبطة' : ''}`, user: adminUser })
     } catch (err) {
       if (isNetworkError(err)) {
         reportNetworkOnline(false)
@@ -1327,6 +1356,7 @@ function AppContent() {
       await deleteCategory(id)
       setCategories(prev => prev.filter(c => c.id !== id))
       notify('تم حذف القسم وصورته بنجاح')
+      void recordAuditLog({ action: 'category_delete', actionLabel: 'حذف قسم', entity: 'category', entityId: id, entityName: categories.find(item => item.id === id)?.name || id, details: 'حذف قسم بعد التحقق من عدم وجود منتجات أو أقسام فرعية مرتبطة', user: adminUser })
     } catch (err) {
       if (isNetworkError(err)) {
         reportNetworkOnline(false)
@@ -1360,6 +1390,7 @@ function AppContent() {
         : product))
       setCategories(prev => prev.filter(category => category.id !== sourceCategoryId))
       notify(`تم نقل ${movedProductsCount} منتج إلى «${targetCategory.name}» ثم حذف القسم بنجاح.`)
+      void recordAuditLog({ action: 'category_delete', actionLabel: 'نقل منتجات وحذف قسم', entity: 'category', entityId: sourceCategoryId, entityName: categories.find(item => item.id === sourceCategoryId)?.name || sourceCategoryId, details: `نقل ${movedProductsCount} منتج إلى «${targetCategory.name}» ثم حذف القسم`, user: adminUser })
     } catch (err) {
       console.error('Move products and delete category error:', err)
       notify(getDatabaseWriteErrorMessage(err, 'نقل المنتجات وحذف القسم'), 'error')
@@ -1444,6 +1475,7 @@ function AppContent() {
       }
       setOrders(prev => prev.map(item => item.id === normalizedOrder.id ? normalizedOrder : item))
       notify('تم حفظ تعديلات الطلب بنجاح')
+      void recordAuditLog({ action: 'order_status_update', actionLabel: 'تعديل بيانات طلب', entity: 'order', entityId: normalizedOrder.id, entityName: normalizedOrder.customer || normalizedOrder.id, details: `تعديل بيانات الطلب #${normalizedOrder.id.slice(-6)}${normalizedOrder.status !== currentOrder?.status ? ` وتغيير الحالة إلى «${normalizedOrder.status}»` : ''}`, user: adminUser })
     } catch (err) {
       if (isNetworkError(err)) {
         reportNetworkOnline(false)
@@ -1472,6 +1504,7 @@ function AppContent() {
       await deleteOrder(id)
       setOrders(prev => prev.filter(order => order.id !== id))
       notify('تم حذف الطلب بنجاح')
+      void recordAuditLog({ action: 'order_delete', actionLabel: 'حذف طلب', entity: 'order', entityId: id, entityName: currentOrder?.customer || id, details: `حذف الطلب #${id.slice(-6)}${currentOrder?.status !== 'ملغي' ? ' بعد إعادة المخزون' : ''}`, user: adminUser })
     } catch (err) {
       if (isNetworkError(err)) {
         reportNetworkOnline(false)
@@ -1505,6 +1538,7 @@ function AppContent() {
       settingsSyncedFromDbRef.current = true
       hasCachedSettingsRef.current = true
       setSettings(next)
+      void recordAuditLog({ action: 'settings_update', actionLabel: 'تعديل إعدادات المتجر', entity: 'settings', entityName: 'store', details: 'حفظ إعدادات المتجر من لوحة التحكم', user: adminUser })
     } catch (err) {
       if (isNetworkError(err)) {
         reportNetworkOnline(false)
@@ -1741,15 +1775,19 @@ function AppContent() {
                       onUpdateProduct={handleUpdateProduct}
                       onReceiveStock={async input => {
                         await receiveInventoryStock(input)
+                        void recordAuditLog({ action: 'inventory_receive', actionLabel: 'استلام مخزون', entity: 'inventory', entityId: input.productId, entityName: input.productId, details: `استلام ${input.quantity} وحدة${input.variantId ? ` للمتغير ${input.variantId}` : ''} برقم دفعة ${input.batch?.batchNumber || input.batch?.batch_number || '—'}`, user: adminUser })
                       }}
                       onAdjustStock={async input => {
                         await adjustInventoryStock(input)
+                        void recordAuditLog({ action: 'inventory_adjust', actionLabel: 'تسوية مخزون', entity: 'inventory', entityId: input.productId, entityName: input.productId, details: `تعديل المخزون إلى ${input.targetQuantity} — السبب: ${input.reason || '—'}`, user: adminUser })
                       }}
                       onDeleteBatch={async batchId => {
                         await deleteInventoryBatch(batchId)
+                        void recordAuditLog({ action: 'inventory_batch_delete', actionLabel: 'حذف دفعة مخزون', entity: 'inventory', entityId: batchId, details: `حذف دفعة مخزون ${batchId}`, user: adminUser })
                       }}
                       onDeleteTransaction={async transactionId => {
                         await deleteInventoryTransaction(transactionId)
+                        void recordAuditLog({ action: 'inventory_transaction_delete', actionLabel: 'حذف حركة مخزون', entity: 'inventory', entityId: transactionId, details: `حذف حركة مخزون ${transactionId}`, user: adminUser })
                       }}
                       onRefreshProducts={() => { void refreshProducts().then(items => setProducts(applySavedProductOrder(items, productOrderRef.current))) }}
                       onRefreshBatches={() => { void refreshInventoryBatches().then(setBatches) }}
@@ -1770,6 +1808,7 @@ function AppContent() {
                       onSaveSettings={async (patch) => {
                         const updated = await patchSiteSettings(patch, settings)
                         setSettings(updated)
+                        void recordAuditLog({ action: 'settings_update', actionLabel: 'تعديل إعدادات التغليف', entity: 'settings', entityName: 'packaging', details: 'تحديث إعدادات التغليف والشحن', user: adminUser })
                       }}
                       notify={notify}
                     />

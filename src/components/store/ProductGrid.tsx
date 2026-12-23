@@ -14,6 +14,7 @@ interface Props {
   categories: Category[]
   initialCategory?: string
   initialQuery?: string
+  initialProductId?: string
   onAddToCart: (p: Product, quantity?: number, selectedVariant?: ProductVariant, selectedPackaging?: SelectedPackaging) => void
   heading?: string
   subheading?: string
@@ -68,6 +69,7 @@ export default function ProductGrid({
   categories,
   initialCategory = '',
   initialQuery = '',
+  initialProductId = '',
   onAddToCart,
   heading = 'هدايا وباقات مختارة',
   subheading = 'أجمل التنسيقات لإسعاد من تحب',
@@ -113,6 +115,12 @@ export default function ProductGrid({
     setQuery(initialQuery)
     setPage(1)
   }, [initialQuery])
+
+  useEffect(() => {
+    if (!initialProductId || isLoading) return
+    const linkedProduct = products.find(product => product.id === initialProductId)
+    if (linkedProduct) setQuickView(linkedProduct)
+  }, [initialProductId, isLoading, products])
 
   const published = useMemo(() => products.filter(p => p.isPublished), [products])
   const visibleCategories = useMemo(() => categories.filter(c => c.isVisible), [categories])

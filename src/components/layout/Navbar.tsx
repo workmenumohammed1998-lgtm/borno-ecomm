@@ -115,6 +115,10 @@ export default function Navbar({
   } = getFreeShippingStatus(cartTotal, settings?.freeShippingThreshold, settings?.freeShippingEnabled !== false)
   const ordersEnabled = settings?.ordersEnabled !== false
   const liveStatus = getLiveBusinessStatus(settings?.businessHours)
+  const customTickerMessages = (settings?.announcementMessages ?? '').split(/\r?\n/).map(message => message.trim()).filter(Boolean)
+  const tickerMessages = settings?.newYearThemeEnabled
+    ? [`Happy New Year 2027${(settings.newYearBannerText ?? '').trim() ? ` • ${(settings.newYearBannerText ?? '').trim()}` : ''}`, ...customTickerMessages]
+    : customTickerMessages
 
   return (
     <>
@@ -123,6 +127,32 @@ export default function Navbar({
         <div className="bg-amber-500/15 text-amber-900 text-center text-[11px] sm:text-xs py-2 px-4 flex items-center justify-center gap-2 tracking-wide border-b border-amber-300">
           <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
           <span className="font-semibold">استقبال الطلبات متوقف مؤقتاً — يمكنك تصفح المنتجات والخدمات بالكامل</span>
+        </div>
+      ) : tickerMessages.length > 0 ? (
+        <div className="announcement-ticker bg-[#C41E3A] text-white border-b border-[#A01729] shadow-sm" aria-label="الإعلانات">
+          <div className="announcement-ticker__viewport">
+            <div className="announcement-ticker__track">
+              {[0, 1].map(copy => (
+                <div className="announcement-ticker__group" key={copy} aria-hidden={copy === 1}>
+                  {tickerMessages.map((message, index) => (
+                    settings?.newYearThemeEnabled && index === 0 ? (
+                      <span className="announcement-ticker__item announcement-ticker__seasonal" key={`${copy}-${index}-${message}`}>
+                        <PartyPopper className="w-3 h-3 text-[#FFE59A] shrink-0" />
+                        <span className="text-[#FFE59A]">Happy New Year 2027</span>
+                        {(settings.newYearBannerText ?? '').trim() && <><span className="text-white/45">•</span><span>{(settings.newYearBannerText ?? '').trim()}</span></>}
+                        <Snowflake className="w-3 h-3 text-[#FFE59A] shrink-0" />
+                      </span>
+                    ) : (
+                      <span className="announcement-ticker__item" key={`${copy}-${index}-${message}`}>
+                        <Gift className="w-3 h-3 text-amber-200 shrink-0" />
+                        <span>{message}</span>
+                      </span>
+                    )
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       ) : settings?.newYearThemeEnabled ? (
         <div className="relative bg-gradient-to-l from-[#8E1126] via-[#C41E3A] to-[#8E1126] text-white text-center text-[11px] sm:text-xs py-1.5 px-4 shadow-sm border-b border-[#D4AF37]/40">

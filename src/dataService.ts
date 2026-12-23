@@ -880,9 +880,11 @@ const promotionPayload = (p: any) => ({
 export async function addPromotion(p: any) { const rows = await supabaseRequest<any[]>('promotions', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(promotionPayload(p)) }); return String(rows[0].id) }
 export async function updatePromotion(id: string, p: any) {
   const previousRows = await supabaseFetch<any>('promotions', `?id=eq.${encodeURIComponent(id)}&limit=1`)
-  await supabaseRequest('promotions', { method: 'PATCH', body: JSON.stringify(promotionPayload(p)) }, `?id=eq.${encodeURIComponent(id)}`)
-  const oldUrl = previousRows[0]?.imageUrl || previousRows[0]?.image_url || ''
-  const nextUrl = p.imageUrl || p.image_url || ''
+  const previous = previousRows[0] ? fromRow(previousRows[0]) : {}
+  const merged = { ...previous, ...p }
+  await supabaseRequest('promotions', { method: 'PATCH', body: JSON.stringify(promotionPayload(merged)) }, `?id=eq.${encodeURIComponent(id)}`)
+  const oldUrl = previous.imageUrl || previous.image_url || ''
+  const nextUrl = merged.imageUrl || merged.image_url || ''
   await deleteStorageUrls(oldUrl && oldUrl !== nextUrl && isPromotionOwnedImage(oldUrl) ? [oldUrl] : [])
 }
 export async function deletePromotion(id: string) {

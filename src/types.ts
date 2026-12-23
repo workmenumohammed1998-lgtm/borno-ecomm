@@ -133,6 +133,13 @@ export type AuditActionType =
   | 'staff_update'
   | 'staff_delete'
   | 'staff_status_toggle'
+  | 'review_visibility_update'
+  | 'review_delete'
+  | 'inventory_receive'
+  | 'inventory_adjust'
+  | 'inventory_batch_delete'
+  | 'inventory_transaction_delete'
+  | 'subscriber_delete'
 
 export interface AuditLog {
   id: string
@@ -141,7 +148,7 @@ export interface AuditLog {
   userName: string
   action: AuditActionType
   actionLabel: string
-  entity: 'product' | 'order' | 'invoice' | 'category' | 'coupon' | 'promotion' | 'settings' | 'staff' | 'auth'
+  entity: 'product' | 'order' | 'invoice' | 'category' | 'coupon' | 'promotion' | 'settings' | 'staff' | 'auth' | 'review' | 'inventory' | 'subscriber'
   entityId?: string
   entityName?: string
   details: string
@@ -533,6 +540,8 @@ export type SiteSettings = {
   newYearThemeEnabled?: boolean
   /** Custom greeting text shown next to "Happy New Year 2027" in the top bar. */
   newYearBannerText?: string
+  /** One announcement per line, displayed in the storefront ticker above the navbar. */
+  announcementMessages?: string
   adminAlertPhone?: string
 }
 
@@ -563,6 +572,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   usdRate: 3.65,
   eurRate: 3.95,
   productOrder: [],
+  announcementMessages: '',
   packagingOptions: [],
   orderPackagingOptions: [],
   businessHours: DEFAULT_BUSINESS_HOURS,

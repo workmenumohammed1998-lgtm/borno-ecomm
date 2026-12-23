@@ -19,6 +19,7 @@ export default function MobileStoreHero({ promotions = [], newYearThemeEnabled =
   const [activeIndex, setActiveIndex] = useState(0)
   const [videoMuted, setVideoMuted] = useState(true)
   const touchStartX = useRef<number | null>(null)
+  const heroRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (activeIndex >= totalSlides) {
@@ -33,6 +34,27 @@ export default function MobileStoreHero({ promotions = [], newYearThemeEnabled =
     }, AUTO_SLIDE_INTERVAL_MS)
     return () => window.clearInterval(timer)
   }, [totalSlides, activeIndex])
+
+  useEffect(() => {
+    const hero = heroRef.current
+    if (!hero) return
+    const resetToBaseCard = () => {
+      setActiveIndex(0)
+      setVideoMuted(true)
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) resetToBaseCard()
+    }, { threshold: 0.15 })
+    observer.observe(hero)
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') resetToBaseCard()
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [])
 
   function handleVideoEnded() {
     if (totalSlides > 1) setActiveIndex(prev => (prev + 1) % totalSlides)
@@ -54,7 +76,7 @@ export default function MobileStoreHero({ promotions = [], newYearThemeEnabled =
   }
 
   return (
-    <section className="md:hidden pt-3 pb-2" aria-label="هوية المتجر والعروض">
+    <section ref={heroRef} className="md:hidden pt-3 pb-2" aria-label="هوية المتجر والعروض">
       <div className="container">
         <div
           onTouchStart={handleTouchStart}
@@ -137,6 +159,7 @@ export default function MobileStoreHero({ promotions = [], newYearThemeEnabled =
             const slideIdx = idx + 1
             const isActive = activeIndex === slideIdx
             const remainingLabel = getOfferRemainingLabel(promo.endDate)
+            const targetLink = promo.targetLink || '/products'
             const inner = (
               <div className="relative w-full h-full">
                 {isActive && (promo.mediaType === 'video' ? (
@@ -168,7 +191,7 @@ export default function MobileStoreHero({ promotions = [], newYearThemeEnabled =
                     <span>عرض خاص</span>
                   </span>
                   {remainingLabel && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#C41E3A]/95 text-white shadow-xs">
+                    <span className="absolute top-0 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#C41E3A]/95 text-white shadow-xs whitespace-nowrap">
                       <Clock className="w-3 h-3 text-amber-200" />
                       <span>{remainingLabel}</span>
                     </span>
@@ -183,12 +206,10 @@ export default function MobileStoreHero({ promotions = [], newYearThemeEnabled =
                       ينتهي في: {formatShortDate(promo.endDate)}
                     </p>
                   </div>
-                  {promo.targetLink && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300 shrink-0">
-                      <span>تصفح</span>
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300 shrink-0">
+                    <span>انتقل للعرض</span>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                  </span>
                 </div>
               </div>
             )
@@ -196,12 +217,12 @@ export default function MobileStoreHero({ promotions = [], newYearThemeEnabled =
             const wrapperClass = `absolute inset-0 transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] ${isActive ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-[1.02] z-0 pointer-events-none'
               }`
 
-            if (promo.targetLink) {
-              const isExternal = promo.targetLink.startsWith('http')
+            if (targetLink) {
+              const isExternal = targetLink.startsWith('http')
               return isExternal ? (
                 <a
                   key={promo.id}
-                  href={promo.targetLink}
+                  href={targetLink}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={`${wrapperClass} block no-underline`}
@@ -209,7 +230,7 @@ export default function MobileStoreHero({ promotions = [], newYearThemeEnabled =
                   {inner}
                 </a>
               ) : (
-                <Link key={promo.id} to={promo.targetLink} className={`${wrapperClass} block no-underline`}>
+                <Link key={promo.id} to={targetLink} className={`${wrapperClass} block no-underline`}>
                   {inner}
                 </Link>
               )

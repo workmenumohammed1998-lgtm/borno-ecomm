@@ -134,7 +134,7 @@ export default function AdminPromotions({
       title: prod.name,
       description: prod.description || `عرض خاص على ${prod.name}`,
       imageUrl: primaryImg,
-      targetLink: `/products?q=${encodeURIComponent(prod.name)}`,
+      targetLink: `/products?product=${encodeURIComponent(prod.id)}`,
     }))
     setImagePreview(primaryImg)
     setPendingFile(null)
@@ -447,9 +447,18 @@ export default function AdminPromotions({
                     <button
                       type="button"
                       onClick={() => handleToggleStatus(p)}
-                      className="text-[11px] font-semibold text-[#C41E3A] hover:underline cursor-pointer"
+                      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-all cursor-pointer ${p.isActive !== false
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                        : 'border-stone-200 bg-stone-100 text-stone-600 hover:bg-stone-200'
+                        }`}
+                      role="switch"
+                      aria-checked={p.isActive !== false}
+                      title={p.isActive !== false ? 'اضغط لتعطيل الترويج' : 'اضغط لتفعيل الترويج'}
                     >
-                      {p.isActive !== false ? 'تعطيل العرض' : 'تفعيل العرض'}
+                      <span className={`relative inline-flex h-4 w-7 items-center rounded-full p-0.5 transition-colors ${p.isActive !== false ? 'justify-end bg-emerald-500' : 'justify-start bg-stone-400'}`}>
+                        <span className="h-3 w-3 rounded-full bg-white shadow-sm" />
+                      </span>
+                      {p.isActive !== false ? 'مفعّل — اضغط للتعطيل' : 'معطّل — اضغط للتفعيل'}
                     </button>
 
                     <div className="flex items-center gap-1.5">

@@ -33,6 +33,7 @@ export default function ProductsPage({
   const [params] = useSearchParams()
   const cat = params.get('category') ?? ''
   const q = params.get('q') ?? ''
+  const productId = params.get('product') ?? ''
 
   const hasActiveCategory = categories.some(category => category.id === cat)
   const effectiveCategory = hasActiveCategory ? cat : ''
@@ -82,6 +83,7 @@ export default function ProductsPage({
         categories={categories}
         initialCategory={effectiveCategory}
         initialQuery={q}
+        initialProductId={productId}
         onAddToCart={onAddToCart}
         cartItems={cartItems}
         favoriteIds={favoriteIds}
