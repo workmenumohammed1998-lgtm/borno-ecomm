@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, Loader2, Sparkles, Star, X } from 'lucide-react'
+import { CheckCircle2, Loader2, MessageSquareQuote, Star, X } from 'lucide-react'
 import Modal from '../ui/Modal'
 import { addReview } from '../../dataService'
 
@@ -108,7 +108,7 @@ export default function ReviewModal({
     <Modal onClose={onClose} size="md" className="p-0 overflow-hidden">
       <div className="bg-gradient-to-l from-[#C41E3A] to-[#9E162C] text-white px-5 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-[#D4AF37]" />
+          <MessageSquareQuote className="w-5 h-5 text-[#D4AF37]" />
           <h3 className="text-base font-black m-0">شاركنا رأيك وتجربتك</h3>
         </div>
         <button

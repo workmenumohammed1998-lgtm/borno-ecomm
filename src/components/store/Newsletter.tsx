@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useState } from 'react'
-import { CheckCircle2, Sparkles, Send, Loader2, AlertCircle, UserRound, MessageCircle, Gift, Heart } from 'lucide-react'
+import { CheckCircle2, Send, Loader2, AlertCircle, UserRound, MessageCircle, Gift, Heart } from 'lucide-react'
 import { addSubscriber } from '../../dataService'
 import { isValidWhatsAppNumber } from '../../utils/whatsapp'
 
@@ -59,7 +59,7 @@ export default function Newsletter() {
         <div className="max-w-2xl mx-auto text-center">
 
           <div className="inline-flex items-center gap-2 rounded-full bg-white border border-[#F0D4D8] px-4 py-1.5 mb-5 text-[#C41E3A] text-xs font-bold shadow-xs">
-            <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <MessageCircle className="w-3.5 h-3.5 text-[#D4AF37]" />
             <span>نادي أصدقاء البورنو · واتساب</span>
           </div>
 

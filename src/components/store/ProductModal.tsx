@@ -13,7 +13,6 @@ import {
   Gift,
   Heart,
   Truck,
-  Sparkles,
   Layers,
   Palette,
   AlertTriangle,

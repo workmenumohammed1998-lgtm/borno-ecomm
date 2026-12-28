@@ -16,7 +16,6 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
-  Sparkles,
   Building2,
   AlertCircle,
   ShieldCheck,
@@ -24,6 +23,7 @@ import {
 import Modal from '../ui/Modal'
 import type { Order, PaymentMethod, SiteSettings } from '../../types'
 import { isOrderPaid } from '../../utils/commerce'
+import { normalizeWhatsAppNumber } from '../../utils/whatsapp'
 
 interface Props {
   url: string
@@ -49,7 +49,7 @@ export default function PaymentReceiptModal({
 
   const isPaid = isOrderPaid(order)
   const displayId = order.id.slice(0, 8).toUpperCase()
-  const cleanPhone = (order.phone || '').replace(/[^\d+]/g, '')
+  const cleanPhone = normalizeWhatsAppNumber(order.phone || '')
 
   // Find the selected payment method in store settings
   const selectedMethod: PaymentMethod | undefined =

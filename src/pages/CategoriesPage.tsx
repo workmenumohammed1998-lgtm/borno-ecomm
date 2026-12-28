@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Sparkles, ArrowLeft, Layers, Home, Gift, RefreshCw, WifiOff } from 'lucide-react'
+import { ArrowLeft, Layers, Home, Gift, RefreshCw, WifiOff } from 'lucide-react'
 import type { Category } from '../types'
 import { isWithinNewDays } from '../utils/catalog'
 import { CATEGORY_PLACEHOLDER } from '../utils/placeholder'
@@ -22,7 +22,7 @@ export default function CategoriesPage({ categories, isLoading = false, loadErro
       <div className="relative py-12 sm:py-16 overflow-hidden">
         <div className="container relative text-center max-w-2xl mx-auto">
           <div className="eyebrow mx-auto justify-center mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <Layers className="w-3.5 h-3.5 text-[#D4AF37]" />
             <span>باقات وأقسام الهدايا</span>
           </div>
           <h1 className="text-3xl sm:text-5xl font-black text-[#2D1215] m-0 mb-3 tracking-tight">

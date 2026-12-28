@@ -1,5 +1,5 @@
 import { useState, useRef, type ChangeEvent, type FormEvent } from 'react'
-import { Plus, Edit3, Trash2, Layers, Sparkles, X, AlertCircle, Upload, Link as LinkIcon, Image as ImageIcon, Loader2 } from 'lucide-react'
+import { Plus, Edit3, Trash2, Layers, X, AlertCircle, Upload, Link as LinkIcon, Image as ImageIcon, Loader2, ArrowUp, ArrowDown } from 'lucide-react'
 import type { Category, AdminUser, Product } from '../../types'
 import { uploadCategoryImage } from '../../dataService'
 import Modal from '../ui/Modal'
@@ -16,6 +16,7 @@ interface Props {
   onUpdate: (c: Category) => Promise<void>
   onDelete: (id: string) => Promise<void>
   onMoveAndDelete: (sourceId: string, targetId: string) => Promise<void>
+  onReorder: (updates: Category[]) => Promise<void>
   notify: (msg: string, type?: 'success' | 'error') => void
 }
 
@@ -29,12 +30,13 @@ const EMPTY_CAT: Omit<Category, 'id'> = {
   order: 1,
 }
 
-export default function AdminCategories({ categories, loading = false, products, user, onAdd, onUpdate, onDelete, onMoveAndDelete, notify }: Props) {
+export default function AdminCategories({ categories, loading = false, products, user, onAdd, onUpdate, onDelete, onMoveAndDelete, onReorder, notify }: Props) {
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Category | null>(null)
   const [draft, setDraft] = useState(EMPTY_CAT)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [movingId, setMovingId] = useState<string | null>(null)
   const [moveTargetId, setMoveTargetId] = useState('')
 
   // Image Upload States
@@ -219,6 +221,136 @@ export default function AdminCategories({ categories, loading = false, products,
   const linkedSubcategories = deleteId ? categories.filter(category => category.parentId === deleteId) : []
   const targetCategories = deleteId ? categories.filter(category => category.id !== deleteId) : []
   const parentCategories = categories.filter(category => !category.parentId && category.id !== editing?.id)
+  const sortedCategories = [...categories].sort((a, b) => a.order - b.order)
+  const categoryGroups = sortedCategories
+    .filter(category => !category.parentId)
+    .map(parent => ({
+      parent,
+      children: sortedCategories.filter(category => category.parentId === parent.id),
+    }))
+
+  // Keep orphaned subcategories visible instead of losing them from the management screen.
+  const orphanedCategories = sortedCategories.filter(category =>
+    category.parentId && !categories.some(parent => parent.id === category.parentId)
+  )
+  const groupedParents = categoryGroups.filter(group => group.children.length > 0)
+  const standaloneCategories = sortedCategories.filter(category =>
+    !category.parentId && !categoryGroups.some(group => group.parent.id === category.id && group.children.length > 0)
+  )
+
+  async function moveCategory(category: Category, direction: 'up' | 'down') {
+    if (movingId) return
+    const siblings = sortedCategories
+      .filter(item => (item.parentId ?? '') === (category.parentId ?? ''))
+      .sort((a, b) => a.order - b.order)
+    const currentIndex = siblings.findIndex(item => item.id === category.id)
+    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1
+    const target = siblings[targetIndex]
+    if (!target) return
+
+    const reorderedSiblings = [...siblings]
+    reorderedSiblings.splice(currentIndex, 1)
+    reorderedSiblings.splice(targetIndex, 0, category)
+
+    setMovingId(category.id)
+    try {
+      // Normalize the whole sibling list so duplicate/old order values cannot
+      // prevent the new position from appearing in the store.
+      await onReorder(reorderedSiblings.map((item, index) => ({ ...item, order: index + 1 })))
+      notify('تم حفظ ترتيب الأقسام بنجاح ✓', 'success')
+    } catch {
+      notify('تعذر حفظ ترتيب الأقسام. حاول مرة أخرى.', 'error')
+    } finally {
+      setMovingId(null)
+    }
+  }
+
+  function renderCategoryTable(rows: Category[], siblings: Category[]) {
+    return (
+      <div className="overflow-x-auto">
+        <table className="w-full text-right text-xs min-w-[760px]">
+          <thead className="bg-white text-[#7A4A50] font-bold border-b border-[#F0D4D8]">
+            <tr>
+              <th className="p-4 w-24 text-center">الترتيب</th>
+              <th className="p-4">القسم</th>
+              <th className="p-4">القسم الرئيسي</th>
+              <th className="p-4">الرابط</th>
+              <th className="p-4">الحالة</th>
+              <th className="p-4 text-center">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#F8E8EB]">
+            {rows.map(cat => {
+              const isChild = !!cat.parentId
+              const categorySiblings = isChild
+                ? siblings.filter(item => item.parentId === cat.parentId)
+                : siblings.filter(item => !item.parentId)
+              const position = categorySiblings.findIndex(item => item.id === cat.id)
+              return (
+                <tr key={cat.id} className={`hover:bg-[#FFF0F3]/40 transition-colors ${isChild ? 'bg-[#FFFCFA]' : ''}`}>
+                  <td className="p-4">
+                    <div className="flex items-center justify-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => moveCategory(cat, 'up')}
+                        disabled={position <= 0 || !!movingId}
+                        className="w-7 h-7 rounded-lg border border-[#F0D4D8] hover:border-[#C41E3A] text-[#7A4A50] hover:text-[#C41E3A] flex items-center justify-center transition-all disabled:opacity-20 disabled:cursor-not-allowed cursor-pointer"
+                        title="تحريك لأعلى"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="text-[11px] font-mono font-bold text-[#B07080] min-w-5 text-center">#{position + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => moveCategory(cat, 'down')}
+                        disabled={position < 0 || position >= categorySiblings.length - 1 || !!movingId}
+                        className="w-7 h-7 rounded-lg border border-[#F0D4D8] hover:border-[#C41E3A] text-[#7A4A50] hover:text-[#C41E3A] flex items-center justify-center transition-all disabled:opacity-20 disabled:cursor-not-allowed cursor-pointer"
+                        title="تحريك لأسفل"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </td>
+                  <td className="p-4">
+                    <div className="flex items-center gap-3">
+                      {cat.imageUrl ? (
+                        <img src={cat.imageUrl} alt="" className="w-10 h-10 rounded-xl object-cover border border-[#F0D4D8] shrink-0" />
+                      ) : (
+                        <div className="w-10 h-10 rounded-xl bg-[#FFF8F5] border border-[#F0D4D8] flex items-center justify-center text-[#B07080] shrink-0"><Layers className="w-4 h-4" /></div>
+                      )}
+                      <div className="min-w-0">
+                        <p className={`m-0 text-sm ${isChild ? 'font-medium text-[#5E3038]' : 'font-bold text-[#2D1215]'}`}>
+                          {isChild && <span className="text-[#C41E3A] ml-1">↳</span>}{cat.name}
+                        </p>
+                        {cat.description && <p className="text-[10px] text-[#B07080] m-0 mt-0.5 max-w-xs truncate">{cat.description}</p>}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="p-4">
+                    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold ${isChild ? 'bg-[#FFF0F3] text-[#C41E3A]' : 'bg-[#FFF8F5] text-[#7A4A50]'}`}>
+                      {isChild ? categories.find(parent => parent.id === cat.parentId)?.name ?? 'قسم محذوف' : '— قسم رئيسي —'}
+                    </span>
+                  </td>
+                  <td className="p-4 text-[#C41E3A]" dir="ltr">/{cat.slug}</td>
+                  <td className="p-4">
+                    <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold ${cat.isVisible ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-gray-100 text-gray-700 border border-gray-200'}`}>
+                      {cat.isVisible ? 'ظاهر' : 'مخفي'}
+                    </span>
+                  </td>
+                  <td className="p-4">
+                    <div className="flex items-center justify-center gap-2">
+                      <button onClick={() => openEdit(cat)} className="w-8 h-8 rounded-lg border border-[#F0D4D8] hover:border-[#C41E3A] text-[#7A4A50] hover:text-[#C41E3A] flex items-center justify-center transition-colors cursor-pointer" title="تعديل القسم"><Edit3 className="w-4 h-4" /></button>
+                      <button onClick={() => openDeleteDialog(cat.id)} className="w-8 h-8 rounded-lg border border-[#F0D4D8] hover:border-red-500/40 text-[#7A4A50] hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center transition-colors cursor-pointer" title="حذف القسم"><Trash2 className="w-4 h-4" /></button>
+                    </div>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
 
   if (loading) return <AdminLoadingState label="الأقسام" />
 
@@ -226,10 +358,10 @@ export default function AdminCategories({ categories, loading = false, products,
     <div className="space-y-6 max-w-7xl mx-auto animate-fade-in">
       
       {/* Page Header */}
-      <div className="bg-white rounded-3xl border border-[#F0D4D8] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+      <div className="bg-white rounded-3xl border border-[#F0D4D8] p-4 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
         <div>
           <div className="eyebrow mb-1">
-            <Sparkles className="w-3.5 h-3.5 text-[#C41E3A]" />
+            <Layers className="w-3.5 h-3.5 text-[#C41E3A]" />
             <span>هيكلية الأقسام والتبويبات</span>
           </div>
           <h1 className="font-serif text-2xl sm:text-3xl font-normal text-[#2D1215] m-0" style={{ fontFamily: 'Cairo, sans-serif' }}>
@@ -249,81 +381,42 @@ export default function AdminCategories({ categories, loading = false, products,
         </button>
       </div>
 
-      {/* Categories Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {[...categories].sort((a, b) => a.order - b.order).map(cat => (
-          <div
-            key={cat.id}
-            className="bg-white rounded-2xl border border-[#F0D4D8] overflow-hidden shadow-xs hover:border-[#22D3EE] transition-all flex flex-col justify-between"
-          >
-            {/* Circular Icon/Logo Preview */}
-            <div className="h-44 bg-[#FFF8F5] relative overflow-hidden flex items-center justify-center border-b border-[#F0D4D8]">
-              <div className="w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-[#F0D4D8] via-[#D4AF37]/40 to-[#C41E3A]/30 shadow-xs">
-                <div className="w-full h-full rounded-full bg-white overflow-hidden border-2 border-white flex items-center justify-center">
-                  {cat.imageUrl ? (
-                    <div className="relative w-full h-full">
-                      <img src={cat.imageUrl} alt={cat.name} className="w-full h-full object-cover" />
-                      <AdminImageInfo src={cat.imageUrl} label={cat.name} />
-                    </div>
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-[#B07080]">
-                      <Layers className="w-8 h-8 stroke-[1.5]" />
-                    </div>
-                  )}
+      {/* Standalone main categories share one table; grouped sections are only used when children exist. */}
+      <div className="space-y-5">
+        {standaloneCategories.length > 0 && (
+          <section className="bg-white rounded-2xl sm:rounded-3xl border border-[#F0D4D8] overflow-hidden shadow-xs">
+            {renderCategoryTable(standaloneCategories, sortedCategories)}
+          </section>
+        )}
+
+        {groupedParents.map(({ parent, children }) => (
+          <section key={parent.id} className="bg-white rounded-2xl sm:rounded-3xl border border-[#F0D4D8] overflow-hidden shadow-xs">
+            <div className="bg-[#FFF8F5] px-5 py-4 sm:px-6 border-b border-[#F0D4D8] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                {parent.imageUrl ? <img src={parent.imageUrl} alt="" className="w-10 h-10 rounded-xl object-cover border border-[#F0D4D8] shrink-0" /> : (
+                  <div className="w-10 h-10 rounded-xl bg-white border border-[#F0D4D8] flex items-center justify-center text-[#C41E3A] shrink-0"><Layers className="w-4 h-4" /></div>
+                )}
+                <div className="min-w-0">
+                  <h2 className="font-bold text-sm sm:text-base text-[#2D1215] m-0 truncate">{parent.name}</h2>
+                  <p className="text-[10px] text-[#B07080] m-0 mt-0.5">قسم رئيسي · {children.length} أقسام فرعية</p>
                 </div>
               </div>
-
-              {/* Status and Order Pill */}
-              <div className="absolute top-3 right-3 flex items-center gap-2">
-                <span className="bg-[#FFF0F3]/90 backdrop-blur-md text-[#D4AF37] text-[10px] font-bold px-2.5 py-1 rounded-full shadow-xs">
-                  ترتيب: {cat.order}
-                </span>
-                <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full shadow-xs ${
-                  cat.isVisible ? 'bg-emerald-600 text-white' : 'bg-gray-600 text-white'
-                }`}>
-                  {cat.isVisible ? 'ظاهر' : 'مخفي'}
-                </span>
-              </div>
+              <button type="button" onClick={() => openEdit(parent)} className="rounded-xl border border-[#F0D4D8] hover:border-[#C41E3A] bg-white text-[#7A4A50] hover:text-[#C41E3A] text-xs font-semibold px-3 py-2 flex items-center gap-1.5 transition-colors cursor-pointer shrink-0">
+                <Edit3 className="w-3.5 h-3.5" /><span className="hidden sm:inline">تعديل القسم الرئيسي</span>
+              </button>
             </div>
-
-            {/* Content Details */}
-            <div className="p-5 flex-1 flex flex-col justify-between">
-              <div>
-                <h3 className="font-serif text-xl font-normal text-[#2D1215] m-0 mb-1" style={{ fontFamily: 'Cairo, sans-serif' }}>
-                  {cat.name}
-                </h3>
-                <span className="text-[11px] text-[#C41E3A] font-medium block mb-2" dir="ltr">
-                  /{cat.slug}
-                </span>
-                {cat.parentId && <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF0F3] text-[#C41E3A] text-[10px] font-bold px-2 py-1 mb-2">
-                  فرعي من: {categories.find(parent => parent.id === cat.parentId)?.name ?? 'قسم محذوف'}
-                </span>}
-                <p className="text-xs text-[#7A4A50] m-0 line-clamp-2 leading-relaxed">
-                  {cat.description || 'لا يوجد وصف مدخل لهذا القسم.'}
-                </p>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="pt-4 mt-4 border-t border-[#F8E8EB] flex items-center justify-end gap-2">
-                <button
-                  onClick={() => openEdit(cat)}
-                  className="w-8 h-8 rounded-lg border border-[#F0D4D8] hover:border-[#C41E3A] text-[#7A4A50] hover:text-[#C41E3A] flex items-center justify-center transition-colors cursor-pointer"
-                  title="تعديل القسم"
-                >
-                  <Edit3 className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => openDeleteDialog(cat.id)}
-                  className="w-8 h-8 rounded-lg border border-[#F0D4D8] hover:border-red-500/40 text-[#7A4A50] hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center transition-colors cursor-pointer"
-                  title="حذف القسم"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-          </div>
+            {renderCategoryTable([parent, ...children], sortedCategories)}
+          </section>
         ))}
+
+        {orphanedCategories.length > 0 && (
+          <section className="bg-white rounded-2xl border border-amber-200 overflow-hidden shadow-xs">
+            <div className="bg-amber-50 px-5 py-3 border-b border-amber-200 text-xs font-bold text-amber-800">أقسام فرعية بلا قسم رئيسي</div>
+            <div className="divide-y divide-[#F8E8EB]">
+              {orphanedCategories.map(cat => <div key={cat.id} className="p-4 flex items-center justify-between gap-3"><span className="text-sm font-bold text-[#2D1215]">↳ {cat.name}</span><button onClick={() => openEdit(cat)} className="text-xs font-bold text-[#C41E3A] hover:underline">تعيين القسم الرئيسي</button></div>)}
+            </div>
+          </section>
+        )}
       </div>
 
       {/* Category Modal (Add / Edit) */}
@@ -557,31 +650,16 @@ export default function AdminCategories({ categories, loading = false, products,
                 <p className="text-[10px] text-[#7A4A50] mt-2 mb-0">اختره فقط إذا كان هذا القسم فرعاً داخل قسم أكبر. يفضل الاكتفاء بمستوى فرعي واحد لسهولة التصفح.</p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                <div>
-                  <label className="block text-xs font-semibold text-[#2D1215] mb-1.5">
-                    الترتيب في العرض
-                  </label>
+              <div className="pt-1">
+                <label className="flex items-center gap-2 cursor-pointer bg-[#FFF8F5] p-2.5 rounded-xl w-full sm:w-auto">
                   <input
-                    type="number"
-                    min="1"
-                    value={draft.order}
-                    onChange={e => setDraft(d => ({ ...d, order: Number(e.target.value) }))}
-                    className="w-full bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-3.5 py-2 text-xs text-[#2D1215] outline-none focus:border-[#C41E3A] focus:bg-white"
+                    type="checkbox"
+                    checked={draft.isVisible}
+                    onChange={e => setDraft(d => ({ ...d, isVisible: e.target.checked }))}
+                    className="w-4 h-4 rounded text-[#C41E3A] focus:ring-[#38BDF8]"
                   />
-                </div>
-
-                <div className="flex items-center sm:pt-6">
-                  <label className="flex items-center gap-2 cursor-pointer bg-[#FFF8F5] sm:bg-transparent p-2.5 sm:p-0 rounded-xl sm:rounded-none w-full sm:w-auto">
-                    <input
-                      type="checkbox"
-                      checked={draft.isVisible}
-                      onChange={e => setDraft(d => ({ ...d, isVisible: e.target.checked }))}
-                      className="w-4 h-4 rounded text-[#C41E3A] focus:ring-[#38BDF8]"
-                    />
-                    <span className="text-xs font-semibold text-[#2D1215]">ظاهر في المتجر للعملاء</span>
-                  </label>
-                </div>
+                  <span className="text-xs font-semibold text-[#2D1215]">ظاهر في المتجر للعملاء</span>
+                </label>
               </div>
             </div>
 

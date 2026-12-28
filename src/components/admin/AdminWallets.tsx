@@ -40,6 +40,7 @@ import {
 import Pagination from '../ui/Pagination'
 import Modal from '../ui/Modal'
 import CustomDateRangeFilter, { type DateRangeValue, isDateWithinFilter } from '../ui/CustomDateRangeFilter'
+import { normalizeWhatsAppNumber } from '../../utils/whatsapp'
 
 interface Props {
   invoices: Invoice[]
@@ -581,7 +582,7 @@ export default function AdminWallets({
                 {paginatedInvoices.map(invoice => {
                   const totals = calculateInvoiceTotals(invoice)
                   const resolvedWallet = resolveInvoiceWallet(invoice, orders, settings)
-                  const cleanPhone = invoice.customerPhone.replace(/\D/g, '')
+                  const cleanPhone = normalizeWhatsAppNumber(invoice.customerPhone)
 
                   return (
                     <tr key={invoice.id} className="hover:bg-[#FFF8F5]/80 transition-colors">

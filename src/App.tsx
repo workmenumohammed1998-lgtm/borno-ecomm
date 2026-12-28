@@ -66,6 +66,7 @@ import { useToast } from './hooks/useToast'
 import { getPublicCategories } from './utils/catalog'
 import { getFreeShippingStatus, getEffectiveCartItemPrice } from './utils/commerce'
 import { getPickupTimeRange } from './utils/pickupTime'
+import { normalizeWhatsAppNumber } from './utils/whatsapp'
 
 function createCheckoutOrderId(): string {
   const runtimeCrypto = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined
@@ -1024,7 +1025,7 @@ function AppContent() {
           ...(details.deliveryNotes ? [`ملاحظات التوصيل: ${details.deliveryNotes}`] : []),
           ...(details.notes ? [`ملاحظات الطلب: ${details.notes}`] : []),
         ].join('\n')
-        const whatsappWindow = window.open(`https://wa.me/${settings.whatsappNumber}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
+        const whatsappWindow = window.open(`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
         notify(whatsappWindow ? `تم حفظ الطلب #${orderId.slice(0, 8)} وفتح واتساب.` : `تم حفظ الطلب #${orderId.slice(0, 8)}. تعذر فتح واتساب تلقائياً؛ يمكنك إرسال التفاصيل يدوياً.`)
       } else {
         notify(`تم تسجيل الطلب #${orderId.slice(0, 8)} وحفظه في لوحة التحكم بنجاح 🎉`)
@@ -1309,7 +1310,7 @@ function AppContent() {
     }
   }
 
-  async function handleUpdateCategory(c: Category): Promise<void> {
+  async function handleUpdateCategory(c: Category, options?: { silent?: boolean }): Promise<void> {
     try {
       await updateCategory(c.id, c)
       setCategories(prev => prev.map(x => x.id === c.id ? c : x))
@@ -1318,7 +1319,7 @@ function AppContent() {
         await syncProductsCategoryName(c.id, c.name)
         setProducts(prev => prev.map(p => p.categoryId === c.id ? { ...p, categoryName: c.name } : p))
       }
-      notify('تم تحديث القسم بنجاح')
+      if (!options?.silent) notify('تم تحديث القسم بنجاح')
       void recordAuditLog({ action: 'category_update', actionLabel: 'تعديل قسم', entity: 'category', entityId: c.id, entityName: c.name, details: `تعديل القسم «${c.name}»${hasLinkedToSync ? ' وتحديث أسماء المنتجات المرتبطة' : ''}`, user: adminUser })
     } catch (err) {
       if (isNetworkError(err)) {
@@ -1329,7 +1330,7 @@ function AppContent() {
         if (hasLinkedToSync) {
           setProducts(prev => prev.map(p => p.categoryId === c.id ? { ...p, categoryName: c.name } : p))
         }
-        notify('تم حفظ تعديل القسم محلياً — سيُزامن فور عودة الإنترنت.', 'info')
+        if (!options?.silent) notify('تم حفظ تعديل القسم محلياً — سيُزامن فور عودة الإنترنت.', 'info')
         return
       }
       console.error('Update category error:', err)
@@ -1828,6 +1829,7 @@ function AppContent() {
                       user={adminUser!}
                       onAdd={handleAddCategory}
                       onUpdate={handleUpdateCategory}
+                      onReorder={updates => Promise.all(updates.map(update => handleUpdateCategory(update, { silent: true }))).then(() => undefined)}
                       onDelete={handleDeleteCategory}
                       onMoveAndDelete={handleMoveProductsAndDeleteCategory}
                       notify={(msg, type) => notify(msg, type ?? 'success')}

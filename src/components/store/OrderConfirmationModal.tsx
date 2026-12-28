@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CheckCircle2, MessageCircle, X, Copy, Check, Sparkles, ShoppingBag, Truck, MapPin, CreditCard, ChevronDown, ChevronUp } from 'lucide-react'
+import { CheckCircle2, MessageCircle, X, Copy, Check, ShoppingBag, Truck, MapPin, CreditCard, ChevronDown, ChevronUp } from 'lucide-react'
 import Modal from '../ui/Modal'
 import { BRAND } from '../../utils/brand'
 import type { Order } from '../../types'
@@ -96,7 +96,7 @@ export default function OrderConfirmationModal({
               <h2 className="font-serif text-lg sm:text-xl font-bold text-[#2D1215] m-0" style={{ fontFamily: 'Cairo, sans-serif' }}>
                 تم استلام طلبك بنجاح!
               </h2>
-              <Sparkles className="w-4 h-4 text-[#C41E3A]" />
+              <CheckCircle2 className="w-4 h-4 text-[#C41E3A]" />
             </div>
             <p className="text-xs text-[#7A4A50] m-0 mt-0.5">شكراً لثقتك بمتجر {storeName}</p>
           </div>

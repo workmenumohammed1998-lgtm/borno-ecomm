@@ -26,7 +26,7 @@ import {
   ChevronRight,
   Ticket,
   BadgePercent,
-  Sparkles,
+  Megaphone,
   UserCheck,
   History,
   Gift,
@@ -119,7 +119,7 @@ export const ALL_NAV_ITEMS: NavItem[] = [
   { id: 'reviews', label: 'آراء الزبائن', icon: Star, to: '/admin/reviews', permission: 'manage_reviews' },
 
   // ── 5. التسويق والعروض ────────────────────────
-  { id: 'promotions', label: 'العروض الترويجية', icon: Sparkles, to: '/admin/promotions', permission: 'manage_promotions', _dividerBefore: 'التسويق والعروض' },
+  { id: 'promotions', label: 'العروض الترويجية', icon: Megaphone, to: '/admin/promotions', permission: 'manage_promotions', _dividerBefore: 'التسويق والعروض' },
   { id: 'coupons', label: 'كوبونات الخصم', icon: Ticket, to: '/admin/coupons', permission: 'manage_coupons' },
   { id: 'discounts', label: 'إدارة الخصومات والعروض', icon: BadgePercent, to: '/admin/discounts', permission: 'manage_discounts' },
 
@@ -591,7 +591,7 @@ export default function AdminLayout({
         )}
 
         {/* Page Content */}
-        <div className="p-4 sm:p-6 lg:p-8 flex-1 min-w-0">
+        <div className="p-3 sm:p-4 lg:p-6 flex-1 min-w-0">
           {children}
         </div>
       </main>

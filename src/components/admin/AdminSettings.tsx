@@ -4,7 +4,11 @@ import { useParams, useNavigate } from 'react-router-dom'
 import {
   Settings,
   Save,
-  Sparkles,
+  Tag,
+  Megaphone,
+  Snowflake,
+  Share2,
+  Info,
   MessageCircle,
   LayoutDashboard,
   Truck,
@@ -34,7 +38,6 @@ import {
   CreditCard,
   ChevronLeft,
   ChevronRight,
-  Info,
   Wallet,
   Landmark,
   CheckCircle2,
@@ -864,15 +867,15 @@ export default function AdminSettings({
   const currentTab = SETTINGS_TABS.find(t => t.id === activeTab) || SETTINGS_TABS[0]
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 animate-fade-in pb-12">
+    <div className="w-full max-w-7xl mx-auto space-y-6 animate-fade-in pb-12">
 
       {/* ════════════════════════════════════════════
           PAGE HEADER & QUICK STATUS
          ════════════════════════════════════════════ */}
-      <div className="bg-white rounded-3xl border border-[#F0D4D8] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5 shadow-xs">
+      <div className="bg-white rounded-3xl border border-[#F0D4D8] p-4 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5 shadow-xs">
         <div>
           <div className="eyebrow mb-1.5 flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-[#C41E3A]" />
+            <Settings className="w-3.5 h-3.5 text-[#C41E3A]" />
             <span>لوحة التحكم • إعدادات وتخصيص المتجر</span>
           </div>
           <h1 className="font-serif text-2xl sm:text-3xl font-normal text-[#2D1215] m-0" style={{ fontFamily: 'Cairo, sans-serif' }}>
@@ -932,7 +935,7 @@ export default function AdminSettings({
 
         {/* ── TAB 1: GENERAL & STORE INFO ── */}
         {activeTab === 'general' && (
-          <div className="bg-white rounded-3xl border border-[#F0D4D8] p-6 sm:p-8 shadow-xs space-y-6 animate-fade-in">
+          <div className="bg-white rounded-3xl border border-[#F0D4D8] p-4 sm:p-8 shadow-xs space-y-6 animate-fade-in">
             {/* Tab header */}
             <div className="flex items-center gap-3 pb-4 border-b border-[#F0D4D8]">
               <div className="w-10 h-10 rounded-2xl bg-[#FFF0F3] text-[#C41E3A] flex items-center justify-center shrink-0">
@@ -1149,7 +1152,7 @@ export default function AdminSettings({
             <div className="p-4 sm:p-5 rounded-2xl border border-[#F0D4D8] bg-[#FFF8F5]/70 space-y-4">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-xl bg-[#FFF0F3] text-[#C41E3A] flex items-center justify-center shrink-0">
-                  <Sparkles className="w-4 h-4" />
+                  <Tag className="w-4 h-4" />
                 </div>
                 <div>
                   <h4 className="text-sm font-bold text-[#2D1215] m-0">مدة ظهور شارة NEW (وصل حديثاً)</h4>
@@ -1195,7 +1198,7 @@ export default function AdminSettings({
             <div className="p-4 sm:p-5 rounded-2xl border-2 border-[#F0D4D8] bg-[#FFF8F5]/60">
               <div className="flex items-start gap-3.5">
                 <div className="w-11 h-11 rounded-2xl bg-[#FFF0F3] text-[#C41E3A] flex items-center justify-center shrink-0 shadow-xs">
-                  <Sparkles className="w-5 h-5" />
+                  <Megaphone className="w-5 h-5" />
                 </div>
                 <div className="flex-1">
                   <h4 className="text-sm font-bold text-[#2D1215] m-0">شريط الأخبار والإعلانات</h4>
@@ -1221,7 +1224,7 @@ export default function AdminSettings({
                 <div className="flex items-start sm:items-center gap-3.5">
                   <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-colors shadow-xs ${draft.newYearThemeEnabled ? 'bg-gradient-to-br from-[#C41E3A] to-[#A01729] text-[#FFE59A]' : 'bg-[#FFF0F3] text-[#7A4A50]'
                     }`}>
-                    <Sparkles className="w-5 h-5" />
+                    <Snowflake className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1288,7 +1291,7 @@ export default function AdminSettings({
 
         {/* ── TAB 2: SHIPPING & DELIVERY ── */}
         {activeTab === 'shipping' && (
-          <div className="bg-white rounded-3xl border border-[#F0D4D8] p-6 sm:p-8 shadow-xs space-y-6 animate-fade-in">
+          <div className="bg-white rounded-3xl border border-[#F0D4D8] p-4 sm:p-8 shadow-xs space-y-6 animate-fade-in">
             {/* Tab header */}
             <div className="flex items-center gap-3 pb-4 border-b border-[#F0D4D8]">
               <div className="w-10 h-10 rounded-2xl bg-[#FFF0F3] text-[#C41E3A] flex items-center justify-center shrink-0">
@@ -1447,7 +1450,7 @@ export default function AdminSettings({
               </p>
 
               {/* Add City Input */}
-              <div className="flex gap-2">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] sm:flex gap-2">
                 <input
                   value={cityInput}
                   onChange={event => setCityInput(event.target.value)}
@@ -1458,13 +1461,13 @@ export default function AdminSettings({
                     }
                   }}
                   placeholder="اسم مدينة أو منطقة جديدة (مثال: دير البلح — البلد)"
-                  className="flex-1 bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-3.5 py-2.5 text-xs text-[#2D1215] outline-none focus:border-[#C41E3A] focus:bg-white transition-all shadow-inner"
+                  className="col-span-2 sm:flex-1 min-w-0 bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-3.5 py-2.5 text-xs text-[#2D1215] outline-none focus:border-[#C41E3A] focus:bg-white transition-all shadow-inner"
                 />
-                <input type="number" min="0" value={cityFeeInput} onChange={e => setCityFeeInput(e.target.value)} placeholder="السعر" disabled={!draft.deliveryFeeEnabled} className="w-24 bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-3 py-2.5 text-xs text-[#2D1215] outline-none focus:border-[#C41E3A] disabled:opacity-50" title="سعر التوصيل بالشيكل" />
+                <input type="number" min="0" value={cityFeeInput} onChange={e => setCityFeeInput(e.target.value)} placeholder="السعر" disabled={!draft.deliveryFeeEnabled} className="w-20 sm:w-24 bg-[#FFF8F5] border border-[#F0D4D8] rounded-xl px-2.5 py-2.5 text-xs text-[#2D1215] outline-none focus:border-[#C41E3A] disabled:opacity-50" title="سعر التوصيل بالشيكل" />
                 <button
                   type="button"
                   onClick={addDeliveryCity}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#C41E3A] hover:bg-[#A01729] active:scale-[0.98] px-4 py-2.5 text-xs font-bold text-white transition-all shadow-sm shrink-0 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#C41E3A] hover:bg-[#A01729] active:scale-[0.98] px-3 sm:px-4 py-2.5 text-xs font-bold text-white transition-all shadow-sm shrink-0 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>إضافة</span>
@@ -1481,9 +1484,9 @@ export default function AdminSettings({
                   return (
                     <div
                       key={`${city.name}-${index}`}
-                      className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-[#F0D4D8] bg-[#FFF8F5] hover:bg-white transition-all shadow-xs group"
+                      className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border border-[#F0D4D8] bg-[#FFF8F5] hover:bg-white transition-all shadow-xs group"
                     >
-                      <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                      <div className="flex items-center gap-2.5 flex-1 min-w-[180px]">
                         {/* Position Number */}
                         <span className="w-6 h-6 rounded-lg bg-[#F0D4D8] text-[#C41E3A] text-[11px] font-bold flex items-center justify-center shrink-0 select-none">
                           {index + 1}
@@ -1525,7 +1528,7 @@ export default function AdminSettings({
                             </button>
                           </div>
                         ) : (
-                          <div className="flex items-center gap-2 min-w-0"><span className="text-xs font-medium text-[#2D1215] truncate">{city.name}</span><input type="number" min="0" value={city.fee} onChange={e => updateDeliveryCityFee(index, e.target.value)} disabled={!draft.deliveryFeeEnabled} className="w-20 bg-white border border-[#F0D4D8] rounded-lg px-2 py-1 text-[10px] text-[#2D1215] outline-none focus:border-[#C41E3A] disabled:opacity-50" aria-label={`سعر توصيل ${city.name}`} /><span className="text-[10px] text-[#7A4A50]">₪</span></div>
+                          <div className="flex items-center gap-2 min-w-0 flex-1"><span className="text-xs font-medium text-[#2D1215] break-words leading-snug">{city.name}</span><input type="number" min="0" value={city.fee} onChange={e => updateDeliveryCityFee(index, e.target.value)} disabled={!draft.deliveryFeeEnabled} className="w-16 sm:w-20 shrink-0 bg-white border border-[#F0D4D8] rounded-lg px-1.5 sm:px-2 py-1 text-[10px] text-[#2D1215] outline-none focus:border-[#C41E3A] disabled:opacity-50" aria-label={`سعر توصيل ${city.name}`} /><span className="text-[10px] text-[#7A4A50] shrink-0">₪</span></div>
                         )}
                       </div>
 
@@ -1611,7 +1614,7 @@ export default function AdminSettings({
 
         {/* ── TAB 3: PAYMENT METHODS ── */}
         {activeTab === 'payment' && (
-          <div className="bg-white rounded-3xl border border-[#F0D4D8] p-6 sm:p-8 shadow-xs space-y-6 animate-fade-in">
+          <div className="bg-white rounded-3xl border border-[#F0D4D8] p-4 sm:p-8 shadow-xs space-y-6 animate-fade-in">
             {/* Tab header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#F0D4D8]">
               <div className="flex items-center gap-3">
@@ -1706,7 +1709,7 @@ export default function AdminSettings({
 
         {/* ── TAB 4: COMMUNICATION & ORDER ROUTING ── */}
         {activeTab === 'communication' && (
-          <div className="bg-white rounded-3xl border border-[#F0D4D8] p-6 sm:p-8 shadow-xs space-y-6 animate-fade-in">
+          <div className="bg-white rounded-3xl border border-[#F0D4D8] p-4 sm:p-8 shadow-xs space-y-6 animate-fade-in">
             {/* Tab header */}
             <div className="flex items-center gap-3 pb-4 border-b border-[#F0D4D8]">
               <div className="w-10 h-10 rounded-2xl bg-[#FFF0F3] text-[#C41E3A] flex items-center justify-center shrink-0">
@@ -1789,7 +1792,7 @@ export default function AdminSettings({
             {/* Social Media Links */}
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <Sparkles className="w-4 h-4 text-[#C41E3A]" />
+                <Share2 className="w-4 h-4 text-[#C41E3A]" />
                 <h4 className="font-serif text-base font-bold text-[#2D1215] m-0" style={{ fontFamily: 'Cairo, sans-serif' }}>
                   روابط منصات التواصل الاجتماعي
                 </h4>
@@ -1810,7 +1813,7 @@ export default function AdminSettings({
 
         {/* ── TAB 5: CURRENCIES & EXCHANGE RATES ── */}
         {activeTab === 'currencies' && (
-          <div className="bg-white rounded-3xl border border-[#F0D4D8] p-6 sm:p-8 shadow-xs space-y-6 animate-fade-in">
+          <div className="bg-white rounded-3xl border border-[#F0D4D8] p-4 sm:p-8 shadow-xs space-y-6 animate-fade-in">
             {/* Tab header */}
             <div className="flex items-center gap-3 pb-4 border-b border-[#F0D4D8]">
               <div className="w-10 h-10 rounded-2xl bg-[#FFF0F3] text-[#C41E3A] flex items-center justify-center shrink-0">
@@ -1898,7 +1901,7 @@ export default function AdminSettings({
 
         {/* ── TAB: SIGNATURE & AUTHORIZATION ── */}
         {activeTab === 'signature' && (
-          <div className="bg-white rounded-3xl border border-[#F0D4D8] p-6 sm:p-8 shadow-xs space-y-6 animate-fade-in">
+          <div className="bg-white rounded-3xl border border-[#F0D4D8] p-4 sm:p-8 shadow-xs space-y-6 animate-fade-in">
             {/* Tab header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#F0D4D8]">
               <div className="flex items-center gap-3">
@@ -1938,7 +1941,7 @@ export default function AdminSettings({
 
             {/* Explanatory banner */}
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-right flex items-start gap-3">
-              <Sparkles className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+              <Info className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
               <div className="text-xs space-y-1">
                 <p className="font-bold text-emerald-950 m-0">توقيع موحد ومعتمد تلقائياً لجميع الفواتير</p>
                 <p className="text-emerald-800 m-0 leading-relaxed">
@@ -2137,7 +2140,7 @@ export default function AdminSettings({
           }
 
           return (
-            <div className="bg-white rounded-3xl border border-[#F0D4D8] p-6 sm:p-8 shadow-xs space-y-6 animate-fade-in">
+            <div className="bg-white rounded-3xl border border-[#F0D4D8] p-4 sm:p-8 shadow-xs space-y-6 animate-fade-in">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#F0D4D8]">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-2xl bg-[#FFF0F3] text-[#C41E3A] flex items-center justify-center shrink-0"><Database className="w-5 h-5" /></div>
@@ -2207,7 +2210,7 @@ export default function AdminSettings({
           const progressPct = backupProgress.length > 0 ? Math.round((completedCount / backupProgress.length) * 100) : 0
 
           return (
-          <div className="bg-white rounded-3xl border border-[#F0D4D8] p-6 sm:p-8 shadow-xs space-y-6 animate-fade-in">
+          <div className="bg-white rounded-3xl border border-[#F0D4D8] p-4 sm:p-8 shadow-xs space-y-6 animate-fade-in">
             {/* Tab header */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#F0D4D8]">
               <div className="flex items-center gap-3">

@@ -6,7 +6,7 @@ import {
   Package,
   Layers,
   ArrowLeft,
-  Sparkles,
+  BarChart3,
   Trash2,
   CheckCircle2,
   Clock,
@@ -142,7 +142,7 @@ export default function AdminOverview({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="eyebrow mb-2">
-              <Sparkles className="w-3.5 h-3.5 text-[#C41E3A]" />
+              <BarChart3 className="w-3.5 h-3.5 text-[#C41E3A]" />
               <span>نظرة عامة على الأداء والمبيعات</span>
             </div>
             <h1 className="font-serif text-2xl sm:text-4xl font-normal text-[#2D1215] m-0 mb-2" style={{ fontFamily: 'Cairo, sans-serif' }}>

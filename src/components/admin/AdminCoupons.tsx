@@ -3,7 +3,6 @@ import {
   Plus,
   Trash2,
   Ticket,
-  Sparkles,
   Percent,
   Coins,
   Calendar,
@@ -358,7 +357,7 @@ export default function AdminCoupons({ coupons, onAdd, onUpdate, onDelete, notif
         <Modal onClose={() => setShowForm(false)} size="sm" className="rounded-3xl overflow-hidden p-0 border border-[#F0D4D8]">
           <div className="bg-white">
             {/* Modal Header */}
-            <div className="bg-[#FFF0F3] p-6 border-b border-[#F0D4D8] flex items-center justify-between">
+            <div className="bg-[#FFF0F3] p-4 sm:p-6 border-b border-[#F0D4D8] flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-[#FFF0F3] text-[#C41E3A] flex items-center justify-center border border-[#C41E3A]/20">
                   {editingCoupon ? <Edit3 className="w-5 h-5 text-[#C41E3A]" /> : <Ticket className="w-5 h-5 text-[#C41E3A]" />}
@@ -375,7 +374,7 @@ export default function AdminCoupons({ coupons, onAdd, onUpdate, onDelete, notif
             </div>
 
             {/* Modal Form */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
               {/* Code */}
               <div>
                 <label className="block text-xs font-semibold text-[#2D1215] mb-1.5 flex items-center gap-1.5">
@@ -396,7 +395,7 @@ export default function AdminCoupons({ coupons, onAdd, onUpdate, onDelete, notif
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#2D1215] mb-1.5 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-[#C41E3A]" />
+                    <Percent className="w-3.5 h-3.5 text-[#C41E3A]" />
                     <span>نوع الخصم *</span>
                   </label>
                   <SelectMenu

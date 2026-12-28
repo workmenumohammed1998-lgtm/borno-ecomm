@@ -2,7 +2,7 @@ import { useState, useRef, type FormEvent, type ChangeEvent } from 'react'
 import {
   Plus,
   Trash2,
-  Sparkles,
+  Megaphone,
   Upload,
   Link as LinkIcon,
   Package,
@@ -311,7 +311,7 @@ export default function AdminPromotions({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#F0D4D8]">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-[#FFF0F3] text-[#C41E3A] flex items-center justify-center shrink-0 border border-[#C41E3A]/20 shadow-xs">
-            <Sparkles className="w-5 h-5 text-[#C41E3A]" />
+            <Megaphone className="w-5 h-5 text-[#C41E3A]" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -342,7 +342,7 @@ export default function AdminPromotions({
       {uniquePromotions.length === 0 ? (
         <div className="text-center py-12 px-4 rounded-3xl border border-dashed border-[#F0D4D8] bg-[#FFF8F5]/60">
           <div className="w-12 h-12 rounded-2xl bg-white border border-[#F0D4D8] text-[#C41E3A] flex items-center justify-center mx-auto mb-3 shadow-xs">
-            <Sparkles className="w-6 h-6" />
+            <Megaphone className="w-6 h-6" />
           </div>
           <h4 className="text-sm font-bold text-[#2D1215] mb-1">لا توجد بنرات ترويجية حالياً</h4>
           <p className="text-xs text-[#7A4A50] max-w-sm mx-auto mb-4">
@@ -501,10 +501,10 @@ export default function AdminPromotions({
         >
           <div className="bg-white max-h-[90vh] flex flex-col">
             {/* Modal Header */}
-            <div className="bg-[#FFF0F3] p-6 border-b border-[#F0D4D8] flex items-center justify-between shrink-0">
+            <div className="bg-[#FFF0F3] p-4 sm:p-6 border-b border-[#F0D4D8] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-[#FFF0F3] text-[#C41E3A] flex items-center justify-center border border-[#C41E3A]/20">
-                  {editingPromotion ? <Edit3 className="w-5 h-5 text-[#C41E3A]" /> : <Sparkles className="w-5 h-5 text-[#C41E3A]" />}
+                  {editingPromotion ? <Edit3 className="w-5 h-5 text-[#C41E3A]" /> : <Megaphone className="w-5 h-5 text-[#C41E3A]" />}
                 </div>
                 <div>
                   <h3 className="font-serif text-lg font-bold text-[#2D1215] m-0" style={{ fontFamily: 'Cairo, sans-serif' }}>
@@ -525,7 +525,7 @@ export default function AdminPromotions({
             </div>
 
             {/* Modal Scrollable Body */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto flex-1">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-5 overflow-y-auto flex-1">
               {/* Mode Switch: Only when creating new */}
               {!editingPromotion && (
                 <div className="bg-[#FFF8F5] p-1.5 rounded-2xl border border-[#F0D4D8] flex gap-1">
@@ -554,7 +554,7 @@ export default function AdminPromotions({
                         : 'text-[#7A4A50] hover:text-[#2D1215] hover:bg-[#FFF8F5]/60'
                     }`}
                   >
-                    <Sparkles className="w-4 h-4" />
+                    <Megaphone className="w-4 h-4" />
                     <span>إعلان أو عرض ترويجي خاص</span>
                   </button>
                 </div>

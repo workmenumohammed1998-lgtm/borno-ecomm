@@ -17,7 +17,6 @@ import {
   Download,
   Clock,
   Truck,
-  Sparkles,
   ArrowUpDown,
   Tag,
   FileSpreadsheet,
@@ -2088,7 +2087,7 @@ export default function AdminInventory({
       {/* ── Modal: Receive New Batch ── */}
       {showBatchModal && (
         <Modal onClose={() => !submittingBatch && setShowBatchModal(false)} size="md">
-          <form onSubmit={handleSubmitBatch} className="p-6 sm:p-8 space-y-4">
+          <form onSubmit={handleSubmitBatch} className="p-4 sm:p-8 space-y-4">
             <div className="flex items-center justify-between border-b border-[#F0D4D8] pb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-200">
@@ -2389,7 +2388,7 @@ export default function AdminInventory({
       {/* ── Modal: Quick Stock Adjustment ── */}
       {adjustingProduct && (
         <Modal onClose={() => !submittingAdjustment && setAdjustingProduct(null)} size="sm">
-          <form onSubmit={handleSubmitAdjustment} className="p-6 sm:p-7 space-y-4">
+          <form onSubmit={handleSubmitAdjustment} className="p-4 sm:p-7 space-y-4">
             <div className="flex items-center justify-between border-b border-[#F0D4D8] pb-3">
               <h3 className="font-serif text-base font-bold text-[#2D1215] m-0">تعديل رصيد المخزون</h3>
               <button
@@ -2457,7 +2456,7 @@ export default function AdminInventory({
       {/* ── Modal / Drawer: Inspect Product Variants Details ── */}
       {inspectingProduct && (
         <Modal onClose={() => setInspectingProduct(null)} size="lg">
-          <div className="p-6 sm:p-8 space-y-5">
+          <div className="p-4 sm:p-8 space-y-5">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-[#F0D4D8] pb-4">
               <div className="flex items-center gap-3">

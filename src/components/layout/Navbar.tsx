@@ -9,7 +9,6 @@ import {
   Minus,
   Trash2,
   ArrowLeft,
-  Sparkles,
   Truck,
   AlertCircle,
   Gift,

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Sparkles, Tag, ArrowLeft, Clock, ChevronLeft, Snowflake, Volume2, VolumeX } from 'lucide-react'
+import { Gift, Tag, ArrowLeft, Clock, ChevronLeft, Snowflake, Volume2, VolumeX } from 'lucide-react'
 import type { Promotion } from '../../types'
 import { getOfferRemainingLabel, isPromotionActive, formatShortDate } from '../../utils/commerce'
 
@@ -120,7 +120,7 @@ export default function MobileStoreHero({ promotions = [], newYearThemeEnabled =
             {/* Right Side: Headline + Subtitle + Single Pill CTA */}
             <div className="relative z-10 flex-1 min-w-0 text-right flex flex-col items-start">
               <span className="inline-flex items-center gap-1 rounded-full bg-[#2D1215]/40 border border-[#F5D98A]/35 px-2.5 py-0.5 text-[9px] font-bold text-amber-100 backdrop-blur-xs mb-2">
-                <Sparkles className="w-2.5 h-2.5 text-[#F5D98A] shrink-0" />
+                <Gift className="w-2.5 h-2.5 text-[#F5D98A] shrink-0" />
                 <span>تغليف فاخر وتوصيل سريع</span>
               </span>
 

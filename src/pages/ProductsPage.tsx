@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom'
-import { Sparkles, Home, Gift } from 'lucide-react'
+import { Home, Gift } from 'lucide-react'
 import ProductGrid from '../components/store/ProductGrid'
 import type { CartItem, Product, Category } from '../types'
 
@@ -45,7 +45,7 @@ export default function ProductsPage({
       <div className="relative py-12 sm:py-16 overflow-hidden">
         <div className="container relative text-center max-w-2xl mx-auto">
           <div className="eyebrow mx-auto justify-center mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <Gift className="w-3.5 h-3.5 text-[#D4AF37]" />
             <span>كتالوج الهدايا والتغليف</span>
           </div>
           <h1 className="text-3xl sm:text-5xl font-black text-[#2D1215] m-0 mb-3 tracking-tight">

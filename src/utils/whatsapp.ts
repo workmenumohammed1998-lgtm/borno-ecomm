@@ -4,7 +4,10 @@
  * so links and copies work directly inside WhatsApp.
  */
 export function normalizeWhatsAppNumber(raw: string): string {
-  let digits = (raw || '').replace(/[^\d+]/g, '').replace(/\+/g, '')
+  const normalizedDigits = String(raw || '')
+    .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+    .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+  let digits = normalizedDigits.replace(/[^\d+]/g, '').replace(/\+/g, '')
   if (digits.startsWith('00')) digits = digits.slice(2)
   if (digits.startsWith('0')) digits = `970${digits.slice(1)}`
   return digits

@@ -156,7 +156,7 @@ function ProductCard({
             {product.isFeatured && !product.badge && (
               <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-[#FEF7E0]/95 to-[#FFF8F5]/95 backdrop-blur-xs text-[#8A6608] border border-[#D4AF37]/65 text-[10px] font-black px-2.5 py-0.5 shadow-xs">
                 <Crown className="w-2.5 h-2.5 text-[#C89B22] shrink-0" />
-                <span>منتج مميز</span>
+                <span>مميز</span>
               </span>
             )}
           </div>

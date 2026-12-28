@@ -5,7 +5,6 @@ import {
   Mail,
   MapPin,
   MessageCircle,
-  Sparkles,
   Camera,
   ThumbsUp,
   Music2,
@@ -78,7 +77,7 @@ export default function Footer({ settings }: { settings: SiteSettings }) {
             </p>
 
             <div className="inline-flex items-center gap-1.5 mt-2 rounded-full bg-white/12 border border-white/25 px-3 py-1.5 text-[11px] font-bold text-white shadow-2xs backdrop-blur-xs">
-              <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <Gift className="w-3.5 h-3.5 text-[#D4AF37]" />
               <span>هدايا تصنع الذكريات الجميلة</span>
             </div>
 

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Gift, Heart, ShieldCheck, Sparkles, Truck, Package, Check } from 'lucide-react'
+import { ArrowLeft, Gift, Heart, ShieldCheck, Truck, Package, Check } from 'lucide-react'
 
 const REASONS = [
   'تغليف فندقي مبتكر بأجود الخامات والأشرطة',
@@ -16,7 +16,7 @@ export default function StorySection() {
         <div className="md:hidden rounded-3xl border border-[#F0D4D8] bg-white/95 p-4 shadow-sm">
           <div className="mb-3">
             <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#C41E3A]">
-              <Sparkles className="w-3 h-3 text-[#D4AF37]" />
+              <Heart className="w-3 h-3 text-[#D4AF37]" />
               <span>قصتنا وهدفنا</span>
             </span>
             <h2 className="text-lg font-black text-[#2D1215] m-0 mt-0.5 leading-snug">
@@ -78,7 +78,7 @@ export default function StorySection() {
           {/* Copy */}
           <div className="order-1 lg:order-2">
             <div className="eyebrow">
-              <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <Heart className="w-3.5 h-3.5 text-[#D4AF37]" />
               <span>قصتنا وهدفنا</span>
             </div>
 

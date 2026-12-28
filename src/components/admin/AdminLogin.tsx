@@ -12,7 +12,6 @@ import {
   Loader2,
   Package,
   BarChart3,
-  Sparkles,
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { persistSupabaseSession } from '../../supabase'
@@ -130,7 +129,7 @@ export default function AdminLogin({ onSuccess }: Props) {
           {/* Badge */}
           <div className="relative z-10 flex justify-center mb-6">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/12 border border-white/22 backdrop-blur-md px-3.5 py-1.5 text-[11px] font-bold text-amber-200">
-              <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
               <span>بوابة الإدارة </span>
             </div>
           </div>
@@ -305,7 +304,7 @@ export default function AdminLogin({ onSuccess }: Props) {
             <div className="relative z-10">
               <div className="mb-8">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-white/12 border border-white/20 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-amber-200">
-                  <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
                   <span>بوابة الإدارة </span>
                 </div>
               </div>

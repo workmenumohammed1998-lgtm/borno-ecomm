@@ -1,4 +1,4 @@
-import { ShieldCheck, Truck, Gift, Heart, Sparkles, Package } from 'lucide-react'
+import { ShieldCheck, Truck, Gift, Heart, PartyPopper, Package } from 'lucide-react'
 import { useCurrency } from '../../context/CurrencyContext'
 import { getFreeShippingThreshold } from '../../utils/commerce'
 
@@ -31,7 +31,7 @@ export default function TrustFeatures({ freeShippingThreshold = 350, freeShippin
         : 'توصيل سريع بعناية فائقة إلى باب بيتك في كافة المناطق',
     },
     {
-      icon: Sparkles,
+      icon: PartyPopper,
       title: 'باقات لكافة المناسبات',
       desc: 'تخرج، زفاف، خطوبة، مواليد، ومناسبات خاصة بكل إتقان',
     },

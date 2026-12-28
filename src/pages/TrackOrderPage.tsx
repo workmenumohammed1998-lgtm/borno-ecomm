@@ -19,7 +19,6 @@ import {
   Gift,
   Calendar,
   XCircle,
-  Sparkles,
 } from 'lucide-react'
 import type { Order, OrderStatus, SiteSettings } from '../types'
 import { formatPackagingWithBreakdown } from '../context/PackagingContext'
@@ -563,7 +562,7 @@ export default function TrackOrderPage({ settings }: Props) {
               {order.status === 'مكتمل' && (
                 <div className="mt-6 p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-emerald-50 via-[#FFF8F5] to-emerald-100/60 border-2 border-emerald-300 text-center space-y-4 shadow-sm animate-scale-in">
                   <div className="w-16 h-16 rounded-3xl bg-emerald-600 text-white flex items-center justify-center mx-auto shadow-md ring-8 ring-emerald-500/10">
-                    <Sparkles className="w-8 h-8 text-amber-300 animate-pulse" />
+                    <CheckCircle2 className="w-8 h-8 text-amber-300 animate-pulse" />
                   </div>
 
                   <div className="space-y-2 max-w-lg mx-auto">
@@ -584,7 +583,7 @@ export default function TrackOrderPage({ settings }: Props) {
                       onClick={() => setReviewModalOpen(true)}
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
                     >
-                      <Sparkles className="w-4 h-4 text-amber-200" />
+                      <Package className="w-4 h-4 text-amber-200" />
                       <span>مشاركة رأيك أو تقييم التجربة</span>
                     </button>
 

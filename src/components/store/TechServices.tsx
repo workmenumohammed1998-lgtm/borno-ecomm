@@ -6,7 +6,8 @@ import {
   Heart,
   MessageCircle,
   Package,
-  Sparkles,
+  PartyPopper,
+  PenLine,
 } from 'lucide-react'
 import type { SiteSettings } from '../../types'
 import { BRAND } from '../../utils/brand'
@@ -23,7 +24,7 @@ const SERVICES = [
     points: ['بوكسات هدايا خشبية وكرتونية', 'أشرطة حريرية مخصصة', 'إكسسوارات زهور مجففة'],
   },
   {
-    icon: Sparkles,
+    icon: PartyPopper,
     title: 'تجهيز هدايا المناسبات والأعراس',
     desc: 'تنسيق كامل لهدايا التخرج، توزيعات الأعراس والمواليد، وهدايا الشركات والمؤسسات بكميات مخصصة.',
     points: ['توزيعات مواليد وأعراس', 'باقات وبوكسات التخرج', 'هدايا الشركات VIP'],
@@ -58,7 +59,7 @@ export default function TechServices({ settings }: Props) {
           <div className="flex items-center justify-between gap-2 mb-3">
             <div>
               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#C41E3A]">
-                <Sparkles className="w-3 h-3 text-[#D4AF37]" />
+                <PenLine className="w-3 h-3 text-[#D4AF37]" />
                 <span>لمسات خاصة وإتقان</span>
               </span>
               <h2 className="text-lg font-black text-[#2D1215] m-0 leading-tight">
@@ -94,7 +95,7 @@ export default function TechServices({ settings }: Props) {
         <div className="hidden md:block">
           <div className="text-center max-w-2xl mx-auto mb-10 lg:mb-12">
             <div className="eyebrow justify-center">
-              <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <PenLine className="w-3.5 h-3.5 text-[#D4AF37]" />
               <span>لمسات خاصة وإتقان</span>
             </div>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#2D1215] mt-2 mb-3 tracking-tight">

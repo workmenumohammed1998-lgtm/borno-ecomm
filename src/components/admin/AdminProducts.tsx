@@ -7,7 +7,6 @@ import {
   Trash2,
   Image as ImageIcon,
   X,
-  Sparkles,
   Upload,
   Link as LinkIcon,
   AlertCircle,
@@ -26,6 +25,7 @@ import {
   Sliders,
   Check,
   Tag,
+  Star,
 } from 'lucide-react'
 import type { Product, Category, AdminUser, ProductOption, ProductVariant } from '../../types'
 import { uploadProductImage } from '../../dataService'
@@ -605,7 +605,7 @@ export default function AdminProducts({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="eyebrow mb-1">
-              <Sparkles className="w-3.5 h-3.5 text-[#C41E3A]" />
+              <Package className="w-3.5 h-3.5 text-[#C41E3A]" />
               <span>كتالوج المعروضات</span>
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl font-normal text-[#2D1215] m-0" style={{ fontFamily: 'Cairo, sans-serif' }}>
@@ -864,8 +864,8 @@ export default function AdminProducts({
                                             <div className="flex flex-wrap items-center gap-1.5 mt-1">
                                               {p.isFeatured && (
                                                 <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-[#D4AF37] via-[#F3D77A] to-[#D4AF37] text-[#2D1215] border border-[#B89225]/50 text-[10px] font-black px-2 py-0.5 shadow-2xs">
-                                                  <Sparkles className="w-2.5 h-2.5 text-[#8A6608] shrink-0" />
-                                                  <span>منتج مميز</span>
+                                                  <Star className="w-2.5 h-2.5 text-[#8A6608] fill-[#8A6608] shrink-0" />
+                                                  <span>مميز</span>
                                                 </span>
                                               )}
                                               {p.badge && (
@@ -1044,8 +1044,8 @@ export default function AdminProducts({
                                       <div className="flex flex-wrap items-center gap-1.5 mt-1">
                                         {p.isFeatured && (
                                           <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-l from-[#D4AF37] via-[#F3D77A] to-[#D4AF37] text-[#2D1215] border border-[#B89225]/50 text-[10px] font-black px-2 py-0.5 shadow-2xs">
-                                            <Sparkles className="w-2.5 h-2.5 text-[#8A6608] shrink-0" />
-                                            <span>منتج مميز</span>
+                                            <Star className="w-2.5 h-2.5 text-[#8A6608] fill-[#8A6608] shrink-0" />
+                                            <span>مميز</span>
                                           </span>
                                         )}
                                         {p.badge && (
@@ -1310,7 +1310,7 @@ export default function AdminProducts({
                           className="w-4 h-4 rounded text-[#D4AF37] focus:ring-[#D4AF37] shrink-0"
                         />
                         <div>
-                          <span className="text-xs font-bold text-[#2D1215] block">منتج مميز</span>
+                          <span className="text-xs font-bold text-[#2D1215] block">مميز</span>
                           <span className="text-[10px] text-[#B07080]">يظهر بشارة ذهبية ويتصدر الرئيسية</span>
                         </div>
                       </label>
@@ -1620,7 +1620,7 @@ export default function AdminProducts({
                                 onClick={handleGenerateCombinations}
                                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C41E3A] to-[#A01729] text-white text-xs font-bold shadow-md hover:shadow-lg transition-all cursor-pointer"
                               >
-                                <Sparkles className="w-4 h-4 text-[#D4AF37]" />
+                                <Boxes className="w-4 h-4 text-[#D4AF37]" />
                                 <span>توليد جدول المتغيرات تلقائياً (Generate Variants)</span>
                               </button>
                             </div>

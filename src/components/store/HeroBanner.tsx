@@ -2,12 +2,7 @@ import { Link } from 'react-router-dom'
 import {
   ArrowLeft,
   Gift,
-  Heart,
-  Package,
-  Sparkles,
   ShoppingBag,
-  Truck,
-  ShieldCheck,
   Snowflake,
   PartyPopper,
 } from 'lucide-react'
@@ -55,7 +50,7 @@ export default function HeroBanner({ newYearThemeEnabled = false }: { newYearThe
           <div className="lg:col-span-7 text-center lg:text-right animate-fade-in">
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 mb-5">
               <div className="inline-flex items-center gap-2 rounded-full bg-[#FFF0F3] border border-[#F0D4D8] px-4 py-1.5 text-[#C41E3A] text-xs font-bold shadow-sm">
-                <Sparkles className="w-4 h-4 text-[#D4AF37]" />
+                <Gift className="w-4 h-4 text-[#D4AF37]" />
                 <span>البورنو للهدايا والتغليف الفاخر</span>
               </div>
               {newYearThemeEnabled && (
@@ -88,28 +83,11 @@ export default function HeroBanner({ newYearThemeEnabled = false }: { newYearThe
               </Link>
             </div>
 
-            {/* Quick trust metrics */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-3 max-w-lg mx-auto lg:mx-0">
-              {[
-                { icon: Package, label: 'تغليف فاخر ومبتكر', sub: 'أشرطة وبوكسات راقية' },
-                { icon: Truck, label: 'توصيل لباب البيت', sub: 'سريع وعناية فائقة' },
-                { icon: Heart, label: 'صُنعت بحب', sub: 'اهتمام بأدق التفاصيل' },
-              ].map(item => {
-                const Icon = item.icon
-                return (
-                  <div key={item.label} className="rounded-2xl border border-[#F0D4D8] bg-white/80 backdrop-blur-sm p-3 text-center lg:text-right shadow-sm">
-                    <Icon className="w-5 h-5 text-[#C41E3A] mx-auto lg:mx-0 mb-1" />
-                    <p className="text-xs font-black text-[#2D1215] m-0 leading-tight">{item.label}</p>
-                    <p className="text-[10px] text-[#7A4A50] m-0 mt-0.5">{item.sub}</p>
-                  </div>
-                )
-              })}
-            </div>
           </div>
 
-          {/* Visual Showcase (Gift composition) */}
+          {/* Visual Showcase — one calm editorial card, matching the mobile hero direction */}
           <div className="lg:col-span-5 relative mx-auto w-full max-w-[420px] flex items-center justify-center">
-            <div className="relative w-full aspect-square max-w-[360px] sm:max-w-[400px]">
+            <div className="relative w-full aspect-[0.94] max-w-[390px]">
 
               {/* Central crimson gift frame with pattern */}
               <div className="absolute inset-4 rounded-[2.5rem] bg-gradient-to-br from-[#2D1215] via-[#7E1225] to-[#C41E3A] border-2 border-[#F0D4D8]/60 shadow-2xl p-6 flex flex-col items-center justify-center text-center overflow-hidden">
@@ -144,38 +122,6 @@ export default function HeroBanner({ newYearThemeEnabled = false }: { newYearThe
                   <span>تسوّق الآن</span>
                   <ArrowLeft className="w-3.5 h-3.5 cta-arrow-nudge" />
                 </Link>
-              </div>
-
-              {/* Floating Badge 1 - Top Left */}
-              <div className="absolute -top-2 -left-2 sm:top-2 sm:-left-4 rounded-2xl border border-[#F0D4D8] bg-white/95 backdrop-blur-md px-3.5 py-2.5 shadow-lg animate-float-soft">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-[#FFF0F3] text-[#C41E3A] flex items-center justify-center">
-                    <Gift className="w-4 h-4" />
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[11px] font-black text-[#2D1215] m-0">بوكسات هدايا</p>
-                    <p className="text-[9px] text-[#7A4A50] m-0">تنسيق مخصص</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Floating Badge 2 - Bottom Right */}
-              <div className="absolute -bottom-2 -right-2 sm:bottom-2 sm:-right-4 rounded-2xl border border-[#F0D4D8] bg-white/95 backdrop-blur-md px-3.5 py-2.5 shadow-lg animate-float-soft" style={{ animationDelay: '1.2s' }}>
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-[#FFF0F3] text-[#C41E3A] flex items-center justify-center">
-                    <Sparkles className="w-4 h-4 text-[#D4AF37]" />
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[11px] font-black text-[#2D1215] m-0">أشرطة وبطاقات</p>
-                    <p className="text-[9px] text-[#7A4A50] m-0">عباراتك الخاصة</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Floating Badge 3 - Top Right */}
-              <div className="absolute top-1/2 -right-4 sm:-right-6 -translate-y-1/2 rounded-full border border-[#F0D4D8] bg-white/95 backdrop-blur-md px-3 py-1.5 shadow-md hidden sm:flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#2D9E5F]" />
-                <span className="text-[10px] font-bold text-[#2D1215]">جودة وضمان التوصيل</span>
               </div>
 
             </div>

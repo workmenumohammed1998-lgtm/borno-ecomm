@@ -18,7 +18,6 @@ import {
   Info,
   Copy,
   Ticket,
-  Sparkles,
   Upload,
   Trash2,
   Receipt,
@@ -770,7 +769,7 @@ export default function CheckoutModal({
               <div className="bg-white rounded-3xl border border-[#F0D4D8] p-5 shadow-sm space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#F0D4D8]">
                   <h4 className="font-bold text-sm text-[#2D1215] m-0 flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[#C41E3A]" />
+                    <ShoppingBag className="w-4 h-4 text-[#C41E3A]" />
                     <span>ملخص محتويات السلة</span>
                   </h4>
                   <span className="text-xs text-[#7A4A50] font-medium">{itemCount} قطع</span>

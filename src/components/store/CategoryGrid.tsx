@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, LayoutGrid, Sparkles, Gift } from 'lucide-react'
+import { ArrowLeft, LayoutGrid, Layers, Gift } from 'lucide-react'
 import type { Category } from '../../types'
 import { CATEGORY_PLACEHOLDER } from '../../utils/placeholder'
 import { getCategoryNameSizeClass, isWithinNewDays } from '../../utils/catalog'
@@ -21,7 +21,7 @@ export default function CategoryGrid({ categories, newCategoryDays = 14 }: Props
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 lg:mb-10">
           <div>
             <div className="eyebrow">
-              <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <Layers className="w-3.5 h-3.5 text-[#D4AF37]" />
               <span>خيارات متنوعة</span>
             </div>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#2D1215] mt-2 mb-2 tracking-tight">

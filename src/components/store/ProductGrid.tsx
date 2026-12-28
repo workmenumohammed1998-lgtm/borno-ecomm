@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useRef, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, X, Sparkles, SlidersHorizontal, ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, PackageSearch, LayoutGrid, RefreshCw, WifiOff, Tag, Star, RotateCcw } from 'lucide-react'
+import { Search, X, SlidersHorizontal, ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, PackageSearch, LayoutGrid, RefreshCw, WifiOff, Tag, Star, RotateCcw, Clock3, Percent } from 'lucide-react'
 import type { CartItem, Product, Category, ProductVariant, SelectedPackaging } from '../../types'
 import ProductCard from './ProductCard'
 import ProductModal from './ProductModal'
@@ -307,7 +307,7 @@ export default function ProductGrid({
           <div>
             {subheading && (
               <div className="eyebrow hidden md:inline-flex">
-                <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <PackageSearch className="w-3.5 h-3.5 text-[#D4AF37]" />
                 <span>{subheading}</span>
               </div>
             )}
@@ -342,9 +342,9 @@ export default function ProductGrid({
               onClick={() => { setSelectedCat(''); setPage(1) }}
               className="flex min-w-0 flex-col items-center gap-1.5 cursor-pointer group active:scale-95 transition-transform"
             >
-              <div className={`w-[4.5rem] h-[4.5rem] sm:w-22 sm:h-22 md:w-24 md:h-24 rounded-full flex items-center justify-center transition-all border-2 ${
+              <div className={`relative w-[4.5rem] h-[4.5rem] sm:w-22 sm:h-22 md:w-24 md:h-24 rounded-full flex items-center justify-center transition-all border-2 ${
                 !selectedCat
-                  ? 'border-[#C41E3A] bg-gradient-to-br from-[#C41E3A] to-[#8E1126] text-white ring-2 ring-[#C41E3A]/25 ring-offset-2 ring-offset-[#FFF8F5] shadow-md'
+                  ? 'border-[#C41E3A] bg-gradient-to-br from-[#C41E3A] to-[#8E1126] text-white'
                   : 'border-[#F0D4D8] bg-gradient-to-br from-white to-[#FFF0F3] text-[#C41E3A] shadow-xs group-hover:border-[#C41E3A]/60 group-hover:from-[#FFF0F3] group-hover:to-[#FCE4EC]'
               }`}>
                 <LayoutGrid className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2]" />
@@ -383,7 +383,7 @@ export default function ProductGrid({
                     <div className="relative">
                       <div className={`w-[4.5rem] h-[4.5rem] sm:w-22 sm:h-22 md:w-24 md:h-24 rounded-full overflow-hidden transition-all border-2 bg-white ${
                         isSelected
-                          ? 'border-[#C41E3A] ring-2 ring-[#C41E3A]/25 ring-offset-2 ring-offset-[#FFF8F5] shadow-md'
+                          ? 'border-4 border-[#C41E3A] ring-4 ring-[#C41E3A]/25 ring-offset-2 ring-offset-[#FFF8F5] shadow-lg scale-105'
                           : 'border-[#F0D4D8] shadow-xs group-hover:border-[#C41E3A]/60'
                       }`}>
                         {cat.imageUrl ? (
@@ -420,6 +420,33 @@ export default function ProductGrid({
                 )
               })
             )}
+          </div>
+        </div>
+
+        {/* Mobile-first shortcuts: the fastest path to the most useful product views. */}
+        <div className="md:hidden mb-3 rounded-2xl border border-[#F0D4D8] bg-white p-1.5 shadow-xs">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {[
+              { label: 'فلترة', count: activeAdvancedFilterCount, active: showAdvancedFilters || activeAdvancedFilterCount > 0, onClick: () => setShowAdvancedFilters(prev => !prev), icon: SlidersHorizontal, activeClass: 'bg-[#C41E3A] border-[#C41E3A] text-white', iconClass: 'text-[#C41E3A]' },
+              { label: 'وصل حديثاً', count: filterCounts.newCount, active: newOnly, onClick: () => setNewOnly(prev => !prev), icon: Clock3, activeClass: 'bg-[#FFF0F3] border-[#C41E3A] text-[#C41E3A]', iconClass: 'text-[#D4AF37]' },
+              { label: 'العروض', count: filterCounts.saleCount, active: onSaleOnly, onClick: () => setOnSaleOnly(prev => !prev), icon: Percent, activeClass: 'bg-[#FFF0F3] border-[#C41E3A] text-[#C41E3A]', iconClass: 'text-[#C41E3A]' },
+              { label: 'اختياراتنا', count: filterCounts.featuredCount, active: featuredOnly, onClick: () => setFeaturedOnly(prev => !prev), icon: Star, activeClass: 'bg-[#FEF7E0] border-[#D4AF37] text-[#8A6608]', iconClass: 'text-[#D4AF37]' },
+            ].map(item => {
+              const Icon = item.icon
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={item.onClick}
+                  disabled={item.label !== 'فلترة' && item.count === 0}
+                  className={`flex-none w-[108px] min-w-[108px] box-border overflow-hidden rounded-xl border px-2 py-1.5 flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${item.active ? item.activeClass : 'bg-[#FFF8F5] border-[#F0D4D8] text-[#7A4A50]'}`}
+                >
+                  <Icon className={`w-3.5 h-3.5 shrink-0 ${item.active ? '' : item.iconClass} ${item.label === 'اختياراتنا' && item.active ? 'fill-[#8A6608]' : ''}`} />
+                  <span className="min-w-0 truncate text-[9.5px] font-black leading-none tracking-tight">{item.label}</span>
+                  <span className={`shrink-0 min-w-4 h-4 px-0.5 rounded-full inline-flex items-center justify-center text-[8px] font-black leading-none ${item.active ? 'bg-white/80 text-[#C41E3A]' : 'bg-white text-[#B07080]'}`}>{item.count}</span>
+                </button>
+              )
+            })}
           </div>
         </div>
 
@@ -475,8 +502,18 @@ export default function ProductGrid({
             </div>
           </div>
 
-          {/* Quick Filters Bar */}
-          <div className="mt-2.5 pt-2.5 border-t border-[#F8E8EB] flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        </div>
+
+        {/* Quick access shortcuts — separate from search for easier discovery. */}
+        <div className="hidden md:block bg-white rounded-2xl sm:rounded-3xl border border-[#F0D4D8] p-3 sm:p-4 mb-4 md:mb-5 shadow-xs">
+          <div className="flex items-center justify-between gap-3 mb-2.5 px-1">
+            <div>
+              <p className="text-xs sm:text-sm font-black text-[#2D1215] m-0">تصفّح سريع</p>
+              <p className="text-[10px] sm:text-[11px] text-[#7A4A50] m-0 mt-0.5">اختصارات لأكثر الخيارات طلبًا</p>
+            </div>
+            <span className="hidden sm:inline-flex text-[10px] font-bold text-[#C41E3A] bg-[#FFF0F3] border border-[#F0D4D8] rounded-full px-2.5 py-1">اختر ما يناسبك</span>
+          </div>
+          <div className="flex items-center gap-2.5 overflow-x-auto md:flex-wrap md:overflow-visible no-scrollbar pb-1">
             <button
               type="button"
               onClick={() => setShowAdvancedFilters(prev => !prev)}
@@ -507,15 +544,15 @@ export default function ProductGrid({
               <button
                 type="button"
                 onClick={() => setNewOnly(prev => !prev)}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                className={`shrink-0 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer whitespace-nowrap ${
                   newOnly
                     ? 'bg-gradient-to-l from-[#C41E3A] to-[#A01729] text-white border-[#C41E3A] shadow-xs'
                     : 'bg-white text-[#C41E3A] border-[#F0D4D8] hover:border-[#C41E3A]/50 hover:bg-[#FFF0F3]'
                 }`}
               >
-                <Sparkles className={`w-3.5 h-3.5 ${newOnly ? 'text-[#FFE59A]' : 'text-[#D4AF37]'}`} />
+                <Clock3 className={`w-3.5 h-3.5 ${newOnly ? 'text-[#FFE59A]' : 'text-[#D4AF37]'}`} />
                 <span>وصل حديثاً</span>
-                <span className={`text-[10px] px-1.5 rounded-full font-black ${
+                <span className={`inline-flex min-w-6 h-5 items-center justify-center text-[10px] px-1.5 mr-0.5 rounded-full font-black ${
                   newOnly ? 'bg-white text-[#C41E3A]' : 'bg-[#FFF0F3] text-[#C41E3A]'
                 }`}>
                   {filterCounts.newCount}
@@ -527,15 +564,15 @@ export default function ProductGrid({
               <button
                 type="button"
                 onClick={() => setOnSaleOnly(prev => !prev)}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                className={`shrink-0 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer whitespace-nowrap ${
                   onSaleOnly
                     ? 'bg-gradient-to-l from-[#C41E3A] to-[#A01729] text-white border-[#C41E3A] shadow-[0_6px_14px_-6px_rgba(196,30,58,0.55)] ring-1 ring-[#D4AF37]/35'
                     : 'bg-gradient-to-l from-[#FFF0F3] to-[#FFE3E8] text-[#C41E3A] border-[#C41E3A]/40 shadow-2xs hover:border-[#C41E3A] hover:from-[#FFE4E9] hover:to-[#FFD6DE]'
                 }`}
               >
-                <Tag className="w-3.5 h-3.5 shrink-0" />
+                <Percent className="w-3.5 h-3.5 shrink-0" />
                 <span>عروض وتخفيضات</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                <span className={`inline-flex min-w-6 h-5 items-center justify-center text-[10px] px-1.5 mr-0.5 rounded-full font-black ${
                   onSaleOnly ? 'bg-white text-[#C41E3A]' : 'bg-[#C41E3A] text-white'
                 }`}>
                   {filterCounts.saleCount}
@@ -547,7 +584,7 @@ export default function ProductGrid({
               <button
                 type="button"
                 onClick={() => setFeaturedOnly(prev => !prev)}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                className={`shrink-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer whitespace-nowrap ${
                   featuredOnly
                     ? 'bg-gradient-to-r from-[#D4AF37] to-[#B8941F] text-white border-[#D4AF37] shadow-xs'
                     : 'bg-white text-[#7A4A50] border-[#F0D4D8] hover:border-[#D4AF37] hover:text-[#9A7B16]'
@@ -555,7 +592,7 @@ export default function ProductGrid({
               >
                 <Star className={`w-3.5 h-3.5 ${featuredOnly ? 'fill-white' : 'text-[#D4AF37] fill-[#D4AF37]/20'}`} />
                 <span>اختيارات البورنو</span>
-                <span className={`text-[10px] px-1.5 rounded-full ${
+                <span className={`inline-flex min-w-6 h-5 items-center justify-center text-[10px] px-1.5 mr-0.5 rounded-full ${
                   featuredOnly ? 'bg-white/25 text-white' : 'bg-amber-50 text-[#9A7B16]'
                 }`}>
                   {filterCounts.featuredCount}
@@ -589,10 +626,11 @@ export default function ProductGrid({
               )
             })}
           </div>
+        </div>
 
-          {/* Collapsible Advanced Filters Panel */}
+        {/* Collapsible Advanced Filters Panel */}
           {showAdvancedFilters && (
-            <div className="mt-3 pt-3 border-t border-[#F0D4D8] grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 animate-fade-in">
+            <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#F0D4D8] p-2.5 sm:p-4 mb-4 md:mb-6 shadow-xs mt-3 pt-3 grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 animate-fade-in">
               {/* Price Range */}
               <div className="bg-[#FFF8F5] rounded-2xl p-3 border border-[#F0D4D8]/80 space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -717,7 +755,7 @@ export default function ProductGrid({
                           : 'bg-white text-[#C41E3A] border-[#F0D4D8] hover:border-[#C41E3A]/50'
                       }`}
                     >
-                      <Sparkles className={`w-3 h-3 ${newOnly ? 'text-[#FFE59A]' : 'text-[#D4AF37]'}`} />
+                      <Clock3 className={`w-3 h-3 ${newOnly ? 'text-[#FFE59A]' : 'text-[#D4AF37]'}`} />
                       <span>وصل حديثاً (NEW)</span>
                     </button>
                   )}
@@ -745,7 +783,7 @@ export default function ProductGrid({
                           : 'bg-white text-[#7A4A50] border-[#F0D4D8] hover:border-[#C41E3A]/50'
                       }`}
                     >
-                      <Tag className="w-3 h-3" />
+                      <Percent className="w-3 h-3" />
                       <span>عروض وتخفيضات</span>
                     </button>
                   )}
@@ -770,7 +808,6 @@ export default function ProductGrid({
               </div>
             </div>
           )}
-        </div>
 
         {/* Subcategory navigation — separate from product filters */}
         {selectedSubcategories.length > 0 && (
@@ -852,7 +889,7 @@ export default function ProductGrid({
                 onClick={() => setNewOnly(false)}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FFF0F3] text-[#C41E3A] border border-[#D4AF37]/60 hover:bg-[#C41E3A] hover:text-white transition-colors cursor-pointer"
               >
-                <Sparkles className="w-3 h-3" />
+                <Tag className="w-3 h-3" />
                 <span>وصل حديثاً</span>
                 <X className="w-3 h-3" />
               </button>

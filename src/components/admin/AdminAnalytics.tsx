@@ -9,7 +9,7 @@ import {
   Tablet,
   Share2,
   Calendar,
-  Sparkles,
+  BarChart3,
   ArrowUpRight,
   Flame,
   Radio,
@@ -197,7 +197,7 @@ export default function AdminAnalytics({ notify }: Props) {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div>
             <div className="eyebrow mb-1">
-              <Sparkles className="w-3.5 h-3.5 text-[#C41E3A]" />
+              <BarChart3 className="w-3.5 h-3.5 text-[#C41E3A]" />
               <span>لوحة القياس والرصد المباشر</span>
               {isFromDatabase ? (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mr-2">

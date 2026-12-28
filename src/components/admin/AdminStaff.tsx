@@ -13,7 +13,6 @@ import {
   Mail,
   Phone,
   User,
-  Sparkles,
   AlertCircle,
   Check,
   X,
@@ -266,7 +265,7 @@ export default function AdminStaff({ currentUser, notify }: Props) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div>
             <div className="eyebrow mb-1">
-              <Sparkles className="w-3.5 h-3.5 text-[#C41E3A]" />
+              <Users className="w-3.5 h-3.5 text-[#C41E3A]" />
               <span>فريق العمل والحوكمة</span>
               {isFromDb ? (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mr-2">

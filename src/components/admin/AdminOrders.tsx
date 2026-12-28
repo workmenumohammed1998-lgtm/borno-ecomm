@@ -4,7 +4,7 @@ import {
   ArrowUpDown, CalendarDays, Check, CheckCircle2, Clock, Copy, CreditCard, Download,
   ExternalLink, FilePenLine, ImageDown, LayoutGrid, List, Loader2,
   MapPin, MessageCircle, Package, Phone, Printer, Receipt, ReceiptText,
-  Search, Send, ShoppingBag, Sparkles, Ticket, Trash2, Truck, X, ChevronDown,
+  Search, Send, ShoppingBag, Ticket, Trash2, Truck, X, ChevronDown,
 } from 'lucide-react'
 import type {
   AdminUser, Invoice, InvoiceDraft, InvoiceSignature, Order, OrderStatus,
@@ -25,6 +25,7 @@ import { printThermalOrder } from '../../utils/invoice'
 import { formatOrderItemName } from '../../utils/orderItemDisplay'
 import { formatAdminDateTime } from '../../utils/adminDate'
 import { PRODUCT_PLACEHOLDER } from '../../utils/placeholder'
+import { normalizeWhatsAppNumber, whatsappLink } from '../../utils/whatsapp'
 import {
   buildInvoiceShareText, buildManualInvoiceHtml, createManualInvoiceImage,
   downloadManualInvoiceImage, invoiceDateLabel, invoiceWhatsAppLink,
@@ -175,7 +176,6 @@ function ContactActions({ phone, compact = false }: { phone?: string; compact?: 
   const [open, setOpen] = useState(false)
   const rawPhone = (phone || '').trim()
   const phoneValue = rawPhone.replace(/[^\d+]/g, '')
-  const whatsappValue = rawPhone.replace(/[^\d]/g, '')
 
   if (!rawPhone || !phoneValue) return <span className="text-[11px] text-[#B07080]">لا يوجد رقم</span>
 
@@ -202,7 +202,7 @@ function ContactActions({ phone, compact = false }: { phone?: string; compact?: 
           <a href={`tel:${phoneValue}`} className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-[#2D1215] hover:bg-[#FFF0F3] no-underline" role="menuitem">
             <Phone className="w-3.5 h-3.5 text-[#C41E3A]" /> اتصال هاتفي
           </a>
-          <a href={`https://wa.me/${whatsappValue}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-50 no-underline" role="menuitem">
+          <a href={whatsappLink(rawPhone)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-50 no-underline" role="menuitem">
             <MessageCircle className="w-3.5 h-3.5 text-emerald-600" /> واتساب
           </a>
         </div>
@@ -212,10 +212,7 @@ function ContactActions({ phone, compact = false }: { phone?: string; compact?: 
 }
 
 function getWhatsAppNumber(phone?: string) {
-  const d = (phone ?? '').replace(/\D/g, '')
-  if (d.startsWith('00')) return d.slice(2)
-  if (d.startsWith('0'))  return `972${d.slice(1)}`
-  return d
+  return normalizeWhatsAppNumber(phone ?? '')
 }
 
 function getOrderTrackingUrl(order: Pick<Order, 'id' | 'phone'>) {
@@ -451,7 +448,7 @@ export default function AdminOrders({
       <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#F0D4D8] p-5 sm:p-7 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="eyebrow mb-1"><Sparkles className="w-3.5 h-3.5 text-[#C41E3A]" /><span>طلبات الزبائن والمتابعة</span></div>
+            <div className="eyebrow mb-1"><ShoppingBag className="w-3.5 h-3.5 text-[#C41E3A]" /><span>طلبات الزبائن والمتابعة</span></div>
             <h1 className="font-serif text-2xl sm:text-3xl font-normal text-[#2D1215] m-0" style={{ fontFamily: 'Cairo, sans-serif' }}>إدارة الطلبات</h1>
             <p className="text-xs text-[#7A4A50] m-0 mt-1">استعرض الطلبات، تابع حالتها، وأدِر كل تفاصيلها من مكان واحد.</p>
           </div>
@@ -584,7 +581,7 @@ export default function AdminOrders({
       )}
       {deletingOrder && (
         <Modal onClose={() => !isDeleting && setDeletingOrder(null)} size="sm">
-          <div className="p-6 sm:p-8">
+          <div className="p-4 sm:p-8">
             <div className="flex items-center gap-3 mb-5">
               <div className="w-10 h-10 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center text-red-600 shrink-0">
                 <Trash2 className="w-5 h-5" />
@@ -1236,7 +1233,7 @@ function PaymentConfirmationModal({ order, settings, busy, onClose, onConfirm }:
 
   return (
     <Modal onClose={onClose} size="md">
-      <form onSubmit={submit} className="p-6 sm:p-8">
+      <form onSubmit={submit} className="p-4 sm:p-8">
         <div className="flex items-start justify-between gap-4 border-b border-[#F0D4D8] pb-4">
           <div className="flex items-start gap-3">
             <div className="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
@@ -1515,7 +1512,7 @@ function OrderEditor({ order, settings, onClose, onSave }: { order: Order; setti
 
   return (
     <Modal onClose={onClose} size="lg">
-      <form onSubmit={submit} className="p-6 sm:p-8">
+      <form onSubmit={submit} className="p-4 sm:p-8">
         <div className="flex items-start justify-between gap-4 border-b border-[#F0D4D8] pb-4">
           <div>
             <h2 className="font-serif text-2xl text-[#2D1215] m-0">تعديل الطلب</h2>

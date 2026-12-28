@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, MessageSquarePlus, Quote, Sparkles } from 'lucide-react'
+import { ChevronLeft, ChevronRight, MessageSquarePlus, MessageSquareQuote, Quote } from 'lucide-react'
 import type { CustomerReview } from '../../types'
 import ReviewModal, { StarRatingDisplay } from './ReviewModal'
 
@@ -14,12 +14,16 @@ const ACCENTS = [
 ]
 
 const AUTO_SLIDE_MS = 4000
+const DESKTOP_REVIEWS_PER_PAGE = 3
 
 export default function Testimonials({ reviews = [] }: Props) {
   const visibleReviews = reviews.filter(r => r.isVisible)
   const [modalOpen, setModalOpen] = useState(false)
   const [mobileIdx, setMobileIdx] = useState(0)
+  const [desktopPage, setDesktopPage] = useState(0)
   const touchStartX = useRef<number | null>(null)
+
+  const desktopPageCount = Math.max(1, Math.ceil(visibleReviews.length / DESKTOP_REVIEWS_PER_PAGE))
 
   useEffect(() => {
     if (mobileIdx >= visibleReviews.length) {
@@ -28,12 +32,24 @@ export default function Testimonials({ reviews = [] }: Props) {
   }, [mobileIdx, visibleReviews.length])
 
   useEffect(() => {
+    if (desktopPage >= desktopPageCount) setDesktopPage(0)
+  }, [desktopPage, desktopPageCount])
+
+  useEffect(() => {
     if (visibleReviews.length <= 1) return
     const timer = window.setInterval(() => {
       setMobileIdx(prev => (prev + 1) % visibleReviews.length)
     }, AUTO_SLIDE_MS)
     return () => window.clearInterval(timer)
   }, [visibleReviews.length])
+
+  useEffect(() => {
+    if (desktopPageCount <= 1) return
+    const timer = window.setInterval(() => {
+      setDesktopPage(prev => (prev + 1) % desktopPageCount)
+    }, AUTO_SLIDE_MS + 1000)
+    return () => window.clearInterval(timer)
+  }, [desktopPageCount])
 
   function handleTouchStart(e: React.TouchEvent) {
     touchStartX.current = e.touches[0]?.clientX ?? null
@@ -59,7 +75,7 @@ export default function Testimonials({ reviews = [] }: Props) {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 md:mb-10 lg:mb-12">
           <div className="max-w-2xl">
             <div className="eyebrow">
-              <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <MessageSquareQuote className="w-3.5 h-3.5 text-[#D4AF37]" />
               <span>لحظات من الفرح</span>
             </div>
             <h2 className="text-xl sm:text-3xl lg:text-4xl font-black text-[#2D1215] mt-2 mb-1.5 tracking-tight">
@@ -95,9 +111,14 @@ export default function Testimonials({ reviews = [] }: Props) {
           </div>
         ) : (
           <>
-            {/* Desktop Grid */}
-            <div className="hidden md:grid md:grid-cols-3 gap-5">
-              {visibleReviews.map((review, index) => {
+            {/* Desktop Carousel — keeps reviews in one row instead of stacking every review. */}
+            <div className="hidden md:block relative">
+              <div className="grid grid-cols-3 gap-5">
+              {visibleReviews.slice(
+                desktopPage * DESKTOP_REVIEWS_PER_PAGE,
+                (desktopPage + 1) * DESKTOP_REVIEWS_PER_PAGE,
+              ).map((review, pageIndex) => {
+                const index = desktopPage * DESKTOP_REVIEWS_PER_PAGE + pageIndex
                 const accent = ACCENTS[index % ACCENTS.length]
                 const initials = review.customerName.trim().charAt(0) || 'ع'
                 return (
@@ -133,6 +154,43 @@ export default function Testimonials({ reviews = [] }: Props) {
                   </article>
                 )
               })}
+              </div>
+
+              {desktopPageCount > 1 && (
+                <div className="flex items-center justify-between mt-5 px-1">
+                  <div className="flex items-center gap-1.5">
+                    {Array.from({ length: desktopPageCount }).map((_, page) => (
+                      <button
+                        key={page}
+                        type="button"
+                        onClick={() => setDesktopPage(page)}
+                        aria-label={`عرض مجموعة الآراء ${page + 1}`}
+                        className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                          page === desktopPage ? 'w-6 bg-[#C41E3A]' : 'w-1.5 bg-[#C41E3A]/25 hover:bg-[#C41E3A]/50'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setDesktopPage(prev => (prev - 1 + desktopPageCount) % desktopPageCount)}
+                      className="w-9 h-9 rounded-full bg-white border border-[#F0D4D8] text-[#7A4A50] hover:border-[#C41E3A] hover:text-[#C41E3A] flex items-center justify-center cursor-pointer transition-colors"
+                      aria-label="الآراء السابقة"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDesktopPage(prev => (prev + 1) % desktopPageCount)}
+                      className="w-9 h-9 rounded-full bg-white border border-[#F0D4D8] text-[#7A4A50] hover:border-[#C41E3A] hover:text-[#C41E3A] flex items-center justify-center cursor-pointer transition-colors"
+                      aria-label="الآراء التالية"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Mobile Carousel (same UX as Promotions) */}
