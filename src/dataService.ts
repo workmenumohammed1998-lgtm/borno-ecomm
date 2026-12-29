@@ -613,6 +613,12 @@ export async function addProduct(p: any) {
   const rows = await supabaseRequest<any[]>('products', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(payload) })
   return String(rows[0].id)
 }
+
+/** Persist the complete catalog order atomically in the database. */
+export async function reorderProducts(productIds: string[]): Promise<void> {
+  await supabaseRpc('reorder_products', { p_product_ids: productIds })
+}
+
 const productStorageUrls = (p: any) => [
   ...(Array.isArray(p?.images) ? p.images.map((image: any) => typeof image === 'string' ? image : image?.url || '') : []),
   ...(Array.isArray(p?.variants) ? p.variants.map((variant: any) => variant?.imageUrl || variant?.image_url || '') : []),

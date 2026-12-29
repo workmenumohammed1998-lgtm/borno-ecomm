@@ -15,6 +15,7 @@ import {
   deleteSubscriber,
   addProduct,
   updateProduct,
+  reorderProducts,
   deleteProduct,
   deleteStorageUrls,
   addCategory,
@@ -312,6 +313,17 @@ function AdminGuard({
 }
 
 function applySavedProductOrder(items: Product[], savedOrder?: string[]): Product[] {
+  const numericOrders = items
+    .map(item => item.order)
+    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+  const persistedOrder = numericOrders.length > 0 && (new Set(numericOrders).size > 1 || !savedOrder?.length)
+  if (persistedOrder) {
+    return [...items].sort((a, b) => {
+      const aOrder = typeof a.order === 'number' && Number.isFinite(a.order) ? a.order : Number.MAX_SAFE_INTEGER
+      const bOrder = typeof b.order === 'number' && Number.isFinite(b.order) ? b.order : Number.MAX_SAFE_INTEGER
+      return aOrder - bOrder || a.id.localeCompare(b.id)
+    })
+  }
   let ids = savedOrder
   if (!ids || ids.length === 0) {
     try {
@@ -322,11 +334,12 @@ function applySavedProductOrder(items: Product[], savedOrder?: string[]): Produc
   if (!ids || ids.length === 0) return items
   const map = new Map<string, number>()
   ids.forEach((id, idx) => map.set(id, idx))
-  return [...items].sort((a, b) => {
+  const legacyOrdered = [...items].sort((a, b) => {
     const aOrder = map.has(a.id) ? map.get(a.id)! : 999999
     const bOrder = map.has(b.id) ? map.get(b.id)! : 999999
     return aOrder - bOrder
   })
+  return ids.length > 0 ? legacyOrdered.map((item, index) => ({ ...item, order: index + 1 })) : legacyOrdered
 }
 
 // ─── App ──────────────────────────────────────────────────────────────────────
@@ -1182,27 +1195,29 @@ function AppContent() {
 
   // Products
   async function handleAddProduct(p: Product): Promise<void> {
+    const nextOrder = products.reduce((max, product) => Math.max(max, Number(product.order) || 0), 0) + 1
+    const productToAdd = { ...p, order: nextOrder }
     try {
-      const { id, ...rest } = p
+      const { id, ...rest } = productToAdd
       const docId = await addProduct(rest)
-      setProducts(prev => [{ ...p, id: docId }, ...prev])
+      setProducts(prev => [...prev, { ...productToAdd, id: docId }])
       notify('تمت إضافة المنتج بنجاح')
       void recordAuditLog({
         action: 'product_create',
         actionLabel: 'إضافة منتج',
         entity: 'product',
         entityId: docId,
-        entityName: p.name,
-        details: `إضافة منتج جديد: «${p.name}» بسعر ${p.price} شيكل`,
+        entityName: productToAdd.name,
+        details: `إضافة منتج جديد: «${productToAdd.name}» بسعر ${productToAdd.price} شيكل`,
         user: adminUser,
       })
     } catch (err) {
       if (isNetworkError(err)) {
         reportNetworkOnline(false)
-        const { id: _id, ...rest } = p
+        const { id: _id, ...rest } = productToAdd
         const tempId = `offline-${Date.now().toString(36)}`
         enqueueOfflineAction('product_add', `إضافة منتج: ${p.name}`, rest)
-        setProducts(prev => [{ ...p, id: tempId }, ...prev])
+        setProducts(prev => [...prev, { ...productToAdd, id: tempId }])
         notify('تم حفظ المنتج محلياً لعدم توفر الإنترنت — سيُرفع تلقائياً فور عودة الاتصال.', 'info')
         return
       }
@@ -1270,18 +1285,16 @@ function AppContent() {
   }
 
   async function handleReorderProducts(reordered: Product[]): Promise<void> {
-    setProducts(reordered)
     const productIds = reordered.map(p => p.id)
     try {
-      localStorage.setItem('mz_product_order', JSON.stringify(productIds))
-    } catch { }
-    try {
+      await reorderProducts(productIds)
+      const orderedProducts = reordered.map((product, index) => ({ ...product, order: index + 1 }))
+      setProducts(orderedProducts)
       productOrderRef.current = productIds
-      const merged = await patchSiteSettings({ productOrder: productIds }, settings)
-      setSettings(merged)
+      try { localStorage.setItem('mz_product_order', JSON.stringify(productIds)) } catch { }
       notify('تم حفظ ترتيب الأصناف بنجاح ✓', 'success')
     } catch (err) {
-      console.error('Failed to update product order in settings:', err)
+      console.error('Failed to persist product order:', err)
       notify('تعذر حفظ ترتيب الأصناف في قاعدة البيانات. لم يتم تثبيت التغيير.', 'error')
     }
   }

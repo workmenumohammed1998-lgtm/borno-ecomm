@@ -372,7 +372,11 @@ export async function supabaseRpc<T>(functionName: string, args: Record<string, 
     Object.assign(error, { code, details, status: response.status, raw })
     throw error
   }
-  const result = (await response.json()) as T
+  // PostgreSQL functions returning void commonly produce HTTP 204 with an
+  // empty body. Treat that as a successful RPC instead of trying to parse it
+  // as JSON and incorrectly reporting a database failure.
+  const responseText = await response.text()
+  const result = (responseText ? JSON.parse(responseText) : undefined) as T
   // RPCs can mutate more than one table, so invalidate all read snapshots.
   invalidateSupabaseReadCache()
   return result

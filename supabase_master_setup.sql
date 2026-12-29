@@ -71,9 +71,13 @@ create table if not exists public.products (
   has_variants boolean not null default false,
   sku text,
   order_count integer not null default 0,
+  sort_order integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Product order is the single source of truth shared by the dashboard and store.
+alter table public.products add column if not exists sort_order integer not null default 0;
 
 -- حقول الخصم الموحدة (للتوافق مع المنتجات القديمة)
 alter table public.products add column if not exists discount_price numeric(12, 2);
@@ -383,8 +387,27 @@ alter table public.inventory_transactions
 -- 5. فهارس الأداء (Performance Indexes)
 -- ==============================================================================
 create index if not exists idx_products_category on public.products(category_id);
+create index if not exists idx_products_sort_order on public.products(sort_order, id);
 create index if not exists idx_products_is_available on public.products(is_available);
 create index if not exists idx_products_stock on public.products(stock_quantity, is_available);
+
+-- Atomically persist the complete catalog order sent by the dashboard.
+create or replace function public.reorder_products(p_product_ids text[])
+returns void
+language sql
+security invoker
+set search_path = public
+as $$
+  update public.products as p
+  set sort_order = ordered.position,
+      updated_at = now()
+  from (
+    select product_id, row_number() over (order by position) - 1 as position
+    from unnest(p_product_ids) with ordinality as input(product_id, position)
+  ) as ordered
+  where p.id = ordered.product_id;
+$$;
+grant execute on function public.reorder_products(text[]) to anon, authenticated;
 create index if not exists idx_orders_phone on public.orders(phone);
 create index if not exists idx_orders_status on public.orders(status);
 create index if not exists idx_orders_payment_status on public.orders(payment_status);

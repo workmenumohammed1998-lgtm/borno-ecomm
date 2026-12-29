@@ -30,6 +30,7 @@ interface Props {
 }
 
 const SORT_OPTIONS = [
+  { value: 'custom', label: 'الترتيب المخصص' },
   { value: 'newest', label: 'الأحدث أولاً' },
   { value: 'featured', label: 'اختيارات البورنو أولاً' },
   { value: 'on-sale', label: 'العروض والتخفيضات أولاً' },
@@ -87,7 +88,7 @@ export default function ProductGrid({
   const [query, setQuery] = useState(initialQuery)
   const deferredQuery = useDeferredValue(query)
   const [selectedCat, setSelectedCat] = useState(initialCategory)
-  const [sort, setSort] = useState('newest')
+  const [sort, setSort] = useState('custom')
   const [availabilityFilter, setAvailabilityFilter] = useState<'all' | 'in_stock' | 'out_of_stock'>('all')
   const [newOnly, setNewOnly] = useState(false)
   const [onSaleOnly, setOnSaleOnly] = useState(false)
@@ -236,10 +237,12 @@ export default function ProductGrid({
       )
     }
     const sortFn = (a: Product, b: Product) => {
-      if (featured && sort === 'newest' && Boolean(a.isFeatured) !== Boolean(b.isFeatured)) {
-        return a.isFeatured ? -1 : 1
-      }
       switch (sort) {
+        case 'custom': {
+          const aOrder = typeof a.order === 'number' && Number.isFinite(a.order) ? a.order : Number.MAX_SAFE_INTEGER
+          const bOrder = typeof b.order === 'number' && Number.isFinite(b.order) ? b.order : Number.MAX_SAFE_INTEGER
+          return aOrder - bOrder || a.id.localeCompare(b.id)
+        }
         case 'featured':
           if (Boolean(a.isFeatured) !== Boolean(b.isFeatured)) return a.isFeatured ? -1 : 1
           return (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
@@ -255,6 +258,10 @@ export default function ProductGrid({
         default:           return (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
       }
     }
+
+    // The custom order must remain identical to the order managed in the
+    // dashboard. Other user-selected sorts retain the stock-first behavior.
+    if (sort === 'custom') return list.sort(sortFn)
 
     // Split into in-stock products and out-of-stock products in a single pass
     // Out-of-stock items are pushed to the very end of the catalog/category
