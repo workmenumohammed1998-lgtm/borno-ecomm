@@ -35,6 +35,7 @@ interface Props {
   cartTotal: number
   cartItems: CartItem[]
   onRemoveItem: (id: string) => void
+  onClearCart?: () => void
   onUpdateQty?: (id: string, qty: number) => void
   onCheckout: () => void
   settings?: SiteSettings
@@ -61,6 +62,7 @@ export default function Navbar({
   cartTotal,
   cartItems,
   onRemoveItem,
+  onClearCart,
   onUpdateQty,
   onCheckout,
   settings,
@@ -78,6 +80,7 @@ export default function Navbar({
   const [favoritesOpen, setFavoritesOpen] = useState(false)
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const [confirmClearCart, setConfirmClearCart] = useState(false)
 
   const { formatPrice } = useCurrency()
   const navigate = useNavigate()
@@ -604,13 +607,29 @@ export default function Navbar({
                   </p>
                 </div>
               </div>
-              <button
-                onClick={() => setCartOpen(false)}
-                className="w-9 h-9 rounded-xl border border-[#F0D4D8] hover:bg-[#FFF0F3] hover:border-[#C41E3A]/40 flex items-center justify-center text-[#7A4A50] hover:text-[#C41E3A] transition-colors"
-                aria-label="إغلاق السلة"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                {cartItems.length > 0 && onClearCart && (
+                  confirmClearCart ? (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] font-bold text-red-600">إفراغ السلة؟</span>
+                      <button type="button" onClick={() => { onClearCart(); setConfirmClearCart(false) }} className="rounded-lg bg-red-600 px-2 py-1 text-[10px] font-bold text-white">نعم</button>
+                      <button type="button" onClick={() => setConfirmClearCart(false)} className="rounded-lg border border-[#F0D4D8] bg-white px-2 py-1 text-[10px] font-bold text-[#7A4A50]">لا</button>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => setConfirmClearCart(true)} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2 py-1.5 text-[10px] font-bold text-red-600 hover:bg-red-50" title="إفراغ السلة">
+                      <Trash2 className="w-3.5 h-3.5" />
+                      إفراغ
+                    </button>
+                  )
+                )}
+                <button
+                  onClick={() => { setCartOpen(false); setConfirmClearCart(false) }}
+                  className="w-9 h-9 rounded-xl border border-[#F0D4D8] hover:bg-[#FFF0F3] hover:border-[#C41E3A]/40 flex items-center justify-center text-[#7A4A50] hover:text-[#C41E3A] transition-colors"
+                  aria-label="إغلاق السلة"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             {/* Free shipping progress */}

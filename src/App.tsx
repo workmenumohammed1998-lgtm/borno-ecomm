@@ -244,6 +244,7 @@ function StoreLayout({ children, cartData, favoritesData, onAddToCart, onCheckou
         cartTotal={cartData.total}
         cartItems={cartData.items}
         onRemoveItem={cartData.removeItem}
+        onClearCart={() => { cartData.clear(); cartData.setCoupon(null) }}
         onUpdateQty={cartData.updateQty}
         onCheckout={onCheckout}
         settings={settings}
@@ -853,18 +854,19 @@ function AppContent() {
       return false
     }
 
-    const freeShippingEnabled = settings.freeShippingEnabled !== false
+    const deliveryFeeConfigured = settings.deliveryFeeEnabled === true
+    const freeShippingEnabled = settings.freeShippingEnabled !== false && deliveryFeeConfigured
     const { threshold: freeShippingLimit, isFreeShipping } = getFreeShippingStatus(cart.total, settings.freeShippingThreshold, freeShippingEnabled)
-    const configuredDeliveryFee = getDeliveryCityFee(settings.deliveryCities, details.city, settings.deliveryFeeEnabled === true)
+    const configuredDeliveryFee = getDeliveryCityFee(settings.deliveryCities, details.city, deliveryFeeConfigured)
     const deliveryFee = details.fulfillmentMethod === 'pickup' || isFreeShipping || (isCashOnDelivery(selectedPaymentMethod) && settings.deliveryFeeOnCashOnDelivery === false) ? 0 : configuredDeliveryFee
-    const invoiceIncludesDelivery = settings.deliveryFeeAddToInvoice !== false
+    const invoiceIncludesDelivery = deliveryFeeConfigured && settings.deliveryFeeAddToInvoice !== false
     const orderTotal = Math.max(0, cart.finalTotal + (invoiceIncludesDelivery ? deliveryFee : 0))
     const shippingStatusText = details.fulfillmentMethod === 'pickup'
       ? 'استلام من المعرض بدون رسوم'
-      : isFreeShipping ? 'شحن مجاني (مؤهل للعرض)' : deliveryFee > 0 ? `توصيل ${deliveryFee} ₪` : 'شحن عادي بدون رسوم'
+      : !deliveryFeeConfigured ? 'رسوم التوصيل تُحدد عند التسليم حسب المكان' : isFreeShipping ? 'شحن مجاني (مؤهل للعرض)' : deliveryFee > 0 ? `توصيل ${deliveryFee} ₪` : 'شحن عادي بدون رسوم'
     const shippingNote = freeShippingEnabled
       ? `[حالة الشحن: ${shippingStatusText} - حد الشحن المجاني: ${freeShippingLimit} ₪]`
-      : '[حالة الشحن: شحن عادي - خدمة الشحن المجاني متوقفة]'
+      : `[حالة الشحن: ${shippingStatusText}]`
     const deliveryNotesWithShipping = [details.deliveryNotes, shippingNote].filter(Boolean).join('\n')
 
     // Reuse this id if the request is retried so the database can avoid a

@@ -140,6 +140,10 @@ export default function ProductModal({
   const currentCartQuantity = cartItems
     .filter(item => item.id === product.id || item.id === baseCartKeyPrefix.replace(/::$/, '') || item.id.startsWith(baseCartKeyPrefix))
     .reduce((sum, item) => sum + item.quantity, 0)
+  const productCartItems = useMemo(
+    () => cartItems.filter(item => item.id === product.id || item.id.startsWith(`${product.id}::`)),
+    [cartItems, product.id]
+  )
   const hasStock = currentStock > 0 && Boolean(product.isAvailable) && (!activeVariant || activeVariant.isAvailable !== false)
   const remainingStock = Math.max(0, currentStock - currentCartQuantity)
 
@@ -169,8 +173,7 @@ export default function ProductModal({
     setAdded(true)
     setTimeout(() => {
       setAdded(false)
-      onClose()
-    }, 900)
+    }, 1200)
   }
 
   function getProductLink() {
@@ -499,9 +502,11 @@ export default function ProductModal({
               </div>
             )}
 
-            <p className="text-xs sm:text-sm text-[#7A4A50] leading-relaxed mb-4 whitespace-pre-line font-medium">
-              {product.description || 'هدية وتنسيق فاخر من متجر البورنو، بتغليف فندقي مبتكر مع بطاقة إهداء أنيقة وتوصيل سريع.'}
-            </p>
+            {product.description?.trim() && (
+              <p className="text-xs sm:text-sm text-[#7A4A50] leading-relaxed mb-4 whitespace-pre-line font-medium">
+                {product.description}
+              </p>
+            )}
 
             {/* Stock status indicator */}
             <div className="flex items-center gap-2 mb-4 p-2.5 rounded-xl bg-[#FFF8F5] border border-[#F0D4D8]">
@@ -514,6 +519,37 @@ export default function ProductModal({
                   : 'نفذت الكمية — غير متوفر حالياً'}
               </span>
             </div>
+
+            {productCartItems.length > 0 && (
+              <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3">
+                <div className="flex items-center gap-2 mb-2 text-emerald-800">
+                  <ShoppingBag className="w-4 h-4 shrink-0" />
+                  <span className="text-xs font-black">المضاف إلى السلة من هذا الصنف</span>
+                </div>
+                <div className="space-y-1.5">
+                  {productCartItems.map(item => (
+                    <div
+                      key={`${item.id}-${item.selectedPackaging?.id || 'no-packaging'}`}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-emerald-100 bg-white/80 px-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <span className="block truncate text-[11px] font-bold text-[#2D1215]">
+                          {item.selectedVariant?.title || 'الخيار الأساسي'}
+                        </span>
+                        {item.selectedPackaging && (
+                          <span className="block truncate text-[10px] text-[#7A4A50] mt-0.5">
+                            مع {item.selectedPackaging.name}
+                          </span>
+                        )}
+                      </div>
+                      <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-[11px] font-black text-emerald-800" dir="ltr">
+                        × {item.quantity}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {isAvailable && (
               <div className="flex items-center gap-3 mb-4">
@@ -652,7 +688,7 @@ export default function ProductModal({
             )}
             <button
               onClick={handleAdd}
-              disabled={!isAvailable}
+              disabled={!isAvailable || added}
               className={`flex-1 py-3.5 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer ${
                 added
                   ? 'bg-emerald-600 text-white'
@@ -662,7 +698,7 @@ export default function ProductModal({
               {added ? (
                 <>
                   <Check className="w-4 h-4" />
-                  <span>تمت الإضافة إلى السلة بنجاح!</span>
+                  <span>تمت الإضافة — اختر متغيرًا آخر</span>
                 </>
               ) : (
                 <>

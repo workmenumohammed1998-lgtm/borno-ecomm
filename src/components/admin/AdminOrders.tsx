@@ -248,7 +248,16 @@ function buildPaymentConfirmationMessage(order: Order, method: PaymentMethod) {
 function OrderCostBreakdown({ order }: { order: Order }) {
   const itemsTotal  = (order.items || []).reduce((s, i) => s + (Number(i.price) || 0) * (i.quantity ?? 1), 0)
   const shippingFee = Number(order.shippingFee) || 0
-  const hasShipping = shippingFee > 0 || Boolean(order.city)
+  const hasShipping = shippingFee > 0 || Boolean(order.city) || order.shippingStatus === 'free'
+  const shippingLabel = order.fulfillmentMethod === 'pickup'
+    ? 'مجاني (استلام من المعرض)'
+    : order.shippingStatus === 'free'
+      ? 'مجاني'
+      : order.shippingFeeIncluded === false
+        ? 'يُحدد عند التسليم حسب المكان'
+        : shippingFee > 0
+          ? formatIls(shippingFee)
+          : 'غير محدد'
   return (
     <div className="space-y-1.5 text-xs">
       {(order.items || []).map((item, idx) => {
@@ -276,7 +285,7 @@ function OrderCostBreakdown({ order }: { order: Order }) {
       {hasShipping && (
         <div className="flex items-center justify-between gap-3 pt-1.5 mt-1 border-t border-[#F0D4D8] text-[#C41E3A] font-bold">
           <span>التوصيل{order.city ? ` إلى ${order.city}` : ''}{order.shippingFeeIncluded === false ? ' (عند الاستلام)' : ''}</span>
-          <span dir="ltr">{shippingFee > 0 ? formatIls(shippingFee) : 'مجاني'}</span>
+          <span dir="ltr">{shippingLabel}</span>
         </div>
       )}
       <div className="flex items-center justify-between gap-3 pt-1.5 border-t border-[#F0D4D8] font-bold text-[#2D1215]">

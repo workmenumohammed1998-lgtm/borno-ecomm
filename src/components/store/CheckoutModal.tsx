@@ -212,19 +212,20 @@ export default function CheckoutModal({
   }, [step])
 
   const isWhatsApp = settings.orderRouting === 'whatsapp'
+  const deliveryFeeConfigured = settings.deliveryFeeEnabled === true
   const {
     enabled: freeShippingEnabled,
     threshold: freeShippingLimit,
     isFreeShipping,
     remaining: remainingForFreeShipping,
-  } = getFreeShippingStatus(total, settings.freeShippingThreshold, settings.freeShippingEnabled !== false)
+  } = getFreeShippingStatus(total, settings.freeShippingThreshold, settings.freeShippingEnabled !== false && deliveryFeeConfigured)
   const ordersEnabled = settings.ordersEnabled !== false
   const pickupEnabled = settings.pickupEnabled !== false
   const deliveryCities = settings.deliveryCities.length > 0 ? settings.deliveryCities.map(item => item.name) : ['غزة']
   const enabledPaymentMethods = settings.paymentMethods.filter(method => method.enabled)
   const selectedPaymentMethod = enabledPaymentMethods.find(method => method.id === paymentMethodId)
   const configuredCityFee = getDeliveryCityFee(settings.deliveryCities, city, settings.deliveryFeeEnabled === true)
-  const deliveryFee = isFreeShipping || (isCashOnDelivery(selectedPaymentMethod) && settings.deliveryFeeOnCashOnDelivery === false)
+  const deliveryFee = isFreeShipping || !deliveryFeeConfigured || (isCashOnDelivery(selectedPaymentMethod) && settings.deliveryFeeOnCashOnDelivery === false)
     ? 0
     : configuredCityFee
   const payableTotal = Math.max(0, (typeof finalTotal === 'number' ? finalTotal : total - (discountAmount || 0)) + (settings.deliveryFeeAddToInvoice !== false ? deliveryFee : 0))
@@ -772,7 +773,9 @@ export default function CheckoutModal({
                     <ShoppingBag className="w-4 h-4 text-[#C41E3A]" />
                     <span>ملخص محتويات السلة</span>
                   </h4>
-                  <span className="text-xs text-[#7A4A50] font-medium">{itemCount} قطع</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-[#7A4A50] font-medium">{itemCount} قطع</span>
+                  </div>
                 </div>
 
                 {/* Items List */}
@@ -819,7 +822,7 @@ export default function CheckoutModal({
                   ))}
                 </div>
 
-                {onSetOrderPackaging && (
+                {step === 1 && onSetOrderPackaging && (
                   <OrderPackagingPicker options={orderPackagingOptions} value={orderPackaging} onChange={onSetOrderPackaging} />
                 )}
 
@@ -947,7 +950,9 @@ export default function CheckoutModal({
                           ? (settings.deliveryFeeAddToInvoice !== false
                               ? `+ ${formatPrice(deliveryFee)}`
                               : `${formatPrice(deliveryFee)} (عند الاستلام)`)
-                          : freeShippingEnabled && remainingForFreeShipping > 0
+                          : !deliveryFeeConfigured
+                            ? 'يُحدد عند التسليم حسب المكان'
+                            : freeShippingEnabled && remainingForFreeShipping > 0
                             ? `غير مشمول (متبقي ${formatPrice(remainingForFreeShipping)} للمجاني)`
                             : 'غير مشمول في الفاتورة (عند الاستلام)'}
                       </span>
