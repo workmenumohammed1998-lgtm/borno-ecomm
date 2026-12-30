@@ -259,9 +259,23 @@ export default function ProductGrid({
       }
     }
 
-    // The custom order must remain identical to the order managed in the
-    // dashboard. Other user-selected sorts retain the stock-first behavior.
-    if (sort === 'custom') return list.sort(sortFn)
+    // Keep the saved product order as the source of truth, but move
+    // unavailable products to the end of their own category only. When stock
+    // returns, the original saved position is automatically restored.
+    if (sort === 'custom') {
+      const orderedByCategory: Product[] = []
+      const seenCategories = new Set<string>()
+      for (const product of list) {
+        if (seenCategories.has(product.categoryId)) continue
+        seenCategories.add(product.categoryId)
+        const categoryProducts = list.filter(item => item.categoryId === product.categoryId)
+        orderedByCategory.push(
+          ...categoryProducts.filter(isProductInStock),
+          ...categoryProducts.filter(item => !isProductInStock(item)),
+        )
+      }
+      return orderedByCategory
+    }
 
     // Split into in-stock products and out-of-stock products in a single pass
     // Out-of-stock items are pushed to the very end of the catalog/category
@@ -284,6 +298,7 @@ export default function ProductGrid({
     () => filtered.slice(startIndex, startIndex + pageSize),
     [filtered, startIndex, pageSize]
   )
+  const productGridKey = `${currentPage}-${displayList.map(product => product.id).join(',')}`
 
   useEffect(() => {
     setPage(1)
@@ -1030,7 +1045,7 @@ export default function ProductGrid({
             )}
           </div>
         ) : displayList.length > 0 ? (
-          <div className={
+          <div className={`catalog-grid-transition ${
             displayList.length === 1
               ? 'grid grid-cols-1 max-w-sm mx-auto gap-5'
               : displayList.length === 2
@@ -1038,7 +1053,7 @@ export default function ProductGrid({
                 : displayList.length === 3
                   ? 'grid grid-cols-2 md:grid-cols-3 max-w-5xl mx-auto gap-3.5 sm:gap-5'
                   : 'grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5'
-          }>
+          }`} key={productGridKey}>
             {displayList.map(p => (
               <ProductCard
                 key={p.id}

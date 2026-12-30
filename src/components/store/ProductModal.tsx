@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import {
   X,
   ChevronRight,
@@ -26,6 +26,7 @@ import { useEnabledPackagingOptions } from '../../context/PackagingContext'
 import { isProductOnSale, getEffectiveProductPrice, getOfferRemainingLabel, formatShortDate } from '../../utils/commerce'
 import { PRODUCT_PLACEHOLDER } from '../../utils/placeholder'
 import { BRAND } from '../../utils/brand'
+import { triggerFlyToCart } from '../../utils/flyToCart'
 
 interface Props {
   product: Product
@@ -150,6 +151,7 @@ export default function ProductModal({
   const isAvailable = hasStock && remainingStock > 0
 
   const [activeIdx, setActiveIdx] = useState(0)
+  const modalImageRef = useRef<HTMLImageElement>(null)
   const [fullscreen, setFullscreen] = useState(false)
   const [qty, setQty] = useState(1)
   const [added, setAdded] = useState(false)
@@ -170,6 +172,7 @@ export default function ProductModal({
   function handleAdd() {
     if (!isAvailable || qty > remainingStock) return
     onAddToCart(product, qty, activeVariant, selectedPackaging, selectedPackagingQuantity)
+    triggerFlyToCart(modalImageRef.current, activeVariant?.imageUrl || images[activeIdx]?.url || PRODUCT_PLACEHOLDER, 'arc')
     setAdded(true)
     setTimeout(() => {
       setAdded(false)
@@ -245,7 +248,7 @@ export default function ProductModal({
     : 0
 
   return (
-    <Modal onClose={onClose} size="lg" className="p-0 overflow-hidden bg-white border border-[#F0D4D8] rounded-3xl shadow-2xl">
+    <Modal onClose={onClose} size="md" className="p-0 overflow-hidden bg-white border border-[#F0D4D8] rounded-3xl shadow-2xl">
       {/* Close button */}
       <button
         onClick={onClose}
@@ -255,14 +258,15 @@ export default function ProductModal({
         <X className="w-4 h-4 transition-transform duration-200 group-hover:rotate-90" />
       </button>
 
-      <div className="flex flex-col lg:grid lg:grid-cols-12">
+      <div className="flex flex-col">
 
         {/* Image gallery */}
-        <div className="lg:col-span-5 bg-[#FFF8F5] p-4 sm:p-6 flex flex-col justify-center border-b lg:border-b-0 lg:border-l border-[#F0D4D8]">
-          <div className="relative w-full max-w-[340px] sm:max-w-[380px] lg:max-w-full mx-auto h-[290px] sm:h-[340px] lg:h-[380px] rounded-2xl overflow-hidden bg-white border border-[#F0D4D8] group shrink-0 shadow-xs flex items-center justify-center">
+        <div className="bg-[#FFF8F5] p-3 sm:p-4 flex flex-col justify-center border-b border-[#F0D4D8]">
+          <div className="relative w-full max-w-[320px] sm:max-w-[360px] mx-auto h-[220px] sm:h-[260px] rounded-2xl overflow-hidden bg-white border border-[#F0D4D8] group shrink-0 shadow-xs flex items-center justify-center">
             <img
               src={images[activeIdx]?.url || PRODUCT_PLACEHOLDER}
               alt={images[activeIdx]?.alt || product.name}
+              ref={modalImageRef}
               className={`w-full h-full transition-transform duration-500 group-hover:scale-[1.03] ${isLogoFallback ? 'object-contain p-6' : 'object-cover'}`}
               loading="eager"
               onError={(e) => { e.currentTarget.src = PRODUCT_PLACEHOLDER; e.currentTarget.className = e.currentTarget.className.replace('object-cover', 'object-contain p-6') }}
@@ -312,7 +316,7 @@ export default function ProductModal({
           </div>
 
           {images.length > 1 && (
-            <div className="flex items-center justify-center lg:justify-start gap-2 overflow-x-auto no-scrollbar pt-3 pb-1">
+            <div className="flex items-center justify-center gap-2 overflow-x-auto no-scrollbar pt-2 pb-1">
               {images.map((img, i) => (
                 <button
                   key={i}
@@ -335,7 +339,7 @@ export default function ProductModal({
         </div>
 
         {/* Details */}
-        <div className="lg:col-span-7 p-5 sm:p-7 lg:p-9 flex flex-col bg-white">
+        <div className="p-4 sm:p-5 flex flex-col bg-white">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2.5 min-w-0">
               <img

@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -6,8 +7,51 @@ import {
   Snowflake,
   PartyPopper,
 } from 'lucide-react'
+import type { Product } from '../../types'
 
-export default function HeroBanner({ newYearThemeEnabled = false }: { newYearThemeEnabled?: boolean }) {
+export default function HeroBanner({ products = [], newYearThemeEnabled = false }: { products?: Product[]; newYearThemeEnabled?: boolean }) {
+  const heroImages = useMemo(() => {
+    const uniqueImages = new Set<string>()
+    products.forEach(product => {
+      const imageUrl = product.images?.find(image => image.url)?.url
+      if (imageUrl) uniqueImages.add(imageUrl)
+    })
+    return Array.from(uniqueImages)
+  }, [products])
+  const [heroImageLayers, setHeroImageLayers] = useState({ active: '', outgoing: '' })
+
+  useEffect(() => {
+    if (heroImages.length === 0) {
+      setHeroImageLayers({ active: '', outgoing: '' })
+      return
+    }
+
+    const pickNextImage = (current: string) => {
+      if (heroImages.length === 1) return heroImages[0]
+      const available = heroImages.filter(image => image !== current)
+      return available[Math.floor(Math.random() * available.length)]
+    }
+
+    setHeroImageLayers(current => ({
+      active: pickNextImage(current.active),
+      outgoing: '',
+    }))
+    const timer = window.setInterval(() => {
+      setHeroImageLayers(current => {
+        const next = pickNextImage(current.active)
+        window.setTimeout(() => {
+          setHeroImageLayers(layers => layers.outgoing === current.active
+            ? { ...layers, outgoing: '' }
+            : layers
+          )
+        }, 1500)
+        return { active: next, outgoing: current.active }
+      })
+    }, 10000)
+
+    return () => window.clearInterval(timer)
+  }, [heroImages])
+
   return (
     <section
       id="home"
@@ -17,32 +61,6 @@ export default function HeroBanner({ newYearThemeEnabled = false }: { newYearThe
       <div className="absolute inset-0 grid-bg opacity-40 pointer-events-none" />
       <div className="glow-orb w-[420px] h-[420px] bg-[#C41E3A]/10 -top-32 right-[5%]" />
       <div className="glow-orb w-[380px] h-[380px] bg-[#D4AF37]/15 bottom-[-140px] left-[5%]" />
-      {newYearThemeEnabled && (
-        <div className="absolute inset-0 pointer-events-none overflow-hidden motion-reduce:hidden" aria-hidden="true">
-          {[
-            { right: '7%', size: 15, dur: '7.5s', delay: '0s', gold: true },
-            { right: '18%', size: 12, dur: '9s', delay: '1.2s', gold: false },
-            { right: '32%', size: 14, dur: '6.8s', delay: '2.4s', gold: true },
-            { right: '47%', size: 11, dur: '8.4s', delay: '0.7s', gold: false },
-            { right: '63%', size: 15, dur: '7.2s', delay: '1.9s', gold: true },
-            { right: '76%', size: 12, dur: '9.4s', delay: '3.1s', gold: false },
-            { right: '89%', size: 14, dur: '6.5s', delay: '0.4s', gold: true },
-          ].map((flake, idx) => (
-            <span
-              key={idx}
-              className={`seasonal-flake ${flake.gold ? 'text-[#D4AF37]/65' : 'text-[#C41E3A]/30'}`}
-              style={{
-                right: flake.right,
-                ['--fall-duration' as string]: flake.dur,
-                ['--fall-delay' as string]: flake.delay,
-              }}
-            >
-              <Snowflake style={{ width: `${flake.size}px`, height: `${flake.size}px` }} strokeWidth={2} />
-            </span>
-          ))}
-        </div>
-      )}
-
       <div className="container relative z-10 py-10 sm:py-16 lg:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
 
@@ -86,41 +104,60 @@ export default function HeroBanner({ newYearThemeEnabled = false }: { newYearThe
           </div>
 
           {/* Visual Showcase — one calm editorial card, matching the mobile hero direction */}
-          <div className="lg:col-span-5 relative mx-auto w-full max-w-[420px] flex items-center justify-center">
-            <div className="relative w-full aspect-[0.94] max-w-[390px]">
+          <div className="lg:col-span-5 relative mx-auto w-full max-w-[540px] flex items-center justify-center">
+            <div className="relative w-full aspect-[1.12] max-w-[520px]">
 
-              {/* Central crimson gift frame with pattern */}
-              <div className="absolute inset-4 rounded-[2.5rem] bg-gradient-to-br from-[#2D1215] via-[#7E1225] to-[#C41E3A] border-2 border-[#F0D4D8]/60 shadow-2xl p-6 flex flex-col items-center justify-center text-center overflow-hidden">
-                <div className="absolute inset-0 gift-pattern-dark pointer-events-none" />
-                {newYearThemeEnabled && (
-                  <span className="absolute top-4 right-5 z-10 inline-flex items-center gap-1 rounded-full bg-white/15 border border-[#F5D98A]/60 px-2.5 py-0.5 text-[10px] font-black text-[#FFE59A] backdrop-blur-xs">
-                    <PartyPopper className="w-3 h-3 text-[#FFE59A]" />
-                    <span>2027</span>
-                  </span>
-                )}
-
-                <div className="relative z-10 w-24 h-24 sm:w-28 sm:h-28 rounded-3xl overflow-hidden border-2 border-[#F5D98A]/80 bg-white shadow-xl p-2 mb-4 hover:scale-105 transition-transform duration-300">
+              {/* Wide editorial product card */}
+              <div className="absolute inset-0 rounded-[2.75rem] bg-gradient-to-br from-[#2D1215] via-[#7E1225] to-[#C41E3A] border border-[#F0D4D8]/70 shadow-[0_26px_60px_-30px_rgba(45,18,21,0.55)] flex items-end justify-center text-center overflow-hidden">
+                {heroImageLayers.outgoing && (
                   <img
-                    src="/borno-logo.jpg"
-                    alt="البورنو للهدايا والتغليف"
-                    className="w-full h-full object-contain"
+                    key={`outgoing-${heroImageLayers.outgoing}`}
+                    src={heroImageLayers.outgoing}
+                    alt=""
+                    className="hero-product-image hero-product-image-outgoing"
+                    aria-hidden="true"
                   />
-                </div>
-
-                <h3 className="relative z-10 text-xl sm:text-2xl font-black text-white m-0 mb-1">
-                  البورنو
-                </h3>
-                <p className="relative z-10 text-xs font-bold text-rose-100/90 m-0 mb-4">
-                  للهدايا والتغليف الفاخر
-                </p>
-
+                )}
+                {heroImageLayers.active && (
+                  <img
+                    key={`active-${heroImageLayers.active}`}
+                    src={heroImageLayers.active}
+                    alt=""
+                    className="hero-product-image hero-product-image-incoming"
+                    aria-hidden="true"
+                  />
+                )}
+                {!heroImageLayers.active && <div className="absolute inset-0 gift-pattern-dark pointer-events-none" />}
+                {newYearThemeEnabled && (
+                  <div className="hero-card-snow motion-reduce:hidden" aria-hidden="true">
+                    {[
+                      { right: '10%', size: 12, dur: '8.5s', delay: '0s' },
+                      { right: '27%', size: 9, dur: '10.5s', delay: '1.4s' },
+                      { right: '46%', size: 11, dur: '9.5s', delay: '2.6s' },
+                      { right: '66%', size: 8, dur: '11.5s', delay: '0.8s' },
+                      { right: '84%', size: 10, dur: '9.8s', delay: '3.1s' },
+                    ].map((flake, idx) => (
+                      <span
+                        key={idx}
+                        className={`seasonal-flake ${idx % 2 === 0 ? 'text-[#D4AF37]' : 'text-[#C41E3A]'}`}
+                        style={{
+                          right: flake.right,
+                          ['--fall-duration' as string]: flake.dur,
+                          ['--fall-delay' as string]: flake.delay,
+                        }}
+                      >
+                        <Snowflake style={{ width: `${flake.size}px`, height: `${flake.size}px` }} strokeWidth={1.6} />
+                      </span>
+                    ))}
+                  </div>
+                )}
                 <Link
                   to="/products"
-                  className="cta-attention relative z-10 inline-flex items-center gap-2 rounded-2xl bg-white hover:bg-[#FFF8F5] text-[#C41E3A] px-5 py-2.5 text-xs font-black shadow-lg hover:scale-[1.03] active:scale-95 transition-transform no-underline group/cta"
+                  className="relative z-10 mb-6 inline-flex items-center gap-2 rounded-2xl bg-white hover:bg-[#FFF8F5] text-[#C41E3A] px-6 py-3 text-sm font-black shadow-[0_14px_28px_-12px_rgba(45,18,21,0.55)] active:scale-95 transition-colors no-underline"
                 >
-                  <ShoppingBag className="w-3.5 h-3.5" />
+                  <ShoppingBag className="w-4 h-4" />
                   <span>تسوّق الآن</span>
-                  <ArrowLeft className="w-3.5 h-3.5 cta-arrow-nudge" />
+                  <ArrowLeft className="w-4 h-4" />
                 </Link>
               </div>
 

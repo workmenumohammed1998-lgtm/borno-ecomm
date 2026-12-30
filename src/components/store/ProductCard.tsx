@@ -5,6 +5,7 @@ import { useCurrency } from '../../context/CurrencyContext'
 import { getBestVariantSale, isProductOnSale, getEffectiveProductPrice } from '../../utils/commerce'
 import { getCategoryNameSizeClass, isWithinNewDays } from '../../utils/catalog'
 import { PRODUCT_PLACEHOLDER } from '../../utils/placeholder'
+import { triggerFlyToCart } from '../../utils/flyToCart'
 
 interface Props {
   product: Product
@@ -32,6 +33,9 @@ function ProductCard({
   const { formatPrice } = useCurrency()
 
   const hasVariants = Boolean(product.hasVariants && product.variants && product.variants.length > 0)
+  const availableVariantCount = hasVariants
+    ? product.variants!.filter(variant => variant.isAvailable !== false && Number(variant.stockQuantity || 0) > 0).length
+    : 0
   const variantSale = hasVariants ? getBestVariantSale(product.variants) : null
   const baseProductSale = isProductOnSale({
     salePrice: product.salePrice,
@@ -79,6 +83,7 @@ function ProductCard({
       return
     }
     onAddToCart(product)
+    triggerFlyToCart(e.currentTarget.closest('article')?.querySelector('img') || null, mainImage?.url || PRODUCT_PLACEHOLDER)
     setJustAdded(true)
     setTimeout(() => setJustAdded(false), 1200)
   }
@@ -92,10 +97,12 @@ function ProductCard({
       role="button"
       tabIndex={0}
       aria-label={`عرض تفاصيل ${product.name}`}
-      className={`group cursor-pointer rounded-2xl sm:rounded-3xl overflow-hidden border card-hover flex flex-col shadow-xs transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C41E3A] ${
-        !isCurrentlyInStock
-          ? 'bg-[#F5F2F2] border-[#E5D5D8] opacity-75 saturate-[0.55] hover:opacity-90'
-          : 'bg-white border-[#F0D4D8] hover:border-[#C41E3A]/40 hover:shadow-lg'
+      className={`group cursor-pointer rounded-2xl sm:rounded-3xl overflow-hidden border card-hover flex flex-col shadow-xs transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C41E3A] ${
+        justAdded
+          ? 'ring-2 ring-emerald-400/60 border-emerald-300 -translate-y-0.5'
+          : !isCurrentlyInStock
+            ? 'bg-[#F5F2F2] border-[#E5D5D8] opacity-75 saturate-[0.55] hover:opacity-90'
+            : 'bg-white border-[#F0D4D8] hover:border-[#C41E3A]/40 hover:shadow-lg'
       }`}
     >
       {/* Image Container */}
@@ -108,8 +115,8 @@ function ProductCard({
           decoding="async"
           onLoad={() => setImageLoaded(true)}
           onError={(e) => { e.currentTarget.src = PRODUCT_PLACEHOLDER; setImageLoaded(true) }}
-          className={`w-full h-full transition-[transform,opacity,filter] duration-500 ${
-            isCurrentlyInStock ? 'group-hover:scale-105' : 'grayscale-[45%] brightness-[0.88]'
+          className={`w-full h-full transition-[transform,opacity,filter] duration-700 ease-out ${
+            isCurrentlyInStock ? 'group-hover:scale-[1.07]' : 'grayscale-[45%] brightness-[0.88]'
           } ${isLogoFallback ? 'object-contain p-4' : 'object-cover'} ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
         />
         {!isCurrentlyInStock && (
@@ -219,7 +226,12 @@ function ProductCard({
               )}
             </div>
             {hasVariants && variantSale && (
-              <span className="block text-[9px] text-[#B07080] mt-0.5">حسب اللون أو الحجم</span>
+              <span className="block text-[9px] text-[#B07080] mt-0.5">
+                حسب اللون أو الحجم{availableVariantCount > 0 ? ` · ${availableVariantCount} خيارات متاحة` : ''}
+              </span>
+            )}
+            {hasVariants && !variantSale && availableVariantCount > 0 && (
+              <span className="block text-[9px] text-[#B07080] mt-0.5">{availableVariantCount} خيارات متاحة</span>
             )}
           </div>
 

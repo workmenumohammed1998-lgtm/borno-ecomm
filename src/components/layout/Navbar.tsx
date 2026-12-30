@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import {
   ShoppingBag,
@@ -16,12 +17,9 @@ import {
   UserRound,
   Package,
   Download,
-  PartyPopper,
-  Snowflake,
   Clock,
 } from 'lucide-react'
 import type { CartItem, Product, ProductVariant, SelectedPackaging, SiteSettings } from '../../types'
-import OrderPackagingPicker from '../store/OrderPackagingPicker'
 import ProductModal from '../store/ProductModal'
 import { useCurrency } from '../../context/CurrencyContext'
 import { getFreeShippingStatus, isProductOnSale, getEffectiveProductPrice, getEffectiveCartItemPrice } from '../../utils/commerce'
@@ -29,6 +27,7 @@ import { getUnitPriceBreakdown } from '../../context/PackagingContext'
 import { resolveStoreName } from '../../utils/brand'
 import { getLiveBusinessStatus } from '../../utils/businessHours'
 import { PRODUCT_PLACEHOLDER } from '../../utils/placeholder'
+import type { FlyToCartDetail } from '../../utils/flyToCart'
 
 interface Props {
   cartCount: number
@@ -81,11 +80,64 @@ export default function Navbar({
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [confirmClearCart, setConfirmClearCart] = useState(false)
+  const [flyingItems, setFlyingItems] = useState<Array<FlyToCartDetail & { id: number; left: number; top: number; size: number; opacity: number }>>([])
 
   const { formatPrice } = useCurrency()
   const navigate = useNavigate()
   const location = useLocation()
   const storeName = resolveStoreName(settings?.storeName)
+
+  useEffect(() => {
+    const handleFlyToCart = (event: Event) => {
+      const detail = (event as CustomEvent<FlyToCartDetail>).detail
+      const cartTarget = document.querySelector('[data-cart-target="navbar-cart"]')
+      if (!detail?.sourceRect || !cartTarget) return
+      const targetRect = cartTarget.getBoundingClientRect()
+      const id = Date.now() + Math.random()
+      const start = detail.sourceRect
+      const item = {
+        ...detail,
+        id,
+        left: start.left + start.width / 2,
+        top: start.top + start.height / 2,
+        size: Math.max(42, Math.min(70, Math.min(start.width, start.height))),
+        opacity: 1,
+      }
+      setFlyingItems(current => [...current, item])
+      window.requestAnimationFrame(() => {
+        const targetLeft = targetRect.left + targetRect.width / 2
+        const targetTop = targetRect.top + targetRect.height / 2
+        if (detail.path === 'arc') {
+          const dropSize = Math.max(34, item.size - 8)
+          const dropTop = Math.max(item.top + 60, window.innerHeight - dropSize / 2 - 22)
+          setFlyingItems(current => current.map(flying => flying.id === id
+            ? { ...flying, left: item.left, top: item.top + Math.min(125, window.innerHeight * 0.16), size: Math.max(34, item.size - 8), opacity: 1 }
+            : flying
+          ))
+          window.setTimeout(() => {
+            setFlyingItems(current => current.map(flying => flying.id === id
+              ? { ...flying, left: targetLeft, top: targetTop, size: 24, opacity: 0.35 }
+              : flying
+            ))
+          }, 700)
+          window.requestAnimationFrame(() => {
+            setFlyingItems(current => current.map(flying => flying.id === id
+              ? { ...flying, left: item.left, top: dropTop, size: dropSize, opacity: 1 }
+              : flying
+            ))
+          })
+        } else {
+          setFlyingItems(current => current.map(flying => flying.id === id
+            ? { ...flying, left: targetLeft, top: targetTop, size: 24, opacity: 0.35 }
+            : flying
+          ))
+        }
+      })
+      window.setTimeout(() => setFlyingItems(current => current.filter(flying => flying.id !== id)), detail.path === 'arc' ? 1450 : 720)
+    }
+    window.addEventListener('borno:fly-to-cart', handleFlyToCart)
+    return () => window.removeEventListener('borno:fly-to-cart', handleFlyToCart)
+  }, [])
 
   useEffect(() => {
     if (!menuOpen && !cartOpen && !favoritesOpen) return
@@ -118,9 +170,7 @@ export default function Navbar({
   const ordersEnabled = settings?.ordersEnabled !== false
   const liveStatus = getLiveBusinessStatus(settings?.businessHours)
   const customTickerMessages = (settings?.announcementMessages ?? '').split(/\r?\n/).map(message => message.trim()).filter(Boolean)
-  const tickerMessages = settings?.newYearThemeEnabled
-    ? [`Happy New Year 2027${(settings.newYearBannerText ?? '').trim() ? ` • ${(settings.newYearBannerText ?? '').trim()}` : ''}`, ...customTickerMessages]
-    : customTickerMessages
+  const tickerMessages = customTickerMessages
 
   return (
     <>
@@ -137,37 +187,14 @@ export default function Navbar({
               {[0, 1].map(copy => (
                 <div className="announcement-ticker__group" key={copy} aria-hidden={copy === 1}>
                   {tickerMessages.map((message, index) => (
-                    settings?.newYearThemeEnabled && index === 0 ? (
-                      <span className="announcement-ticker__item announcement-ticker__seasonal" key={`${copy}-${index}-${message}`}>
-                        <PartyPopper className="w-3 h-3 text-[#FFE59A] shrink-0" />
-                        <span className="text-[#FFE59A]">Happy New Year 2027</span>
-                        {(settings.newYearBannerText ?? '').trim() && <><span className="text-white/45">•</span><span>{(settings.newYearBannerText ?? '').trim()}</span></>}
-                        <Snowflake className="w-3 h-3 text-[#FFE59A] shrink-0" />
-                      </span>
-                    ) : (
-                      <span className="announcement-ticker__item" key={`${copy}-${index}-${message}`}>
-                        <Gift className="w-3 h-3 text-amber-200 shrink-0" />
-                        <span>{message}</span>
-                      </span>
-                    )
+                    <span className="announcement-ticker__item" key={`${copy}-${index}-${message}`}>
+                      <Gift className="w-3 h-3 text-amber-200 shrink-0" />
+                      <span>{message}</span>
+                    </span>
                   ))}
                 </div>
               ))}
             </div>
-          </div>
-        </div>
-      ) : settings?.newYearThemeEnabled ? (
-        <div className="relative bg-gradient-to-l from-[#8E1126] via-[#C41E3A] to-[#8E1126] text-white text-center text-[11px] sm:text-xs py-1.5 px-4 shadow-sm border-b border-[#D4AF37]/40">
-          <div className="container flex items-center justify-center gap-2 font-bold flex-wrap">
-            <PartyPopper className="w-3.5 h-3.5 text-[#FFE59A] shrink-0" />
-            <span className="text-[#FFE59A]">Happy New Year 2027</span>
-            {(settings.newYearBannerText ?? 'كل عام وأنتم بخير').trim() && (
-              <>
-                <span className="text-white/45">•</span>
-                <span className="text-white">{(settings.newYearBannerText ?? 'كل عام وأنتم بخير').trim()}</span>
-              </>
-            )}
-            <Snowflake className="w-3.5 h-3.5 text-[#FFE59A] shrink-0" />
           </div>
         </div>
       ) : (
@@ -191,8 +218,8 @@ export default function Navbar({
       )}
 
       {/* Main sticky header */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#F0D4D8] shadow-[0_4px_20px_-10px_rgba(196,30,58,0.08)]">
-        <div className="container min-w-0 flex items-center justify-between h-[72px] sm:h-[78px] gap-1 sm:gap-3">
+      <header className="sticky top-2 lg:top-0 z-40 mt-3 lg:mt-0 mx-2 sm:mx-3 lg:mx-0 rounded-[1.35rem] lg:rounded-none bg-white/90 backdrop-blur-xl border border-[#F0D4D8] lg:border-x-0 shadow-[0_10px_30px_-18px_rgba(45,18,21,0.35)] lg:shadow-[0_4px_20px_-10px_rgba(196,30,58,0.08)] transition-[border-radius,box-shadow] duration-300">
+        <div className="container min-w-0 flex items-center justify-between h-[60px] sm:h-[66px] lg:h-[78px] gap-1 sm:gap-3">
 
           {/* Brand */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
@@ -211,14 +238,14 @@ export default function Navbar({
               onClick={() => setMenuOpen(false)}
               title={storeName}
             >
-              <div className="relative w-10 h-10 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border border-[#F0D4D8] group-hover:border-[#C41E3A]/50 transition-all duration-300 shrink-0 bg-white shadow-sm flex items-center justify-center p-1">
+              <div className="relative w-9 h-9 sm:w-11 sm:h-11 lg:w-14 lg:h-14 rounded-xl lg:rounded-2xl overflow-hidden border border-[#F0D4D8] group-hover:border-[#C41E3A]/50 transition-all duration-300 shrink-0 bg-white shadow-sm flex items-center justify-center p-1">
                 <img
                   src="/borno-logo.jpg"
                   alt="البورنو"
                   className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
-              <div className="flex max-[349px]:hidden flex-col">
+              <div className="hidden lg:flex flex-col">
                 <span className="text-xl sm:text-2xl font-black leading-none text-[#C41E3A] tracking-tight group-hover:text-[#A01729] transition-colors">
                   البورنو
                 </span>
@@ -262,22 +289,33 @@ export default function Navbar({
               )}
             </form>
 
-            {/* Track Order (visible on all screens: icon on mobile, icon+label on sm+) */}
+            {/* Mobile search shortcut: the full search field stays inside the menu. */}
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              className="lg:hidden inline-flex w-9 h-9 items-center justify-center rounded-full border border-[#F0D4D8] bg-[#FFF8F5] text-[#7A4A50] hover:text-[#C41E3A] hover:border-[#C41E3A]/40 transition-colors"
+              title="البحث"
+              aria-label="فتح البحث"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+
+            {/* Track order: compact icon beside the cart on mobile. */}
             <Link
               to="/track"
-              className="inline-flex items-center justify-center gap-1.5 px-2 sm:px-3.5 py-2 rounded-full border border-[#F0D4D8] bg-[#FFF8F5] text-[#7A4A50] hover:text-[#C41E3A] hover:border-[#C41E3A]/40 transition-colors shadow-xs text-xs font-bold no-underline"
+              className="inline-flex items-center justify-center gap-1.5 w-9 h-9 lg:w-auto lg:h-auto lg:px-3.5 lg:py-2 rounded-full border border-[#F0D4D8] bg-[#FFF8F5] text-[#7A4A50] hover:text-[#C41E3A] hover:border-[#C41E3A]/40 transition-colors shadow-xs text-xs font-bold no-underline"
               title="تتبع طلبك"
               aria-label="تتبع طلبك"
             >
               <Truck className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#C41E3A]" />
-              <span className="hidden sm:inline">تتبع طلبي</span>
+              <span className="hidden lg:inline">تتبع طلبي</span>
             </Link>
 
             {/* Favorites */}
             <button
               type="button"
               onClick={() => setFavoritesOpen(true)}
-              className="relative inline-flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2 rounded-full border border-[#F0D4D8] bg-[#FFF8F5] text-[#7A4A50] hover:text-[#C41E3A] hover:border-[#C41E3A]/40 transition-colors shadow-xs text-xs font-bold cursor-pointer"
+              className="inline-flex relative items-center justify-center gap-1.5 w-9 h-9 lg:w-auto lg:h-auto lg:px-3 lg:py-2 rounded-full border border-[#F0D4D8] bg-[#FFF8F5] text-[#7A4A50] hover:text-[#C41E3A] hover:border-[#C41E3A]/40 transition-colors shadow-xs text-xs font-bold cursor-pointer"
               title="المفضلة"
               aria-label={`المفضلة (${favoriteCount} أصناف)`}
             >
@@ -293,7 +331,8 @@ export default function Navbar({
             {/* Cart */}
             <button
               onClick={() => setCartOpen(true)}
-              className="relative flex items-center gap-2 rounded-full bg-gradient-to-l from-[#C41E3A] to-[#A01729] hover:from-[#E8405A] hover:to-[#C41E3A] text-white pl-2.5 pr-2.5 sm:pl-3.5 sm:pr-4 py-2.5 shadow-[0_8px_20px_-8px_rgba(196,30,58,0.5)] transition-all group active:scale-95"
+              data-cart-target="navbar-cart"
+              className="relative flex items-center gap-2 rounded-full bg-gradient-to-l from-[#C41E3A] to-[#A01729] hover:from-[#E8405A] hover:to-[#C41E3A] text-white px-2.5 sm:pl-3.5 sm:pr-4 py-2 sm:py-2.5 shadow-[0_8px_20px_-8px_rgba(196,30,58,0.5)] transition-all group active:scale-95"
               aria-label={`سلة التسوق (${cartCount} قطع)`}
             >
               <ShoppingBag className="w-4 h-4 group-hover:scale-110 transition-transform" />
@@ -309,7 +348,7 @@ export default function Navbar({
 
         {/* Mobile menu */}
         {menuOpen && (
-          <div className="lg:hidden bg-white/98 backdrop-blur-xl border-t border-[#F0D4D8] min-h-[calc(100dvh-72px)] max-h-[calc(100dvh-72px)] overflow-y-auto animate-fade-in shadow-2xl">
+          <div className="lg:hidden mt-2 -mx-px rounded-[1.35rem] bg-white/98 backdrop-blur-xl border border-[#F0D4D8] min-h-[calc(100dvh-78px)] max-h-[calc(100dvh-78px)] overflow-y-auto mobile-menu-enter shadow-2xl">
             <div className="container py-5 flex flex-col gap-4">
               {/* Mobile search */}
               <form onSubmit={handleSearch} className="flex items-center gap-2 bg-[#FFF8F5] border border-[#F0D4D8] rounded-2xl px-3.5 py-3 focus-within:border-[#C41E3A]">
@@ -400,18 +439,22 @@ export default function Navbar({
       {/* Favorites drawer */}
       {favoritesOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm drawer-backdrop-enter"
           onClick={() => setFavoritesOpen(false)}
           role="dialog"
           aria-modal="true"
           aria-label="قائمة المفضلة"
         >
           <aside
-            className="fixed left-0 top-0 bottom-0 w-full max-w-md bg-white border-r border-[#F0D4D8] flex flex-col animate-slide-in-left shadow-2xl"
+            className="fixed inset-x-0 bottom-0 h-[min(88dvh,760px)] max-h-[92dvh] rounded-t-[2rem] border-t border-[#F0D4D8] bg-white flex flex-col drawer-panel-enter shadow-[0_-18px_50px_-22px_rgba(45,18,21,0.45)] lg:inset-x-auto lg:bottom-auto lg:top-0 lg:left-0 lg:h-full lg:max-h-none lg:w-full lg:max-w-md lg:rounded-none lg:border-t-0 lg:border-r lg:shadow-2xl"
             onClick={e => e.stopPropagation()}
           >
+            <div className="lg:hidden flex justify-center pt-2.5 pb-1.5 shrink-0" aria-hidden="true">
+              <span className="w-11 h-1 rounded-full bg-[#E8B4BC]" />
+            </div>
+
             {/* Header */}
-            <div className="px-5 sm:px-6 py-4 border-b border-[#F0D4D8] flex items-center justify-between bg-[#FFF8F5]">
+            <div className="px-4 sm:px-6 py-4 border-b border-[#F0D4D8] flex items-center justify-between bg-[#FFF8F5] shrink-0">
               <div>
                 <h3 className="text-xl font-bold text-[#2D1215] m-0 flex items-center gap-2">
                   <Heart className="w-5 h-5 text-[#C41E3A] fill-[#C41E3A]" />
@@ -436,7 +479,7 @@ export default function Navbar({
             </div>
 
             {/* Items */}
-            <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 touch-pan-y">
               {favoriteItems.length === 0 ? (
                 <div className="text-center py-20">
                   <div className="w-20 h-20 rounded-2xl bg-[#FFF0F3] border border-[#F0D4D8] flex items-center justify-center mx-auto mb-5 text-[#C41E3A]">
@@ -457,7 +500,7 @@ export default function Navbar({
                   </button>
                 </div>
               ) : (
-                <ul className="divide-y divide-[#F0D4D8] list-none p-0 m-0">
+                <ul className="space-y-3 list-none p-0 m-0">
                   {favoriteItems.map(item => {
                     const onSale = isProductOnSale(item)
                     const effectivePrice = getEffectiveProductPrice(item)
@@ -468,7 +511,7 @@ export default function Navbar({
                     const inStock = Boolean(item.isAvailable && totalStock > 0)
 
                     return (
-                      <li key={item.id} className="py-4 flex gap-3.5 items-center">
+                      <li key={item.id} className="rounded-2xl border border-[#F0D4D8] bg-white px-3 py-3 flex gap-3 items-center shadow-[0_8px_24px_-20px_rgba(45,18,21,0.35)] lg:rounded-none lg:border-0 lg:border-b lg:px-0 lg:py-4 lg:shadow-none">
                         <button
                           type="button"
                           onClick={() => {
@@ -547,12 +590,6 @@ export default function Navbar({
               )}
             </div>
 
-            {cartItems.length > 0 && onSetOrderPackaging && (
-              <div className="px-5 sm:px-6 pb-3">
-                <OrderPackagingPicker options={orderPackagingOptions} value={orderPackaging} onChange={onSetOrderPackaging} compact />
-              </div>
-            )}
-
             {/* Footer */}
             {favoriteItems.length > 0 && (
               <div className="px-5 sm:px-6 py-4 border-t border-[#F0D4D8] bg-[#FFF8F5] flex items-center justify-between gap-3">
@@ -578,22 +615,45 @@ export default function Navbar({
         </div>
       )}
 
+      {flyingItems.length > 0 && createPortal(flyingItems.map(item => (
+        <img
+          key={item.id}
+          src={item.imageUrl || PRODUCT_PLACEHOLDER}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none fixed z-[1000] rounded-2xl border-2 border-white object-cover shadow-2xl"
+          style={{
+            left: item.left,
+            top: item.top,
+            width: item.size,
+            height: item.size,
+            opacity: item.opacity,
+            transform: 'translate(-50%, -50%) scale(1)',
+            transition: 'left 680ms cubic-bezier(0.22, 1, 0.36, 1), top 680ms cubic-bezier(0.22, 1, 0.36, 1), width 680ms ease, height 680ms ease, opacity 680ms ease',
+          }}
+        />
+      )), document.body)}
+
       {/* Cart drawer */}
       {cartOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm drawer-backdrop-enter"
           onClick={() => setCartOpen(false)}
           role="presentation"
         >
           <aside
-            className="absolute top-0 left-0 h-full w-full max-w-md bg-white border-r border-[#F0D4D8] shadow-2xl flex flex-col cart-drawer-enter"
+            className="absolute inset-x-0 bottom-0 h-[min(88dvh,760px)] max-h-[92dvh] rounded-t-[2rem] border-t border-[#F0D4D8] bg-white shadow-[0_-18px_50px_-22px_rgba(45,18,21,0.45)] flex flex-col drawer-panel-enter lg:inset-x-auto lg:bottom-auto lg:top-0 lg:left-0 lg:h-full lg:max-h-none lg:w-full lg:max-w-md lg:rounded-none lg:border-t-0 lg:border-r lg:shadow-2xl"
             onClick={e => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label="سلة التسوق"
           >
+            <div className="lg:hidden flex justify-center pt-2.5 pb-1.5 shrink-0" aria-hidden="true">
+              <span className="w-11 h-1 rounded-full bg-[#E8B4BC]" />
+            </div>
+
             {/* Header */}
-            <div className="flex items-center justify-between px-5 sm:px-6 py-5 border-b border-[#F0D4D8] bg-[#FFF8F5]">
+            <div className="flex items-center justify-between px-4 sm:px-6 py-4 sm:py-5 border-b border-[#F0D4D8] bg-[#FFF8F5] shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#FFF0F3] border border-[#F0D4D8] text-[#C41E3A] flex items-center justify-center">
                   <ShoppingBag className="w-5 h-5" />
@@ -656,7 +716,7 @@ export default function Navbar({
             )}
 
             {/* Items */}
-            <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 touch-pan-y">
               {cartItems.length === 0 ? (
                 <div className="text-center py-20">
                   <div className="w-20 h-20 rounded-2xl bg-[#FFF0F3] border border-[#F0D4D8] flex items-center justify-center mx-auto mb-5 text-[#C41E3A]">
@@ -677,9 +737,9 @@ export default function Navbar({
                   </button>
                 </div>
               ) : (
-                <ul className="divide-y divide-[#F0D4D8] list-none p-0 m-0">
+                <ul className="space-y-3 list-none p-0 m-0">
                   {cartItems.map(item => (
-                    <li key={item.id} className="py-4 flex gap-3.5 items-center">
+                    <li key={item.id} className="rounded-2xl border border-[#F0D4D8] bg-white px-3 py-3 flex gap-3 items-center shadow-[0_8px_24px_-20px_rgba(45,18,21,0.35)] lg:rounded-none lg:border-0 lg:border-b lg:px-0 lg:py-4 lg:shadow-none">
                       <Link to="/products" onClick={() => setCartOpen(false)} className="shrink-0">
                         <img
                           src={item.images[0]?.url || PRODUCT_PLACEHOLDER}
@@ -759,7 +819,7 @@ export default function Navbar({
 
                       <button
                         onClick={() => onRemoveItem(item.id)}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-[#B07080] hover:text-[#C41E3A] hover:bg-[#FFF0F3] transition-colors shrink-0"
+                        className="w-9 h-9 rounded-xl flex items-center justify-center text-[#B07080] hover:text-[#C41E3A] hover:bg-[#FFF0F3] transition-colors shrink-0 touch-manipulation"
                         aria-label={`إزالة ${item.name}`}
                       >
                         <Trash2 className="w-4 h-4" />
@@ -772,7 +832,7 @@ export default function Navbar({
 
             {/* Footer */}
             {cartItems.length > 0 && (
-              <div className="px-5 sm:px-6 py-5 border-t border-[#F0D4D8] bg-[#FFF8F5]">
+              <div className="px-4 sm:px-6 py-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] border-t border-[#F0D4D8] bg-[#FFF8F5]">
                 {!ordersEnabled && (
                   <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-300 text-amber-900 text-xs flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
@@ -870,3 +930,4 @@ function MobileNavLink({ to, onClick, children }: { to: string; onClick: () => v
     </Link>
   )
 }
+

@@ -50,7 +50,7 @@ export default function StorePage({
 
       {/* Desktop-only top sections (kept untouched for easy revert) */}
       <div className="hidden md:block">
-        <HeroBanner newYearThemeEnabled={Boolean(settings.newYearThemeEnabled)} />
+        <HeroBanner products={products} newYearThemeEnabled={Boolean(settings.newYearThemeEnabled)} />
         <TrustFeatures
           freeShippingThreshold={settings.freeShippingThreshold}
           freeShippingEnabled={settings.freeShippingEnabled !== false}

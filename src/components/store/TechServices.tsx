@@ -144,23 +144,34 @@ export default function TechServices({ settings }: Props) {
         </div>
 
         {/* WhatsApp Callout (Visible on both Mobile & Desktop) */}
-        <div className="rounded-3xl border border-[#F0D4D8] bg-[#FFF0F3] p-5 sm:p-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-right shadow-sm">
-          <div>
-            <h4 className="text-base sm:text-lg font-black text-[#2D1215] m-0 mb-1">
+        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-l from-[#8E1126] via-[#C41E3A] to-[#A01729] p-5 sm:p-7 flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-right shadow-[0_18px_40px_-24px_rgba(196,30,58,0.75)]">
+          <div className="absolute -top-16 -left-12 w-44 h-44 rounded-full border border-white/10 pointer-events-none" />
+          <div className="absolute -bottom-24 right-1/3 w-56 h-56 rounded-full border border-[#F5D98A]/15 pointer-events-none" />
+
+          <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-center gap-3.5">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/15 border border-white/20 text-white flex items-center justify-center shrink-0 shadow-inner">
+              <MessageCircle className="w-6 h-6 sm:w-7 sm:h-7" />
+            </div>
+            <div>
+            <span className="inline-flex items-center rounded-full bg-[#F5D98A]/20 px-2.5 py-1 text-[10px] font-black text-[#FFE59A] mb-2">
+              تنسيق خاص حسب مناسبتك
+            </span>
+            <h4 className="text-base sm:text-lg font-black text-white m-0 mb-1">
               لديك فكرة هدية خاصة أو طلبية توزيعات مناسبة؟
             </h4>
-            <p className="text-xs sm:text-sm text-[#7A4A50] m-0 font-medium">
+            <p className="text-xs sm:text-sm text-white/80 m-0 font-medium leading-relaxed max-w-2xl">
               تواصل معنا مباشرة عبر واتساب لنساعدك في اختيار أنسب الأفكار والتنسيقات لمناسبتك السعيدة.
             </p>
+            </div>
           </div>
           <a
             href={whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-primary py-3 px-6 text-xs sm:text-sm shrink-0 flex items-center gap-2 shadow-md"
+            className="relative z-10 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#25D366] hover:bg-[#1EBE5D] text-white py-3 px-5 sm:px-6 text-xs sm:text-sm font-black shrink-0 shadow-[0_10px_24px_-10px_rgba(37,211,102,0.8)] transition-colors no-underline"
           >
             <MessageCircle className="w-4 h-4" />
-            <span>طلب تنسيق خاص عبر واتساب</span>
+            <span>تواصل عبر واتساب</span>
           </a>
         </div>
 

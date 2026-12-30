@@ -113,7 +113,7 @@ export default function Testimonials({ reviews = [] }: Props) {
           <>
             {/* Desktop Carousel — keeps reviews in one row instead of stacking every review. */}
             <div className="hidden md:block relative">
-              <div className="grid grid-cols-3 gap-5">
+              <div key={desktopPage} className="grid grid-cols-3 gap-5 min-h-[280px] reviews-page-enter">
               {visibleReviews.slice(
                 desktopPage * DESKTOP_REVIEWS_PER_PAGE,
                 (desktopPage + 1) * DESKTOP_REVIEWS_PER_PAGE,
@@ -124,7 +124,7 @@ export default function Testimonials({ reviews = [] }: Props) {
                 return (
                   <article
                     key={review.id}
-                    className="group relative rounded-3xl border border-[#F0D4D8] bg-[#FFF8F5] p-6 overflow-hidden hover:border-[#C41E3A]/40 hover:bg-white hover:shadow-lg transition-all duration-300 flex flex-col"
+                    className="group relative h-[280px] rounded-3xl border border-[#F0D4D8] bg-[#FFF8F5] p-5 overflow-hidden hover:border-[#C41E3A]/40 hover:bg-white hover:shadow-lg transition-all duration-300 flex flex-col"
                   >
                     <div className={`absolute top-0 right-0 left-0 h-1 bg-gradient-to-l ${accent}`} />
                     <Quote className="w-7 h-7 text-[#C41E3A]/25 mb-3" />
@@ -200,7 +200,7 @@ export default function Testimonials({ reviews = [] }: Props) {
                 onTouchEnd={handleTouchEnd}
                 className="relative overflow-hidden rounded-3xl border border-[#F0D4D8] bg-[#FFF8F5] shadow-xs"
               >
-                <div className="relative min-h-[210px]">
+                <div className="relative h-[220px] sm:h-[230px]">
                   {visibleReviews.map((review, index) => {
                     const isActive = index === mobileIdx
                     const accent = ACCENTS[index % ACCENTS.length]
@@ -208,7 +208,7 @@ export default function Testimonials({ reviews = [] }: Props) {
                     return (
                       <article
                         key={review.id}
-                        className={`p-5 pb-10 flex flex-col justify-between transition-opacity duration-500 ${
+                        className={`h-full p-5 pb-10 flex flex-col justify-between transition-opacity duration-700 ease-in-out ${
                           isActive ? 'relative opacity-100 z-10' : 'absolute inset-0 opacity-0 z-0 pointer-events-none'
                         }`}
                       >

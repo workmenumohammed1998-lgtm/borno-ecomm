@@ -348,6 +348,17 @@ export default function App() {
   return <BrowserRouter><AppContent /></BrowserRouter>
 }
 
+function RouteTransition({ children }: { children: React.ReactNode }) {
+  const location = useLocation()
+  const transitionKey = `${location.pathname}${location.search}`
+
+  return (
+    <div key={transitionKey} className="route-transition">
+      {children}
+    </div>
+  )
+}
+
 function AppContent() {
   const { pathname } = useLocation()
   const isAdminHost = typeof window !== 'undefined' && window.location.hostname === 'admin.alborno.shopping'
@@ -812,10 +823,6 @@ function AppContent() {
     if (safePackagingQuantity > 0 && selectedPackaging) {
       cart.addItem(p, safePackagingQuantity, selectedVariant, selectedPackaging)
     }
-    const variantPart = selectedVariant ? ` (${selectedVariant.title})` : ''
-    const pkgPart = selectedPackaging && safePackagingQuantity > 0 ? ` + ${selectedPackaging.name} (${safePackagingQuantity} مغلف)` : ''
-    const label = `«${p.name}${variantPart}${pkgPart}»`
-    notify(safeQuantity > 1 ? `تمت إضافة ${safeQuantity} قطع من ${label} إلى السلة` : `تمت إضافة ${label} إلى السلة`)
   }
 
   function handleToggleFavorite(p: Product) {
@@ -1612,8 +1619,9 @@ function AppContent() {
       <PackagingProvider options={settings.packagingOptions}>
         <ScrollManager />
         <ManifestSwitcher />
-        <Suspense fallback={<RouteLoadingFallback />}>
-          <Routes>
+        <RouteTransition>
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <Routes>
             {/* ── Store ── */}
             <Route
               path="/"
@@ -2012,8 +2020,9 @@ function AppContent() {
 
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
+            </Routes>
+          </Suspense>
+        </RouteTransition>
 
         <ToastContainer toasts={toasts} dismiss={dismiss} />
         <PWAInstallPrompt />

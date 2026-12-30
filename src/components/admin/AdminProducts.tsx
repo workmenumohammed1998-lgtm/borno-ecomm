@@ -28,6 +28,7 @@ import {
   Star,
 } from 'lucide-react'
 import type { Product, Category, AdminUser, ProductOption, ProductVariant } from '../../types'
+import { isProductInStock } from '../../utils/commerce'
 import { uploadProductImage } from '../../dataService'
 import Modal from '../ui/Modal'
 import SelectMenu from '../ui/SelectMenu'
@@ -44,6 +45,10 @@ interface Props {
   onUpdate: (p: Product) => Promise<void>
   onReorder?: (reorderedProducts: Product[]) => Promise<void> | void
   notify: (msg: string, type?: 'success' | 'error') => void
+}
+
+function orderProductsByAvailability(items: Product[]): Product[] {
+  return [...items.filter(isProductInStock), ...items.filter(item => !isProductInStock(item))]
 }
 
 const EMPTY_FORM = {
@@ -481,7 +486,7 @@ export default function AdminProducts({
     const catId = currentProduct.categoryId || '__uncategorized__'
 
     // Full category product list in current order
-    const catProducts = products.filter(p => (p.categoryId || '__uncategorized__') === catId)
+    const catProducts = orderProductsByAvailability(products.filter(p => (p.categoryId || '__uncategorized__') === catId))
     const currIdx = catProducts.findIndex(p => p.id === productId)
     if (currIdx === -1) return
 
@@ -529,7 +534,7 @@ export default function AdminProducts({
 
     // 1. Regular categories in their defined sort order
     sortedCategories.forEach(cat => {
-      const catProducts = products.filter(p => p.categoryId === cat.id)
+      const catProducts = orderProductsByAvailability(products.filter(p => p.categoryId === cat.id))
       const matchingProducts = query
         ? catProducts.filter(p =>
             p.name.toLowerCase().includes(query) ||
@@ -546,9 +551,9 @@ export default function AdminProducts({
     })
 
     // 2. Uncategorized products if any exist
-    const uncategorized = products.filter(
+    const uncategorized = orderProductsByAvailability(products.filter(
       p => !p.categoryId || !categories.some(c => c.id === p.categoryId)
-    )
+    ))
     if (uncategorized.length > 0) {
       const matchingUncategorized = query
         ? uncategorized.filter(p =>
